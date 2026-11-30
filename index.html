@@ -5109,7 +5109,7 @@ function renderDex() {
   }
   // 我們畫的魚（用畫魚券畫的，不算進 100 種）
   const cs = state.customSp, tk = state.drawTickets;
-  if (cs.length || tk > 0) {
+  if (!jg && (cs.length || tk > 0)) {
     h += `<div class="dgroup"><div class="dg-label mine"><b>我們畫的魚</b><span>${cs.length} 隻${tk > 0 ? `・畫魚券 ${tk} 張` : ''}</span></div><div class="dg-cards">`;
     cs.forEach(c => { h += `<div class="dc found mine" title="${escapeHTML(c.name)}"><i style="background:#ffd98a"></i><div class="pic">${speciesSVG(SPECIES_BY_ID[c.id])}</div><div class="nm">${escapeHTML(c.name)}</div></div>`; });
     if (tk > 0) h += `<button type="button" class="dc draw-add" data-act="drawFish" title="使用 1 張畫魚券">${ic('pencil')}<div class="nm">畫一隻魚</div></button>`;
@@ -5495,7 +5495,7 @@ let fishes = [], classFishObj = null, classPending = false;
 function buildFish() {
   $('#fishLayer').querySelectorAll('.fish').forEach(e => e.remove());
   classFishObj = null;
-  const j = isJungle(); buildFish.j = j; fishes = state.collection.map((c, i) => (c.sold || c.rest || (!isGiftId(c.species) && isDinoId(c.species) !== j) || (herdOn() && isDinoId(c.species))) ? null : new Fish(i)).filter(Boolean);
+  const j = isJungle(); buildFish.j = j; fishes = state.collection.map((c, i) => (c.sold || c.rest || (isGiftId(c.species) ? j : isDinoId(c.species) !== j) || (herdOn() && isDinoId(c.species))) ? null : new Fish(i)).filter(Boolean);
 }
 /* 侏羅紀：3D 恐龍群。孵出來的恐龍都放進草原，放不下的進洞穴睡覺、輪流出來 */
 let dinoHerd = null, herdSig = null, herdFail = false;
@@ -5545,7 +5545,7 @@ const tankCollection = () => shownCollection().filter(c => !c.sold && !c.rest);
 // 魚屋：不想賣、又想讓水族箱清爽一點時，讓魚回魚屋休息，隨時可以再叫出來
 const restCollection = () => shownCollection().filter(c => !c.sold && c.rest);
 const REST = () => isJungle() ? '洞穴' : '魚屋';
-const shownCollection = () => { const j = isJungle(); return ((hwRevealPending || classPending) ? state.collection.slice(0, -1) : state.collection).filter(c => isGiftId(c.species) || isDinoId(c.species) === j); };
+const shownCollection = () => { const j = isJungle(); return ((hwRevealPending || classPending) ? state.collection.slice(0, -1) : state.collection).filter(c => isGiftId(c.species) ? !j : isDinoId(c.species) === j); };
 function discoveredIds() {
   return new Set(shownCollection().filter(c => !isGiftId(c.species)).map(c => c.species));   // 隱藏版不算進圖鑑
 }
@@ -5942,7 +5942,8 @@ async function playGift(items) {
   const sp = items.find(it => it.t === 'sp'), ul = items.find(it => it.t === 'unlock');
   $('#gfTitle').textContent = '收到一份禮物！';
   $('#gfTitle').textContent = ul ? '開啟了一份隱藏圖鑑！' : sp && sp.sp.gift ? `${sp.sp.hello || ''}收到一份隱藏禮物！` : '收到一份禮物！';
-  $('#gfSub').textContent = ul ? `之後每一隻新的任務魚，都有機會抽到${ul.sp.name}！` : sp ? (sp.sp.gift || isDinoId(sp.sp.id) === isJungle() ? `${sp.sp.name}住進了${TW().home}！` : `切換到${sp.sp.dino ? '侏羅紀公園' : '海洋'}背景就能看到${sp.sp.name}`) : items.some(it => it.t === 'draw') ? '到「魚種圖鑑」最下面，畫一隻全班自己的魚！' : '已經加到全班的收藏裡';
+  const jg = isJungle();
+  $('#gfSub').textContent = ul ? (jg ? `切換到海洋版面後，任務魚就有機會抽到${ul.sp.name}！` : `之後每一隻新的任務魚，都有機會抽到${ul.sp.name}！`) : sp ? ((sp.sp.gift ? !jg : isDinoId(sp.sp.id) === jg) ? `${sp.sp.name}住進了${TW().home}！` : `切換到${sp.sp.dino ? '侏羅紀公園' : '海洋'}版面就能看到${sp.sp.name}`) : items.some(it => it.t === 'draw') ? (jg ? '畫魚券收好了！切換到海洋版面，在「魚種圖鑑」最下面畫一隻全班自己的魚' : '到「魚種圖鑑」最下面，畫一隻全班自己的魚！') : '已經加到全班的收藏裡';
   const glow = $('#gfGlow'), addRip = () => { const r = document.createElement('div'); r.className = 'ripple'; $('#gfRipples').appendChild(r); setTimeout(() => r.remove(), 2700); };
   const rip = setInterval(addRip, 700); addRip();
   g.className = 'on'; await wait(80); g.classList.add('drop'); Sound.evolveRise && Sound.evolveRise();
@@ -6001,6 +6002,7 @@ function ptFill(x, y) { if (x < 0 || y < 0 || x >= PT.W || y >= PT.H) return; co
   while (st.length) { const [cx, cy] = st.pop(); if (cx < 0 || cy < 0 || cx >= w || cy >= PT.H || PT.px[cy * w + cx] !== from) continue; PT.px[cy * w + cx] = to; st.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]); } }
 function ptSetTool(t) { PT.tool = t; document.querySelectorAll('#ptTools button').forEach(b => { if (['pen', 'erase', 'fill'].includes(b.dataset.t)) b.classList.toggle('on', b.dataset.t === t); if (b.dataset.t === 'guide') b.classList.toggle('on', PT.guide); }); }
 function openPaint() {
+  if (isJungle()) { toast('畫魚券要在海洋版面使用：教師控制台 → 特殊 → 版面風格'); return; }
   if (state.drawTickets < 1) { toast('需要畫魚券才能畫魚，輸入禮物碼可以獲得'); return; }
   if (state.customSp.length >= 60) { toast('自己畫的魚已經有 60 隻，放不下了'); return; }
   PT.px = new Uint8Array(PT.W * PT.H); PT.undo = []; PT.color = 1; PT.guide = true;
@@ -6268,7 +6270,7 @@ function restFish(idx, quiet) {
 function callFish(idx, quiet) {
   const c = state.collection[idx]; if (!c || c.sold || !c.rest) return;
   delete c.rest;
-  if (isGiftId(c.species) || isDinoId(c.species) === isJungle()) {
+  if (isGiftId(c.species) ? !isJungle() : isDinoId(c.species) === isJungle()) {
     const f = new Fish(idx); f.x = W * rand(.3, .7); f.y = H * rand(.35, .6); fishes.push(f);
     FX.burst(f.x, f.y, quiet ? 8 : 26, ['#bff3e6', '#70D6BD', '#fff3c4'], 220); FX.ring(f.x, f.y, 'rgba(112,214,189,.7)', 1, 8, 140);
   }
