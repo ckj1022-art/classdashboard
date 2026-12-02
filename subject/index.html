@@ -1063,7 +1063,8 @@ body.bpmf #nbbList.vt li span.upr,body.bpmf #nbbList.vt li span.tcy{font-family:
 #roster.bcmode .seat.gold{background:radial-gradient(circle at 34% 28%,#fff3c4,#F2CF5B 55%,#c99a2e);color:#4a3300;border-color:rgba(255,230,160,.9);box-shadow:0 0 0 3px rgba(242,207,91,.25),0 6px 14px rgba(0,0,0,.25)}
 #roster.bcmode .seat.gold .bc-n{display:block;background:#fff;color:#c99a2e;font-family:var(--sans)}
 #roster.bcmode .seat.owe .bc-n{font:700 12px/26px var(--sans)}
-.bc-hw-bar{display:none;gap:10px;align-items:center;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:thin}
+.bc-hw-bar{display:none;gap:10px;align-items:center;overflow-x:auto;padding:2px 2px 14px;margin-bottom:12px;scrollbar-width:thin;position:relative;z-index:3;touch-action:pan-x;cursor:grab;overscroll-behavior-x:contain}
+.bc-hw-bar.drag{cursor:grabbing;user-select:none}.bc-hw-bar.drag .bc-hw{pointer-events:none}
 #roster.bcmode .bc-hw-bar{display:flex}
 .bc-hw{flex:none;display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:12px;border:1px solid rgba(170,220,230,.22);background:rgba(255,255,255,.05);color:rgba(241,245,244,.8);font:500 17px var(--sans);cursor:pointer}
 .bc-hw b{font-weight:700;letter-spacing:.04em}
@@ -1098,6 +1099,10 @@ html.t-pastel .bc-hw.on{background:#fff4cf;border-color:#e9c45a;color:#5a4300}
 #pModal{position:fixed;inset:0;z-index:59;display:none;place-items:center;background:rgba(2,8,14,.6);padding:12px}
 #pModal.show{display:grid}
 #rosterTitle{display:flex;align-items:center;gap:8px;min-width:0;flex:1;margin-right:18px;font:inherit;letter-spacing:normal;overflow:hidden}
+#rosterTitle.many{overflow-x:auto;scrollbar-width:thin;touch-action:pan-x;overscroll-behavior-x:contain;padding-bottom:4px;cursor:grab}
+#rosterTitle.many .m-tab{flex:none;max-width:220px}
+#rosterTitle.many .m-add{position:sticky;right:0;z-index:2;background:rgba(14,30,36,.92);backdrop-filter:blur(6px)}
+#rosterTitle.drag{cursor:grabbing;user-select:none}#rosterTitle.drag button{pointer-events:none}
 .roster-count{flex:none}
 #roster.multi .pbar,#roster.multi #pctText{display:none}
 #roster.multi .roster-count{gap:16px}
@@ -5756,13 +5761,14 @@ function toggleAbsent(n) {
   Sound.plink && Sound.plink();
   toast(isAbsent(n) ? `${pad(n)} 號今天請假，不列入完成名單（今天 ${newP} 人）` : `${pad(n)} 號取消請假（今天 ${newP} 人）`);
 }
-/* ---------- 多任務：最多 3 個任務同時進行，每個任務各養一隻任務魚 ----------
+const MISSION_MAX = 10;
+/* ---------- 多任務：最多 MISSION_MAX 個任務同時進行，每個任務各養一隻任務魚 ----------
    目前打開的任務放在 state.homework 與 students[].checked；其他任務存在 state.missions[] 裡，切換時互換 */
 function ensureMissions(st) {
   const s0 = st || state;
   if (!Array.isArray(s0.emptySeats)) s0.emptySeats = [];
   let ms = Array.isArray(s0.missions) ? s0.missions.filter(m => m && typeof m === 'object') : [];
-  let nNorm = 0, nBc = 0; ms = ms.filter(m => m.bc ? nBc++ < 1 : nNorm++ < 3);
+  let nNorm = 0, nBc = 0; ms = ms.filter(m => m.bc ? nBc++ < 1 : nNorm++ < MISSION_MAX);
   ms = ms.map((m, i) => ({ ...(m.bc ? { bc: true } : {}), id: m.id || ('m' + i + Date.now().toString(36)), title: typeof m.title === 'string' && m.title.trim() ? m.title.slice(0, 40) : '今日任務',
     fish: m.fish && typeof m.fish === 'object' && m.fish.target > 0 ? m.fish : freshHwFish(N), checked: Array.isArray(m.checked) ? m.checked.filter(n => Number.isInteger(n) && n >= 1 && n <= 50) : [] }));
   if (!ms.length) ms = [{ id: 'm' + Date.now().toString(36), title: s0.homework.title || '今日任務', fish: s0.homework.fish, checked: s0.students.map((x, i) => x.checked ? i + 1 : 0).filter(Boolean) }];
@@ -5790,7 +5796,7 @@ function switchMission(k) {
   const sg = $('#seatGrid'); sg.classList.remove('m-swap'); void sg.offsetWidth; sg.classList.add('m-swap');
 }
 async function addMission() {
-  ensureMissions(); if (state.missions.filter(m => !m.bc).length >= 3) { toast('最多同時進行 3 個任務'); return; }
+  ensureMissions(); if (state.missions.filter(m => !m.bc).length >= MISSION_MAX) { toast(`最多同時進行 ${MISSION_MAX} 個任務`); return; }
   if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; }
   const r = await promptBox('新增任務', '', false, '例如：數學習作'); if (!r || !r.value) return;
   syncMission(); const nm = { id: 'm' + Date.now().toString(36), title: r.value, fish: freshHwFish(presentN()), checked: [] }, bi = state.missions.findIndex(m => m.bc);
@@ -5816,12 +5822,14 @@ function renderMissionTabs() {
   ensureMissions(); const A = presentN(), vis = state.missions.map((m, i) => i).filter(i => !state.missions[i].bc || bcTaskOn());
   $('#roster').classList.toggle('multi', vis.length > 1); $('#roster').classList.toggle('bcmode', isBcCur());
   const bcRaw = bcTaskOn() ? bcCur() : null, bcN = bcRaw ? bcHwList(bcRaw.id).length : -1;
-  $('#rosterTitle').innerHTML = [...vis.filter(i => !state.missions[i].bc), ...vis.filter(i => state.missions[i].bc)].map(i => {
+  const rt = $('#rosterTitle'), keepX = rt.scrollLeft; rt.classList.toggle('many', vis.length > 4);
+  rt.innerHTML = [...vis.filter(i => !state.missions[i].bc), ...vis.filter(i => state.missions[i].bc)].map(i => {
     const m = state.missions[i], on = i === state.missionIdx;
     if (m.bc) return `<button class="m-tab bc-tab ${on ? 'on' : ''} ${bcN === 0 ? 'all' : ''}" data-mi="${i}" title="${on ? '再點一次可以關掉訂正打卡' : '切換到訂正'}"><span class="mt-name">訂正</span><span class="mt-ct">${bcN < 0 ? '…' : bcN ? bcN + ' 份' : '✓'}</span>${on ? '<span class="mt-ed">✕</span>' : ''}</button>`;
     const done = on ? doneCount() : m.checked.filter(n => n <= N && !isEmptySeat(n) && !isAbsent(n)).length, all = done >= A;
     return `<button class="m-tab ${on ? 'on' : ''} ${all ? 'all' : ''}" data-mi="${i}" title="${on ? '再點一次可以改名或刪除' : '切換到這個任務'}"><span class="mt-name">${escapeHTML(on ? state.homework.title || m.title : m.title)}</span><span class="mt-ct">${done}/${A}</span>${on ? '<span class="mt-ed">✎</span>' : ''}</button>`;
-  }).join('') + (state.missions.filter(m => !m.bc).length < 3 ? `<button class="m-add" data-madd="1" title="新增任務（最多 3 個）">＋ 任務</button>` : '') + (state.settings.bcShow && !bcTaskOn() ? '<button class="m-add bc-add" data-bcadd="1" title="打開 Bubble Check 的訂正打卡">＋ 訂正</button>' : '');
+  }).join('') + (state.missions.filter(m => !m.bc).length < MISSION_MAX ? `<button class="m-add" data-madd="1" title="新增任務（最多 ${MISSION_MAX} 個）">＋ 任務</button>` : '') + (state.settings.bcShow && !bcTaskOn() ? '<button class="m-add bc-add" data-bcadd="1" title="打開 Bubble Check 的訂正打卡">＋ 訂正</button>' : '');
+  rt.scrollLeft = keepX; const on = rt.querySelector('.m-tab.on'); if (on && rt.classList.contains('many') && rt._on !== on.dataset.mi) { rt._on = on.dataset.mi; const x = on.offsetLeft - rt.offsetLeft; if (x < rt.scrollLeft || x + on.offsetWidth > rt.scrollLeft + rt.clientWidth - 120) rt.scrollLeft = Math.max(0, x - 40); }
 }
 // 小視窗：輸入文字（可選刪除）
 /* ---------- 個人點數兌換：每完成一次任務 1 點；兌換扣「可用點數」，累計完成次數不變 ---------- */
@@ -6457,7 +6465,7 @@ function renderDrawer() {
     const f = state.homework.fish, rv = hwRevealed(), list = shownCollection(), cnt = r => list.filter(c => c.rarity === r).length;
     h += `<div class="sec"><h3>HOMEWORK FISH · 任務魚</h3><div class="info-box">${escapeHTML(state.homework.title || '今日任務')}　·　${rv ? `<b style="color:${RARITY[f.rarity].hex}">${SPECIES_BY_ID[f.species].name}</b>（已進化）` : f.evolved ? '進化中…' : STAGE_NAMES[hwStage()]}　·　已吃 <b class="m">${f.evolved ? f.target : f.food}</b> / ${f.target} 份
       <div class="mini-bar"><i style="width:${(f.evolved ? 1 : f.food / f.target) * 100}%"></i></div></div>
-      <p class="note" style="margin:8px 0 0">目前任務 ${state.missionIdx + 1} / ${state.missions.length}。最多可同時進行 3 個任務，在任務打卡畫面上方切換或按「＋ 任務」新增，每個任務各養一隻任務魚。</p>
+      <p class="note" style="margin:8px 0 0">目前任務 ${state.missionIdx + 1} / ${state.missions.length}。最多可同時進行 ${MISSION_MAX} 個任務（太多時上方那排可以左右滑），在任務打卡畫面上方切換或按「＋ 任務」新增，每個任務各養一隻任務魚。</p>
       <label class="lbl">任務名稱</label><div class="flex gap-2"><input class="field" id="hwTitle" maxlength="40" placeholder="例如：今日任務" value="${escapeHTML(state.homework.title)}" style="flex:1"><button class="btn primary" data-act="hwTitleSave">儲存</button></div>
       <label class="lbl">進化所需飼料（每位同學完成＝1 份）</label>
       <div class="grid grid-cols-4 gap-2">${[...new Set([10, 20, Math.max(1, activeN() - 5), activeN()])].sort((a, b) => a - b).map(n => `<button class="btn ${f.target === n ? 'on' : ''}" data-act="hwTargetSet" data-v="${n}">${n === activeN() ? '全班 ' : ''}${n} 份</button>`).join('')}</div>
@@ -6985,10 +6993,13 @@ function bcRosterMarks(btns) {
 function renderBcBar() {
   const bar = $('#bcHwBar'); if (!bar) return; if (!isBcCur()) { if (bar.innerHTML) bar.innerHTML = ''; return; }
   const raw = bcCur(), list = raw ? bcHwList(raw.id) : [], sel = raw ? bcSelHw() : null;
-  bar.innerHTML = list.length ? list.map(h => { const left = presentN() - bcHwDone(h), a = bcAge(h.at);
+  const keepX = bar.scrollLeft, html = list.length ? list.map(h => { const left = presentN() - bcHwDone(h), a = bcAge(h.at);
       return `<button class="bc-hw ${h === sel ? 'on' : ''}" data-hw="${escapeHTML(h.key)}" title="${h === sel ? '再點一次可以收起這份' : '切換到這份作業'}"><b>${escapeHTML(h.label)}</b><i class="bc-age ${bcAgeCls(a)}">${a ? a + ' 天' : '今天'}</i><em>${left > 0 ? `還有 ${left} 人` : '✓'}</em>${h === sel ? '<span class="bc-x">✕</span>' : ''}</button>`; }).join('')
       + '<span class="bc-legend"><i class="lg g"></i>全對<i class="lg o"></i>要訂正<i class="lg d"></i>已完成</span>'
     : `<span class="bc-legend">${raw ? '目前沒有要訂正的作業 🎉 在 Bubble Check 登記後會出現在這裡' : bcCloud.code && bcCloud.status !== 'live' ? 'Bubble Check ' + (BC_ST[bcCloud.status] || '連線中…') : '還沒連上 Bubble Check'}</span>`;
+  if (bar._html === html) return;   // 內容沒變就不重畫（以前每次更新都會跳回最前面）
+  bar._html = html; bar.innerHTML = html; bar.scrollLeft = keepX;
+  const on = bar.querySelector('.bc-hw.on'); if (on && bar._sel !== on.dataset.hw) { bar._sel = on.dataset.hw; const r = on.offsetLeft - bar.offsetLeft; if (r < bar.scrollLeft || r + on.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = Math.max(0, r - 40); }
 }
 // 右欄點一份作業：跳到任務打卡的「訂正」，選好那一份
 function bcGoHw(key) {
@@ -7397,10 +7408,26 @@ function init() {
   $('#rdOk').addEventListener('click', () => doRedeem($('#rdItem').value, $('#rdPts').value));
   $('#rdPts').addEventListener('keydown', e => { if (e.key === 'Enter') doRedeem($('#rdItem').value, $('#rdPts').value); });
   $('#rdCancel').addEventListener('click', () => $('#rdModal').classList.remove('show'));
-  $('#bcHwBar').addEventListener('click', e => { const b = e.target.closest('[data-hw]'); if (b) { Sound.init(); bcSelect(b.dataset.hw); } });
+  $('#bcHwBar').addEventListener('click', e => { if (Date.now() - (e.currentTarget._dragEnd || 0) < 250) return; const b = e.target.closest('[data-hw]'); if (b) { Sound.init(); bcSelect(b.dataset.hw); } });
+  // 作業太多排不下：滑鼠滾輪左右捲、按住拖曳（觸控螢幕直接滑）都可以往後看
+  (bar => { bar.addEventListener('wheel', e => { if (bar.scrollWidth <= bar.clientWidth) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!d) return; e.preventDefault(); bar.scrollLeft += d; }, { passive: false });
+    let st = null;
+    bar.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button !== 0) return; st = { x: e.clientX, l: bar.scrollLeft, moved: false, id: e.pointerId }; });
+    bar.addEventListener('pointermove', e => { if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x; if (!st.moved && Math.abs(dx) > 6) { st.moved = true; bar.classList.add('drag'); try { bar.setPointerCapture(e.pointerId); } catch (x) {} } if (st.moved) bar.scrollLeft = st.l - dx; });
+    const end = () => { if (st && st.moved) bar._dragEnd = Date.now(); st = null; bar.classList.remove('drag'); };
+    bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end); bar.addEventListener('lostpointercapture', end);
+  })($('#bcHwBar'));
   $('#bcList').addEventListener('click', e => { const r = e.target.closest('[data-hwk]'); if (!r || !bcTaskOn()) return; Sound.init(); bcGoHw(r.dataset.hwk); });
   $('#rdModal').addEventListener('click', e => { if (e.target.id === 'rdModal') $('#rdModal').classList.remove('show'); });
+  (bar => { bar.addEventListener('wheel', e => { if (bar.scrollWidth <= bar.clientWidth + 2) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!d) return; e.preventDefault(); bar.scrollLeft += d; }, { passive: false });
+    let st = null;
+    bar.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button !== 0 || bar.scrollWidth <= bar.clientWidth + 2) return; st = { x: e.clientX, l: bar.scrollLeft, moved: false, id: e.pointerId }; });
+    bar.addEventListener('pointermove', e => { if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x; if (!st.moved && Math.abs(dx) > 6) { st.moved = true; bar.classList.add('drag'); try { bar.setPointerCapture(e.pointerId); } catch (x) {} } if (st.moved) bar.scrollLeft = st.l - dx; });
+    const end = () => { if (st && st.moved) bar._dragEnd = Date.now(); st = null; bar.classList.remove('drag'); };
+    bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end); bar.addEventListener('lostpointercapture', end);
+  })($('#rosterTitle'));
   $('#rosterTitle').addEventListener('click', e => {
+    if (Date.now() - (e.currentTarget._dragEnd || 0) < 250) return;
     const t = e.target.closest('[data-mi]'); if (t) { const k = +t.dataset.mi; if (k === state.missionIdx) editMission(k); else switchMission(k); return; }
     if (e.target.closest('[data-madd]')) addMission();
     if (e.target.closest('[data-bcadd]')) { Sound.init(); bcTaskSet(true); }
