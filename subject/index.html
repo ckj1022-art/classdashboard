@@ -3115,6 +3115,17 @@ function secureRandom() {            // 進化抽獎使用加密等級亂數
    =================================================================== */
 const DEFAULT_REWARDS = [{ name: '選一首下課音樂', cost: 5 }, { name: '換座位一天', cost: 10 }, { name: '當一天小老師', cost: 15 }];
 const MARQUEE_DEFAULT = '歡迎蒞臨金門縣開瑄國民小學';
+const MISSION_MAX = 10;
+/* 讀資料失敗：原本的資料另存成救援檔、這次不存檔（不會被空白資料蓋掉），並在畫面上提示 */
+let LOAD_FAIL = null;
+function loadFailed(e) { console.error('讀取資料失敗', e); LOAD_FAIL = String(e && e.message || e);
+  try { const raw = localStorage.getItem(STORE_KEY); if (raw && !localStorage.getItem(STORE_KEY + '-rescue')) localStorage.setItem(STORE_KEY + '-rescue', raw); } catch (x) {}
+  setTimeout(() => { try { saveLocked = true; } catch (x) {} const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99999;max-width:760px;padding:14px 20px;border-radius:14px;background:#7a2430;color:#fff;font:600 17px/1.5 sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4)';
+    d.textContent = '儀表板讀取這台電腦的資料時出了問題。為了保護你的資料，這次不會存檔，原本的資料都還在。請先不要清除瀏覽器資料，並聯絡作者 Ray Chen（FB：ray.chen.7370）。'; document.body.appendChild(d); }, 0); }
+/* 每天第一次打開：把「今天打開前」的資料留一份在這台電腦（只留一份，隔天覆蓋） */
+function autoBak(raw) { try { const k = STORE_KEY + '-auto', d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(), old = JSON.parse(localStorage.getItem(k) || 'null');
+  if (old && old.day === day) return; localStorage.setItem(k, JSON.stringify({ day, at: Date.now(), raw })); } catch (e) {} }
+function autoBakInfo() { try { const o = JSON.parse(localStorage.getItem(STORE_KEY + '-auto') || 'null'); return o && o.raw ? o : null; } catch (e) { return null; } }
 const STORE_KEY = 'class-dashboard-subject-v1';   // 科任版獨立儲存，不會和導師版互相覆蓋
 const SP_RARITY = { clown: 'common', tang: 'common', butterfly: 'common', angel: 'common', zebra: 'common', flame: 'rare', mandarin: 'rare', moon: 'rare', sapphire: 'rare', aurora: 'legend', dragon: 'legend', dream: 'legend' };
 const tierOf = n => n <= 20 ? 'common' : n <= 38 ? 'rare' : n <= 40 ? 'epic' : n <= 55 ? 'rare' : n <= 86 ? 'epic' : 'legend';
@@ -3278,9 +3289,10 @@ const SHARED_KEYS = ['bellAt', 'rewards', 'mode', 'focusMin', 'pomo', 'clockTz',
 const SHARED_SET = ['sound', 'bgPaused', 'perf', 'bpmf', 'bpmfFont', 'marquee', 'mqHide', 'wide', 'nzTh', 'nbVert', 'theme', 'skin', 'bcShow', 'rightTab', 'bcCode', 'bcView'];
 const CLASS_COLORS = ['#70D6BD', '#7FB8E8', '#F2B65D', '#F2808F', '#B79CF2', '#9BD36A', '#F29A5B', '#5BC8E8'];
 let store = null;
-function readStore() { try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (s && Array.isArray(s.classes) && s.classes.length) return s; } catch (e) {} return null; }
+function readStore() { try { const raw = localStorage.getItem(STORE_KEY), s = JSON.parse(raw || 'null'); if (s && Array.isArray(s.classes) && s.classes.length) { autoBak(raw); return s; } } catch (e) { if (localStorage.getItem(STORE_KEY)) loadFailed(e); } return null; }
 const curClass = () => store && (store.classes.find(c => c.id === store.current) || store.classes[0]);
-function loadState() {
+function loadState() { try { return loadState0(); } catch (e) { loadFailed(e); store = null; return defaultState(); } }
+function loadState0() {
   store = readStore(); if (!store) return defaultState();   // 第一次使用：還沒有班級
   const c = curClass(); store.current = c.id; const cd = c.data || {}, sh = store.shared || {};
   const d = Object.assign({}, cd, sh); d.settings = Object.assign({}, cd.settings || {}, sh.settings || {});
@@ -5761,8 +5773,7 @@ function toggleAbsent(n) {
   Sound.plink && Sound.plink();
   toast(isAbsent(n) ? `${pad(n)} 號今天請假，不列入完成名單（今天 ${newP} 人）` : `${pad(n)} 號取消請假（今天 ${newP} 人）`);
 }
-const MISSION_MAX = 10;
-/* ---------- 多任務：最多 MISSION_MAX 個任務同時進行，每個任務各養一隻任務魚 ----------
+/* ---------- 多任務：最多 MISSION_MAX 個任務同時進行（MISSION_MAX 定義在最上面，開機讀資料時就會用到）----------
    目前打開的任務放在 state.homework 與 students[].checked；其他任務存在 state.missions[] 裡，切換時互換 */
 function ensureMissions(st) {
   const s0 = st || state;
@@ -6509,6 +6520,7 @@ function renderDrawer() {
       <div class="sec"><h3>BACKUP · 資料備份</h3>
       <div class="info-box">打卡紀錄、魚群、圖鑑、聯絡簿、倒數日都存在這台電腦的瀏覽器裡。清除瀏覽器資料或 Cookie 會一起清掉，建議定期下載備份。<br>上次備份：<b>${state.lastBackup ? fmtStamp(state.lastBackup) : '尚未備份'}</b></div>
       <div class="grid grid-cols-2 gap-2 mt-2"><button class="btn primary" data-act="backup">下載備份檔</button><button class="btn" data-act="restore">從備份檔還原</button></div>
+      ${autoBakInfo() ? `<button class="btn mt-2" style="width:100%" data-act="restoreAuto">還原自動備份（${fmtStamp(autoBakInfo().at)} 打開前的資料）</button>` : ''}
       <input type="file" id="restoreFile" accept=".json,application/json" hidden>
       <p class="note mt-2">也可以把備份檔帶到另一台電腦還原，讓兩台電腦的資料一樣。</p></div>
 
@@ -6644,6 +6656,10 @@ async function onDrawerAction(act, v, el) {
     case 'toggleSound': state.settings.sound = !state.settings.sound; save(); renderDrawer(); if (state.settings.sound) { Sound.plink(); if (!Noise.on) Ambient.play(state.ambient.id); } else Ambient.stop(); break;
     case 'fullscreen': toggleFullscreen(); break;
     case 'backup': downloadBackup(); break;
+    case 'restoreAuto': { const o = autoBakInfo(); if (!o) { toast('這台電腦還沒有自動備份'); break; }
+      if (!(await confirmBox('還原自動備份？', `會回到 ${fmtStamp(o.at)} 打開儀表板之前的資料，之後做的改變會被取代。`, '還原'))) break;
+      try { const cur = localStorage.getItem(STORE_KEY); if (cur) localStorage.setItem(STORE_KEY + '-before-restore', cur); localStorage.setItem(STORE_KEY, o.raw); } catch (e) { toast('還原失敗：瀏覽器無法儲存資料'); break; }
+      saveLocked = true; clearTimeout(saveTimer); location.reload(); break; }
     case 'restore': { const f = $('#restoreFile'); f.value = ''; f.onchange = () => { if (f.files[0]) restoreBackup(f.files[0]); }; f.click(); break; }
     case 'resetAll':
       // 兩次確認後才清除；清除後重新開啟，回到第一次使用的狀態（會再詢問班級人數）
