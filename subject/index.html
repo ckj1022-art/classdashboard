@@ -3157,6 +3157,209 @@ function defaultState() {
   };
 }
 /* ---------- 備份與還原：把資料存成檔案，清除瀏覽器資料後可以還原 ---------- */
+
+/* ---------- 名單雲端同步（全部用 var／function，避免「還沒宣告就被用到」） ---------- */
+var rosterLast = null, rosterApplying = false, rosterAsked = false, rosterPushT = 0;
+function rosterObj() { const s = absentList().filter(n => n <= N); return { n: N, e: (state.emptySeats || []).filter(n => n <= N), a: s.length ? { d: absDay(), s } : null }; }
+function rosterSer() { return JSON.stringify(rosterObj()); }
+function rosterReady() { return !!(state.settings && state.settings.classSizeSet) && !state.rosterWait; }   // rosterWait：從雲端班級清單自動建立、還沒對過名單的班，先不對外公布自己的名單
+function rosterInUse() { try { return dataRich(state).some(v => v > 0) || state.coins > 0; } catch (e) { return true; } }
+function rosterDetect() { if (rosterApplying || rosterLast === null) return; const s = rosterSer(); if (s !== rosterLast) { rosterLast = s; state.rosterAt = Date.now(); state.rosterWait = false; rosterPush(); } }
+function rosterPush() { const api = bcCloud.api; if (!api || !api.pushRoster || !rosterReady()) return; clearTimeout(rosterPushT);
+  rosterPushT = setTimeout(() => { try { if (bcCloud.api === api) api.pushRoster({ v: rosterSer(), at: state.rosterAt || Date.now() }); } catch (e) {} }, 600); }
+async function rosterFromCloud(d) {
+  let locked = true; try { locked = saveLocked || !!LOAD_FAIL; } catch (e) {} if (locked) return;
+  if (!d) { if (rosterReady()) { if (!state.rosterAt) { state.rosterAt = Date.now(); save(); } rosterPush(); } return; }   // 雲端還沒有：把這台的放上去
+  const at = +d.at || 0, mine = state.rosterAt || 0; if (at === mine) return; if (at < mine) { rosterPush(); return; }
+  let r = null; try { r = JSON.parse(d.v || 'null'); } catch (e) {} if (!r || !(r.n >= 1 && r.n <= 50)) return;
+  r.e = (Array.isArray(r.e) ? r.e : []).filter(x => Number.isInteger(x) && x >= 1 && x <= r.n);
+  const cur = rosterObj(), same = cur.n === r.n && JSON.stringify(cur.e) === JSON.stringify(r.e);
+  // 第一次連上、這台已經在用、而且兩邊名單不一樣：不要自己決定，問老師
+  if (!mine && rosterReady() && rosterInUse() && !same) {
+    if (rosterAsked) return; rosterAsked = true;
+    const desc = o => `座號到 ${o.n} 號${o.e.length ? `、空號 ${o.e.join('、')}` : ''}`;
+    const useCloud = await confirmBox('名單和雲端的不一樣', `雲端：${desc(r)}。這台：${desc(cur)}。要改用雲端的名單嗎？按「取消」會保留這台的，並同步給其他電腦。`, '用雲端的');
+    if (!useCloud) { state.rosterAt = Date.now(); save(); rosterPush(); return; }
+  }
+  if (!mine) r.keepAbs = true;   // 第一次連上：今天的請假先各管各的，不用雲端的蓋掉
+  rosterApply(r, at, 0);
+}
+function rosterApply(r, at, tries) {
+  if (missionBusy() && tries < 40) { setTimeout(() => rosterApply(r, at, tries + 1), 5000); return; }   // 任務魚正在進化：等一下再套用
+  rosterApplying = true;
+  try {
+    if (r.n !== N) {
+      const lose = r.n < N && state.students.slice(r.n).some(s => s && ((s.records || []).length || (s.fish && (s.fish.hatched || s.fish.food > 0))));
+      if (lose) toast(`另一台的座號只到 ${r.n} 號，但這台 ${r.n + 1} 號之後有打卡紀錄，所以沒有自動減少`);
+      else setClassSize(r.n);
+    }
+    if (!missionBusy()) {
+      const want = r.e.filter(x => x <= N), have = (state.emptySeats || []).slice();
+      have.filter(x => !want.includes(x)).forEach(x => toggleEmptySeat(x)); want.filter(x => !have.includes(x)).forEach(x => toggleEmptySeat(x));
+      if (!r.keepAbs && (!r.a || r.a.d === absDay())) {
+        const w = r.a ? (r.a.s || []).filter(x => x <= N && !isEmptySeat(x)) : [], h = absentList().slice();
+        h.filter(x => !w.includes(x)).forEach(x => toggleAbsent(x)); w.filter(x => !h.includes(x)).forEach(x => toggleAbsent(x));
+      }
+    }
+    state.rosterAt = at; state.rosterWait = false; rosterLast = rosterSer();
+    save(); buildRoster(); renderRoster(); renderHwTank(); updatePicker(); updateTimeViews(); if (drawerOpen) renderDrawer();
+  } catch (e) { console.warn('名單同步失敗', e); } finally { rosterApplying = false; }
+}
+
+/* 班級清單同步：每個班有一個共用代號（sid）；雲端記 { 代號: { n 名稱, c 顏色, at 修改時間, del 已刪除 } }。
+   別台新增的班會自動出現、改名和換顏色會跟著改；別台刪除的班，這台不會被刪（只是不再對外公布）。 */
+// 公布班級時順便帶上座號和空號，別台自動建立這個班時人數就會對
+function classRosterOf(c) { try { const cur = c.id === store.current, d = cur ? state : c.data, n = cur ? N : +(d.settings && d.settings.classSize) || 0; return n >= 1 && n <= 50 ? { rn: n, re: (d.emptySeats || []).filter(x => x <= n) } : {}; } catch (e) { return {}; } }
+function classFromEntry(e) { const n = e.rn >= 1 && e.rn <= 50 ? e.rn : 28, re = (Array.isArray(e.re) ? e.re : []).filter(x => Number.isInteger(x) && x >= 1 && x <= n); const d = newClassData(n, Math.max(1, Math.round((n - re.length) / 2)), re.length < n ? re : []); d.rosterWait = true; return d; }
+function classesSync() { try { classesFromCloud(bcCloud.clsDoc || null); } catch (e) { console.warn('班級同步失敗', e); } }
+function classesFromCloud(d) {
+  let locked = true; try { locked = saveLocked || !!LOAD_FAIL || !store; } catch (e) {} if (locked) return;
+  const api = bcCloud.api; if (!api || !api.pushClasses) return;
+  bcCloud.clsDoc = d || null;
+  const names = (d && d.names && typeof d.names === 'object') ? d.names : {}, out = {}, norm = s => String(s || '').replace(/\s/g, ''), made = [];
+  let changed = false, reconnect = false;
+  if (!store.gone || typeof store.gone !== 'object') store.gone = {};
+  for (const sid in store.gone) { const e = names[sid], g = +store.gone[sid] || 0;
+    if (!e || (+e.at || 0) < g) out[sid] = { n: (e && e.n) || '', del: true, at: g };
+    else if (!e.del) { delete store.gone[sid]; changed = true; } }
+  for (const sid in names) { const e = names[sid]; if (!e || e.del || !e.n || store.gone[sid] || (out[sid] && out[sid].del)) continue;
+    const eat = +e.at || 1; let c = store.classes.find(x => x.sid === sid);
+    if (!c) { const twin = store.classes.find(x => norm(x.name) === norm(e.n));
+      if (twin && !twin.sid) { twin.sid = sid; twin.lat = eat; changed = true; }
+      else if (twin) { const m = names[twin.sid], mat = m && !m.del ? (+m.at || 1) : (twin.lat || Infinity);   // 兩台同時公布同名的班：早的那個代號留下
+        if (eat < mat || (eat === mat && sid < twin.sid)) { out[twin.sid] = { n: twin.name, del: true, at: Date.now() }; twin.sid = sid; twin.lat = eat; changed = true; } }
+      else if (store.classes.length < 40) { store.classes.push({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), sid, name: String(e.n).slice(0, 40), color: CLASS_COLORS.includes(e.c) ? e.c : CLASS_COLORS[store.classes.length % CLASS_COLORS.length], lat: eat, data: classFromEntry(e) }); made.push(e.n); changed = true; }
+      continue; }
+    if (eat > (c.lat || 0)) { const ren = c.name !== e.n;
+      if (ren || (e.c && c.color !== e.c)) { c.name = String(e.n).slice(0, 40); if (CLASS_COLORS.includes(e.c)) c.color = e.c; changed = true; if (c.id === store.current) { try { applyClassLook(); renderRoster(); } catch (x) {} if (ren) reconnect = true; } }
+      c.lat = eat; changed = true; } }
+  for (const c of store.classes) { if (!c.sid) { c.sid = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); if (!c.lat) c.lat = Date.now(); changed = true; }
+    const e = names[c.sid]; if (!out[c.sid] && (!e || (c.lat || 0) > (+e.at || 0))) out[c.sid] = Object.assign({ n: c.name, c: c.color, at: c.lat || Date.now() }, classRosterOf(c)); }
+  if (changed) writeStore();
+  if (made.length) toast(`已從雲端加入班級：${made.join('、')}`);
+  if (Object.keys(out).length) { try { api.pushClasses(out); } catch (e) {} }
+  if (reconnect) setTimeout(() => { try { bcConnect(); } catch (e) {} }, 50);
+}
+/* ---------- 任務清單雲端同步：只同步「有哪些任務、叫什麼、順序」；誰打卡了、任務魚進度都留在各台 ---------- */
+var msLast = null, msApplying = false, msPushT = 0;
+function msSer() { return JSON.stringify((state.missions || []).filter(m => !m.bc && !m.local).map(m => [m.id, m.title])); }
+function msKnownSet() { state.msKnown = (state.missions || []).filter(m => !m.bc && !m.local).map(m => m.id); }
+function msDetect() { if (msApplying || msLast === null) return; const s = msSer(); if (s !== msLast) { msLast = s; state.msAt = Date.now(); msKnownSet(); msPush(); } }
+function msPush() { const api = bcCloud.api; if (!api || !api.pushMissions) return; clearTimeout(msPushT);
+  msPushT = setTimeout(() => { try { if (bcCloud.api === api) api.pushMissions({ v: msSer(), at: state.msAt || Date.now() }); } catch (e) {} }, 600); }
+function msFromCloud(d) {
+  let locked = true; try { locked = saveLocked || !!LOAD_FAIL; } catch (e) {} if (locked) return;
+  if (!d) { if (!state.msAt) state.msAt = Date.now(); msKnownSet(); save(); msPush(); return; }   // 雲端還沒有：把這台的放上去
+  const at = +d.at || 0, mine = state.msAt || 0; if (at === mine) return; if (mine && at < mine) { msPush(); return; }
+  let r = null; try { r = JSON.parse(d.v || 'null'); } catch (e) {} if (!Array.isArray(r)) return;
+  msApply(r.filter(x => Array.isArray(x) && typeof x[0] === 'string' && x[0] && typeof x[1] === 'string' && x[1].trim()).slice(0, MISSION_MAX), at, !mine, 0);
+}
+function msHasProgress(m) { return !!((m.checked || []).length || (m.fish && (m.fish.food > 0 || m.fish.evolved))); }
+function msApply(r, at, first, tries) {
+  if (missionBusy() && tries < 40) { setTimeout(() => msApply(r, at, first, tries + 1), 5000); return; }   // 任務魚正在進化：等一下再套用
+  if (!r.length) return;
+  msApplying = true;
+  try {
+    syncMission();
+    const cur = state.missions[state.missionIdx], known = new Set(state.msKnown || []), norm = s => String(s || '').replace(/\s/g, '');
+    const normals = state.missions.filter(m => !m.bc), bcs = state.missions.filter(m => m.bc), byId = new Map(normals.map(m => [m.id, m]));
+    const used = new Set(), out = [], fresh = [], kept = []; let extra = false;
+    for (const [id, t0] of r) { const t = t0.trim().slice(0, 40);
+      let m = byId.get(id);
+      if (!m) { m = normals.find(x => !used.has(x) && !known.has(x.id) && !x.local && !r.some(y => y[0] === x.id) && norm(x.title) === norm(t)); if (m) m.id = id; }   // 兩台各自建了同名的任務：當成同一個
+      if (m) { if (used.has(m)) continue; m.title = t; used.add(m); out.push(m); }
+      else { const nm = { id, title: t, fish: freshHwFish(presentN()), checked: [] }; fresh.push(nm); out.push(nm); } }
+    for (const m of normals) { if (used.has(m)) continue;
+      if (m.local) { out.push(m); continue; }
+      if (known.has(m.id) && !first) { if (msHasProgress(m)) { m.local = true; out.push(m); kept.push(m.title); } }   // 別台刪掉了：沒進度就跟著刪；有進度就留在這台
+      else if (first && !msHasProgress(m) && norm(m.title) === '今日任務') continue;   // 新電腦預設的「今日任務」，雲端已經有任務清單就不帶過去
+      else { out.push(m); extra = true; } }   // 這台新增、雲端還沒有：留著並放上雲端
+    while (out.length > MISSION_MAX && fresh.length) { const x = fresh.pop(); out.splice(out.indexOf(x), 1); }
+    if (out.length > MISSION_MAX || !out.length) return;
+    state.missions = out.concat(bcs);
+    let idx = state.missions.indexOf(cur);
+    if (idx >= 0) { state.missionIdx = idx; if (!cur.bc) state.homework.title = cur.title; }
+    else { state.missionIdx = 0; loadMission(); }
+    msKnownSet(); msLast = msSer(); state.msAt = extra ? Date.now() : at;
+    save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer();
+    if (extra) msPush();
+    if (kept.length) toast(`另一台刪除了任務「${kept.join('、')}」，這台的任務魚已經有進度，所以先保留在這台`);
+  } catch (e) { console.warn('任務同步失敗', e); } finally { msApplying = false; }
+}
+/* ---------- 自動備份到資料夾：一天一個檔（依星期命名，下週同一天蓋掉），資料夾裡永遠是最近 7 天 ----------
+   全部用 var／function，放在哪裡都不會有「還沒宣告就被用到」的問題；任何一步出錯都只影響備份，不影響儀表板本身。 */
+var FBK = { ok: false, dir: null, perm: 'none', at: 0, dirty: false, busy: false, err: '', warn: '', name: '' };
+var FBK_MIN = 30 * 60 * 1000;
+try { FBK.ok = !!(window.indexedDB && (window.showDirectoryPicker || window.__FBK_PICK__)); } catch (e) {}
+function fbkDb() { return new Promise((res, rej) => { const r = indexedDB.open('cd-folder-backup', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function fbkKv(mode, k, v) { const db = await fbkDb(); return new Promise((res, rej) => { const tx = db.transaction('kv', mode === 'get' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv'), q = mode === 'get' ? st.get(k) : mode === 'set' ? st.put(v, k) : st.delete(k); tx.oncomplete = () => { db.close(); res(q.result); }; tx.onerror = () => { db.close(); rej(tx.error); }; }); }
+function fbkDevice() { try { let d = localStorage.getItem('cd-device-id'); if (!d) { d = Math.random().toString(36).slice(2, 6); localStorage.setItem('cd-device-id', d); } return d; } catch (e) { return 'pc'; } }
+function fbkMeta() { try { return JSON.parse(localStorage.getItem(STORE_KEY + '-fbk') || 'null'); } catch (e) { return null; } }
+function fbkFile(ascii) { const d = new Date().getDay(); return ascii ? `subject-dashboard-backup_${d}${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]}_${fbkDevice()}.json` : `科任儀表板備份_週${'日一二三四五六'[d]}_${fbkDevice()}.json`; }
+// 先用中文檔名；少數系統不接受中文檔名時改用英文檔名（內容一樣）
+async function fbkPut(text) { for (const ascii of FBK.ascii ? [true] : [false, true]) { const name = fbkFile(ascii); try { const fh = await FBK.dir.getFileHandle(name, { create: true }), w = await fh.createWritable(); await w.write(text); await w.close(); FBK.ascii = ascii; return name; } catch (e) { if (ascii || (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'NotFoundError' || e.name === 'QuotaExceededError'))) throw e; } } }
+function fbkRich() { const r = {}; (store && store.classes || []).forEach(c => { r[c.id] = dataRich(c.data); }); return r; }
+function fbkText() { return JSON.stringify({ app: 'subject-dashboard', savedAt: Date.now(), auto: true, store }); }
+// 資料比上次備份少很多（歸零，或原本不少卻少了一半以上）→ 可能是出事了，先不要把好的備份蓋掉
+function fbkShrunk(prev, now) {
+  const one = (a, b) => Array.isArray(a) && Array.isArray(b) && a.some((v, i) => v > 0 && (!b[i] || (v >= 20 && b[i] < v * .5)));
+  if (Array.isArray(prev)) return one(prev, now);
+  if (!prev || typeof prev !== 'object' || !now) return false;   // 科任版：每個班分開比；原本有資料的班全部不見也算
+  const ids = Object.keys(prev), had = ids.filter(id => prev[id].some(v => v > 0));
+  return ids.some(id => now[id] && one(prev[id], now[id])) || (had.length > 0 && had.every(id => !now[id]));
+}
+function fbkUi() { try { if (drawerOpen) renderDrawer(); } catch (e) {} }
+async function fbkWrite(force) {
+  if (!FBK.dir || FBK.perm !== 'granted' || FBK.busy) return false;
+  let locked = true; try { locked = saveLocked || !!LOAD_FAIL; } catch (e) {}
+  if (locked) return false;
+  FBK.busy = true;
+  try {
+    const rich = fbkRich(), m = fbkMeta();
+    if (!force && m && fbkShrunk(m.rich, rich)) { if (!FBK.warn) { FBK.warn = '資料比上次備份少很多，自動備份先暫停'; toast('資料比上次備份少很多，自動備份先暫停（教師控制台可以繼續）', 'bad'); fbkUi(); } return false; }
+    const name = await fbkPut(fbkText());
+    FBK.at = Date.now(); FBK.dirty = false; FBK.err = ''; FBK.warn = '';
+    try { localStorage.setItem(STORE_KEY + '-fbk', JSON.stringify({ at: FBK.at, rich, file: name, dir: FBK.name })); } catch (e) {}
+    fbkUi(); return true;
+  } catch (e) {
+    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) FBK.perm = 'prompt';
+    FBK.err = e && e.name === 'NotFoundError' ? '找不到備份資料夾（可能被移走或改名）' : e && e.name === 'QuotaExceededError' ? '磁碟空間不足' : FBK.perm === 'prompt' ? '' : '寫入備份檔失敗';
+    fbkUi(); return false;
+  } finally { FBK.busy = false; }
+}
+function fbkTouch() { try { if (!FBK.dir) return; FBK.dirty = true; if (Date.now() - FBK.at >= FBK_MIN) fbkWrite(); } catch (e) {} }
+async function fbkAllow() { if (!FBK.dir) return; try { FBK.perm = await FBK.dir.requestPermission({ mode: 'readwrite' }); } catch (e) { FBK.perm = 'prompt'; }
+  if (FBK.perm === 'granted') { await fbkWrite(); toast('自動備份已恢復'); } else toast('沒有允許存取資料夾，自動備份暫停中', 'bad'); fbkUi(); }
+async function fbkPick() {
+  if (!FBK.ok) { toast('這個瀏覽器不支援，請用電腦版 Chrome 或 Edge'); return; }
+  let dir; try { dir = await (window.__FBK_PICK__ ? window.__FBK_PICK__() : window.showDirectoryPicker({ id: 'cd-backup', mode: 'readwrite' })); } catch (e) { return; }
+  if (!dir) return;
+  try { if (dir.requestPermission && (await dir.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') { toast('沒有允許存取這個資料夾', 'bad'); return; } } catch (e) {}
+  FBK.dir = dir; FBK.perm = 'granted'; FBK.name = dir.name || ''; FBK.err = ''; FBK.warn = '';
+  try { await fbkKv('set', STORE_KEY, dir); } catch (e) { toast('無法記住這個資料夾，下次要重新選', 'bad'); }
+  try { localStorage.removeItem(STORE_KEY + '-fbk'); } catch (e) {}
+  toast((await fbkWrite(true)) ? `自動備份已開啟：${FBK.name}` : '無法寫入這個資料夾，請換一個', FBK.at ? '' : 'bad'); fbkUi();
+}
+async function fbkOff() { FBK.dir = null; FBK.perm = 'none'; FBK.dirty = false; FBK.warn = ''; FBK.err = ''; try { await fbkKv('del', STORE_KEY); } catch (e) {} toast('已停用自動備份（資料夾裡的備份檔還在）'); fbkUi(); }
+async function fbkInit() {
+  if (!FBK.ok) return;
+  try { FBK.dir = (await fbkKv('get', STORE_KEY)) || null; } catch (e) { FBK.dir = null; }
+  if (!FBK.dir) return;
+  FBK.name = FBK.dir.name || ''; const m = fbkMeta(); FBK.at = m && +m.at || 0; FBK.dirty = true;
+  try { FBK.perm = await FBK.dir.queryPermission({ mode: 'readwrite' }); } catch (e) { FBK.perm = 'prompt'; }
+  if (FBK.perm === 'granted') { if (Date.now() - FBK.at >= FBK_MIN) fbkWrite(); }
+  else setTimeout(() => { try { toast('自動備份暫停中：到教師控制台的「資料備份」按「允許」'); } catch (e) {} }, 4000);   // 不自動跳視窗（第一個點畫面的可能是學生），由老師自己到控制台按「允許」
+  setInterval(() => { if (FBK.dirty && FBK.perm === 'granted' && Date.now() - FBK.at >= FBK_MIN) fbkWrite(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && FBK.dirty && FBK.perm === 'granted' && Date.now() - FBK.at >= 60000) fbkWrite(); });
+  fbkUi();
+}
+function fbkHTML() {
+  if (!FBK.ok) return `<p class="note mt-2">自動備份到資料夾：這個瀏覽器不支援，請用電腦版 Chrome 或 Edge，或定期按「下載備份檔」。</p>`;
+  if (!FBK.dir) return `<button class="btn mt-2" style="width:100%" data-act="fbkPick">設定自動備份資料夾</button><p class="note mt-2">選一個資料夾（建議放 D 槽或 Google 雲端硬碟），儀表板每天會自動存一份備份進去，保留最近 7 天。就算瀏覽器資料被清掉，備份檔也還在。</p>`;
+  const st = FBK.warn ? `<b style="color:#ffb4a8">${FBK.warn}</b>` : FBK.perm !== 'granted' ? `<b style="color:#ffb4a8">暫停中（要再允許一次）</b>` : FBK.err ? `<b style="color:#ffb4a8">${FBK.err}</b>` : FBK.at ? `<b>已備份 ${fmtStamp(FBK.at)}</b>` : '<b>準備中…</b>';
+  return `<div class="info-box mt-2">自動備份資料夾：<b>${escapeHTML(FBK.name || '已設定')}</b><br>狀態：${st}<br><span class="note">一天一個檔，保留最近 7 天。要還原時按上面的「從備份檔還原」，到這個資料夾選想回到的那一天。</span></div>
+    <div class="grid grid-cols-3 gap-2 mt-2">${FBK.warn ? `<button class="btn primary" data-act="fbkForce">繼續備份</button>` : FBK.perm !== 'granted' ? `<button class="btn primary" data-act="fbkAllow">允許</button>` : `<button class="btn" data-act="fbkNow">立刻備份</button>`}<button class="btn" data-act="fbkPick">換資料夾</button><button class="btn" data-act="fbkOff">停用</button></div>`;
+}
 function downloadBackup() {
   state.lastBackup = Date.now(); saveNow();
   const p = nowParts(), name = `科任儀表板備份_${store.classes.length}個班_${p.y}${pad(p.mo)}${pad(p.d)}_${p.h}${p.mi}.json`;
@@ -3216,7 +3419,7 @@ function sanitize(d) {
   if (d.notesBook && typeof d.notesBook === 'object') for (const k in d.notesBook) if (/^\d{4}-\d{2}-\d{2}$/.test(k) && Array.isArray(d.notesBook[k])) s.notesBook[k] = d.notesBook[k].filter(n => n && typeof n.t === 'string').slice(0, 30);
   s.weather = Object.assign({ place: 0, data: null, at: 0, dataPlace: -1, err: false }, d.weather || {}); s.weather.place = parseInt(s.weather.place) || 0;   // 地點清單的對應在 init 時處理（migrateWxPlace）
   s.missions = d.missions; s.missionIdx = d.missionIdx;
-  s.weekTT = d.weekTT && typeof d.weekTT === 'object' ? d.weekTT : {}; s.schedAt = +d.schedAt || 0; s.bellAt = +d.bellAt || 0;
+  s.weekTT = d.weekTT && typeof d.weekTT === 'object' ? d.weekTT : {}; s.schedAt = +d.schedAt || 0; s.rosterAt = +d.rosterAt || 0; s.rosterWait = !!d.rosterWait; s.msAt = +d.msAt || 0; s.msKnown = Array.isArray(d.msKnown) ? d.msKnown.filter(x => typeof x === 'string').slice(0, 40) : []; s.bellAt = +d.bellAt || 0;
   s.nbAt = {}; if (d.nbAt && typeof d.nbAt === 'object') for (const k in d.nbAt) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) s.nbAt[k] = +d.nbAt[k] || 0;
   s.bcOut = Array.isArray(d.bcOut) ? d.bcOut.filter(n => n && typeof n.id === 'string').slice(-200) : [];
   s.bcHw = d.bcHw && typeof d.bcHw === 'object' ? d.bcHw : {}; s.bcSeenOk = d.bcSeenOk && typeof d.bcSeenOk === 'object' ? d.bcSeenOk : {}; delete s.bcFed; delete s.bcBase;
@@ -3311,7 +3514,7 @@ function splitState(st) {
 function writeStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); return true; } catch (e) { console.warn('儲存失敗', e); return false; } }
 let saveTimer = null;
 let saveLocked = false;
-function saveNow() { if (saveLocked || LOAD_FAIL || !store) return; syncMission(); try { nbDetect(); } catch (e) {} const { shared, cls } = splitState(state); store.shared = shared; curClass().data = cls; writeStore(); }
+function saveNow() { if (saveLocked || LOAD_FAIL || !store) return; syncMission(); try { nbDetect(); } catch (e) {} try { rosterDetect(); } catch (e) {} try { msDetect(); } catch (e) {} const { shared, cls } = splitState(state); store.shared = shared; curClass().data = cls; writeStore(); fbkTouch(); }
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 150); }
 let state = loadState();
 const feedTotal = () => state.settings.feedTotal;
@@ -5784,7 +5987,7 @@ function ensureMissions(st) {
   if (!Array.isArray(s0.emptySeats)) s0.emptySeats = [];
   let ms = Array.isArray(s0.missions) ? s0.missions.filter(m => m && typeof m === 'object') : [];
   let nNorm = 0, nBc = 0; ms = ms.filter(m => m.bc ? nBc++ < 1 : nNorm++ < MISSION_MAX);
-  ms = ms.map((m, i) => ({ ...(m.bc ? { bc: true } : {}), id: m.id || ('m' + i + Date.now().toString(36)), title: typeof m.title === 'string' && m.title.trim() ? m.title.slice(0, 40) : '今日任務',
+  ms = ms.map((m, i) => ({ ...(m.bc ? { bc: true } : {}), ...(m.local && !m.bc ? { local: true } : {}), id: m.id || ('m' + i + Date.now().toString(36)), title: typeof m.title === 'string' && m.title.trim() ? m.title.slice(0, 40) : '今日任務',
     fish: m.fish && typeof m.fish === 'object' && m.fish.target > 0 ? m.fish : freshHwFish(N), checked: Array.isArray(m.checked) ? m.checked.filter(n => Number.isInteger(n) && n >= 1 && n <= 50) : [] }));
   if (!ms.length) ms = [{ id: 'm' + Date.now().toString(36), title: s0.homework.title || '今日任務', fish: s0.homework.fish, checked: s0.students.map((x, i) => x.checked ? i + 1 : 0).filter(Boolean) }];
   s0.missions = ms; s0.missionIdx = clamp(parseInt(s0.missionIdx) || 0, 0, ms.length - 1);
@@ -6525,6 +6728,7 @@ function renderDrawer() {
       <div class="info-box">打卡紀錄、魚群、圖鑑、聯絡簿、倒數日都存在這台電腦的瀏覽器裡。清除瀏覽器資料或 Cookie 會一起清掉，建議定期下載備份。<br>上次備份：<b>${state.lastBackup ? fmtStamp(state.lastBackup) : '尚未備份'}</b></div>
       <div class="grid grid-cols-2 gap-2 mt-2"><button class="btn primary" data-act="backup">下載備份檔</button><button class="btn" data-act="restore">從備份檔還原</button></div>
       ${autoBakInfo() ? `<button class="btn mt-2" style="width:100%" data-act="restoreAuto">還原自動備份（${fmtStamp(autoBakInfo().at)} 打開前的資料）</button>` : ''}
+      ${fbkHTML()}
       <input type="file" id="restoreFile" accept=".json,application/json" hidden>
       <p class="note mt-2">也可以把備份檔帶到另一台電腦還原，讓兩台電腦的資料一樣。</p></div>
 
@@ -6660,6 +6864,11 @@ async function onDrawerAction(act, v, el) {
     case 'toggleSound': state.settings.sound = !state.settings.sound; save(); renderDrawer(); if (state.settings.sound) { Sound.plink(); if (!Noise.on) Ambient.play(state.ambient.id); } else Ambient.stop(); break;
     case 'fullscreen': toggleFullscreen(); break;
     case 'backup': downloadBackup(); break;
+    case 'fbkPick': fbkPick(); break;
+    case 'fbkAllow': fbkAllow(); break;
+    case 'fbkOff': fbkOff(); break;
+    case 'fbkNow': fbkWrite().then(ok => toast(ok ? '已備份到資料夾' : (FBK.warn || FBK.err || '備份沒有成功'), ok ? '' : 'bad')); break;
+    case 'fbkForce': fbkWrite(true).then(ok => toast(ok ? '已繼續自動備份' : '備份沒有成功', ok ? '' : 'bad')); break;
     case 'restoreAuto': { const o = autoBakInfo(); if (!o) { toast('這台電腦還沒有自動備份'); break; }
       if (!(await confirmBox('還原自動備份？', `會回到 ${fmtStamp(o.at)} 打開儀表板之前的資料，之後做的改變會被取代。`, '還原'))) break;
       try { const cur = localStorage.getItem(STORE_KEY); if (cur) localStorage.setItem(STORE_KEY + '-before-restore', cur); localStorage.setItem(STORE_KEY, o.raw); } catch (e) { toast('還原失敗：瀏覽器無法儲存資料'); break; }
@@ -6734,6 +6943,9 @@ async function bcConnect() {
   if (bcCloud.unsub) { try { bcCloud.unsub(); } catch (e) {} bcCloud.unsub = null; }
   if (bcCloud.unsubIb) { try { bcCloud.unsubIb(); } catch (e) {} bcCloud.unsubIb = null; } bcCloud.api = null; bcCloud.inbox = null;
   if (bcCloud.unsubSc) { try { bcCloud.unsubSc(); } catch (e) {} bcCloud.unsubSc = null; }
+  if (bcCloud.unsubRo) { try { bcCloud.unsubRo(); } catch (e) {} bcCloud.unsubRo = null; }
+  if (bcCloud.unsubMs) { try { bcCloud.unsubMs(); } catch (e) {} bcCloud.unsubMs = null; }
+  if (bcCloud.unsubCl) { try { bcCloud.unsubCl(); } catch (e) {} bcCloud.unsubCl = null; }
   if (bcCloud.unsubBl) { try { bcCloud.unsubBl(); } catch (e) {} bcCloud.unsubBl = null; }
   if (bcCloud.unsubNb) { try { bcCloud.unsubNb(); } catch (e) {} bcCloud.unsubNb = null; }
   const code = state.settings.bcShow ? bcCode() : null; bcCloud.code = code; bcCloud.data = null;
@@ -6750,12 +6962,18 @@ async function bcConnect() {
       api = { addNote: n => f.setDoc(f.doc(ib, n.id), n), delNote: id => f.deleteDoc(f.doc(ib, id)), listenInbox: (next, err) => f.onSnapshot(ib, s => next(s.docs.map(d => d.id)), err),
         pushSched: d => f.setDoc(sc, d), listenSched: (next, err) => f.onSnapshot(sc, s => next(s.exists() ? s.data() : null), err),
         pushNotes: d => f.setDoc(nb, d), listenNotes: (next, err) => f.onSnapshot(nb, s => next(s.exists() ? s.data() : null), err),
-        pushBell: d => f.setDoc(bl, d), listenBell: (next, err) => f.onSnapshot(bl, s => next(s.exists() ? s.data() : null), err) }; }
+        pushBell: d => f.setDoc(bl, d), listenBell: (next, err) => f.onSnapshot(bl, s => next(s.exists() ? s.data() : null), err),
+        pushMissions: d => f.setDoc(f.doc(db, 'spaces', code, 'cd', 'sj_' + ck + '_ms'), d), listenMissions: (next, err) => f.onSnapshot(f.doc(db, 'spaces', code, 'cd', 'sj_' + ck + '_ms'), s => next(s.exists() ? s.data() : null), err),
+        pushRoster: d => f.setDoc(f.doc(db, 'spaces', code, 'cd', 'sj_' + ck + '_ro'), d), listenRoster: (next, err) => f.onSnapshot(f.doc(db, 'spaces', code, 'cd', 'sj_' + ck + '_ro'), s => next(s.exists() ? s.data() : null), err),
+        pushClasses: m => f.setDoc(f.doc(db, 'spaces', code, 'cd', 'sj_classes'), { names: m }, { merge: true }), listenClasses: (next, err) => f.onSnapshot(f.doc(db, 'spaces', code, 'cd', 'sj_classes'), s => next(s.exists() ? s.data() : null), err) }; }
     if (bcCloud.code !== code) return;
     bcCloud.api = api;
     if (api.listenNotes) bcCloud.unsubNb = api.listenNotes(d => { if (bcCloud.code === code) nbFromCloud(d); }, () => {});
     if (api.listenBell) bcCloud.unsubBl = api.listenBell(d => { if (bcCloud.code === code) bellFromCloud(d); }, () => {});
     if (api.listenSched) bcCloud.unsubSc = api.listenSched(d => { if (bcCloud.code === code) schedFromCloud(d); }, () => {});
+    if (api.listenRoster) bcCloud.unsubRo = api.listenRoster(d => { if (bcCloud.code === code) rosterFromCloud(d); }, () => {});
+    if (api.listenMissions) bcCloud.unsubMs = api.listenMissions(d => { if (bcCloud.code === code) msFromCloud(d); }, () => {});
+    if (api.listenClasses) bcCloud.unsubCl = api.listenClasses(d => { if (bcCloud.code === code) classesFromCloud(d); }, () => {});
     if (api.listenInbox) bcCloud.unsubIb = api.listenInbox(ids => { if (bcCloud.code !== code) return; bcCloud.inbox = new Set(ids); bcAfter(); }, () => {});
     bcCloud.unsub = listen(docs => { if (bcCloud.code !== code) return; bcCloud.data = bcDocsToData(docs); bcCloud.status = 'live'; bcCloud.at = Date.now(); bcAfter(); },
       e => { if (bcCloud.code !== code) return; bcCloud.status = e && e.code === 'permission-denied' ? 'denied' : 'error'; bcAfter(); });
@@ -7278,7 +7496,8 @@ async function submitClassEditor() {
   const name = $('#ceName').value.trim();
   if (!name) { toast('請輸入班級名稱'); $('#ceName').focus(); return; }
   if (ceId) {   // 編輯：改名、換顏色
-    const c = store.classes.find(x => x.id === ceId); c.name = name; c.color = ceColor;
+    const c = store.classes.find(x => x.id === ceId), ren = c.name !== name; if (ren || c.color !== ceColor) c.lat = Date.now(); c.name = name; c.color = ceColor;
+    setTimeout(() => { classesSync(); if (ren && ceId === store.current) { try { bcConnect(); } catch (e) {} } }, 60);
     if (ceId === store.current) { saveNow(); applyClassLook(); renderRoster(); } else writeStore();
     closeClassEditor(); toast('班級已更新'); return;
   }
@@ -7286,7 +7505,7 @@ async function submitClassEditor() {
   if (!(size >= 1 && size <= 50)) { toast('最大座號請輸入 1～50'); return; }
   const empties = parseSeatList($('#ceEmpty').value, size); if (empties.length >= size) { toast('空號太多了，至少要有一位同學'); return; }
   if (!(feed >= 1 && feed <= 999)) { toast('進化份數請輸入 1～999'); return; }
-  const id = 'c' + Date.now().toString(36), cls = { id, name, color: ceColor, data: newClassData(size, feed, empties) };
+  const id = 'c' + Date.now().toString(36), cls = { id, name, color: ceColor, lat: Date.now(), data: newClassData(size, feed, empties) };
   if (!store) { store = { app: 'subject-dashboard', v: 1, current: id, shared: splitState(state).shared, classes: [cls] }; closeClassEditor(); switchClass(id, { force: true, noSave: true }); return; }
   saveNow(); store.classes.push(cls); closeClassEditor(); switchClass(id);
 }
@@ -7294,7 +7513,7 @@ async function deleteClass(id) {
   const c = store.classes.find(x => x.id === id); if (!c || store.classes.length < 2) return;
   const st = classStats(c);
   if (!(await confirmBox(`刪除「${c.name}」？`, `這個班的打卡紀錄、任務魚、水族箱（${st.fish} 條魚）、圖鑑和聯絡簿都會被刪除，無法復原。建議先下載備份。`, '刪除班級'))) return;
-  saveNow(); const wasCur = id === store.current; store.classes = store.classes.filter(x => x.id !== id); closeClassEditor();
+  saveNow(); const wasCur = id === store.current; if (c.sid) { if (!store.gone || typeof store.gone !== 'object') store.gone = {}; store.gone[c.sid] = Date.now(); } store.classes = store.classes.filter(x => x.id !== id); closeClassEditor(); if (!wasCur) setTimeout(classesSync, 60);
   if (wasCur) { switchClass(store.classes[0].id, { force: true, noSave: true }); return; }
   writeStore(); toast(`已刪除「${c.name}」`);
 }
@@ -7524,6 +7743,9 @@ function init() {
   document.addEventListener('pointerdown', () => { Sound.init(); if (state.ambient.id !== 'none' && !Ambient.out && !Noise.on) Ambient.play(state.ambient.id); }, { passive: true });
   document.addEventListener('fullscreenchange', () => { setTimeout(layout, 60); if (drawerOpen && drawerTab === 'special') renderDrawer(); });
   window.addEventListener('beforeunload', saveNow);
+  try { fbkInit(); } catch (e) {}
+  try { rosterLast = rosterSer(); } catch (e) {}
+  try { msLast = msSer(); } catch (e) {}
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); else updateTimeViews(); });
   document.addEventListener('keydown', e => {
     if (e.target.matches('input,textarea') || $('#modal').classList.contains('show') || $('#schedEd').classList.contains('show') || $('#ttEd').classList.contains('show') || $('#pModal').classList.contains('show') || $('#rdModal').classList.contains('show') || $('#classEd').classList.contains('show') || $('#setup').classList.contains('show') || $('#news').classList.contains('show') || $('#paint').classList.contains('show')) return;
