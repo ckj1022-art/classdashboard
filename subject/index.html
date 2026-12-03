@@ -3118,6 +3118,8 @@ const MARQUEE_DEFAULT = '歡迎蒞臨金門縣開瑄國民小學';
 const MISSION_MAX = 10;
 /* 讀資料失敗：原本的資料另存成救援檔、這次不存檔（不會被空白資料蓋掉），並在畫面上提示 */
 let LOAD_FAIL = null;
+function dataRich(d) { const n = x => Array.isArray(x) ? x.length : 0; return [n(d && d.collection), n(d && d.students) ? d.students.reduce((a, s) => a + n(s && s.records), 0) : 0]; }
+function dataLost(a, b) { return a.some((v, i) => v > 0 && !b[i]); }
 function loadFailed(e) { console.error('讀取資料失敗', e); LOAD_FAIL = String(e && e.message || e);
   try { const raw = localStorage.getItem(STORE_KEY); if (raw && !localStorage.getItem(STORE_KEY + '-rescue')) localStorage.setItem(STORE_KEY + '-rescue', raw); } catch (x) {}
   setTimeout(() => { try { saveLocked = true; } catch (x) {} const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99999;max-width:760px;padding:14px 20px;border-radius:14px;background:#7a2430;color:#fff;font:600 17px/1.5 sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4)';
@@ -3296,7 +3298,9 @@ function loadState0() {
   store = readStore(); if (!store) return defaultState();   // 第一次使用：還沒有班級
   const c = curClass(); store.current = c.id; const cd = c.data || {}, sh = store.shared || {};
   const d = Object.assign({}, cd, sh); d.settings = Object.assign({}, cd.settings || {}, sh.settings || {});
-  return sanitize(d);
+  const r0 = dataRich(JSON.parse(JSON.stringify(d))), st = sanitize(d);
+  if (dataLost(r0, dataRich(st))) throw new Error('讀取後資料變少');
+  return st;
 }
 function splitState(st) {
   const shared = { settings: {} }, cls = { settings: {} };
@@ -3307,7 +3311,7 @@ function splitState(st) {
 function writeStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); return true; } catch (e) { console.warn('儲存失敗', e); return false; } }
 let saveTimer = null;
 let saveLocked = false;
-function saveNow() { if (saveLocked || !store) return; syncMission(); try { nbDetect(); } catch (e) {} const { shared, cls } = splitState(state); store.shared = shared; curClass().data = cls; writeStore(); }
+function saveNow() { if (saveLocked || LOAD_FAIL || !store) return; syncMission(); try { nbDetect(); } catch (e) {} const { shared, cls } = splitState(state); store.shared = shared; curClass().data = cls; writeStore(); }
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 150); }
 let state = loadState();
 const feedTotal = () => state.settings.feedTotal;
@@ -7007,13 +7011,13 @@ function bcRosterMarks(btns) {
   }
 }
 function renderBcBar() {
-  const bar = $('#bcHwBar'); if (!bar) return; if (!isBcCur()) { if (bar.innerHTML) bar.innerHTML = ''; return; }
+  const bar = $('#bcHwBar'); if (!bar) return; if (!isBcCur()) { if (bar.innerHTML) bar.innerHTML = ''; bar._html = null; return; }
   const raw = bcCur(), list = raw ? bcHwList(raw.id) : [], sel = raw ? bcSelHw() : null;
   const keepX = bar.scrollLeft, html = list.length ? list.map(h => { const left = presentN() - bcHwDone(h), a = bcAge(h.at);
       return `<button class="bc-hw ${h === sel ? 'on' : ''}" data-hw="${escapeHTML(h.key)}" title="${h === sel ? '再點一次可以收起這份' : '切換到這份作業'}"><b>${escapeHTML(h.label)}</b><i class="bc-age ${bcAgeCls(a)}">${a ? a + ' 天' : '今天'}</i><em>${left > 0 ? `還有 ${left} 人` : '✓'}</em>${h === sel ? '<span class="bc-x">✕</span>' : ''}</button>`; }).join('')
       + '<span class="bc-legend"><i class="lg g"></i>全對<i class="lg o"></i>要訂正<i class="lg d"></i>已完成</span>'
     : `<span class="bc-legend">${raw ? '目前沒有要訂正的作業 🎉 在 Bubble Check 登記後會出現在這裡' : bcCloud.code && bcCloud.status !== 'live' ? 'Bubble Check ' + (BC_ST[bcCloud.status] || '連線中…') : '還沒連上 Bubble Check'}</span>`;
-  if (bar._html === html) return;   // 內容沒變就不重畫（以前每次更新都會跳回最前面）
+  if (bar._html === html && bar.childElementCount) return;   // 內容沒變就不重畫（以前每次更新都會跳回最前面）
   bar._html = html; bar.innerHTML = html; bar.scrollLeft = keepX;
   const on = bar.querySelector('.bc-hw.on'); if (on && bar._sel !== on.dataset.hw) { bar._sel = on.dataset.hw; const r = on.offsetLeft - bar.offsetLeft; if (r < bar.scrollLeft || r + on.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = Math.max(0, r - 40); }
 }
@@ -7428,7 +7432,7 @@ function init() {
   // 作業太多排不下：滑鼠滾輪左右捲、按住拖曳（觸控螢幕直接滑）都可以往後看
   (bar => { bar.addEventListener('wheel', e => { if (bar.scrollWidth <= bar.clientWidth) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (!d) return; e.preventDefault(); bar.scrollLeft += d; }, { passive: false });
     let st = null;
-    bar.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button !== 0) return; st = { x: e.clientX, l: bar.scrollLeft, moved: false, id: e.pointerId }; });
+    bar.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.button !== 0 || bar.scrollWidth <= bar.clientWidth + 2) return; st = { x: e.clientX, l: bar.scrollLeft, moved: false, id: e.pointerId }; });
     bar.addEventListener('pointermove', e => { if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x; if (!st.moved && Math.abs(dx) > 6) { st.moved = true; bar.classList.add('drag'); try { bar.setPointerCapture(e.pointerId); } catch (x) {} } if (st.moved) bar.scrollLeft = st.l - dx; });
     const end = () => { if (st && st.moved) bar._dragEnd = Date.now(); st = null; bar.classList.remove('drag'); };
     bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end); bar.addEventListener('lostpointercapture', end);
