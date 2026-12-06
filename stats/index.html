@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>班級儀表板 使用統計</title>
+<style>
+:root{--bg:#071B2C;--card:#0E2A40;--line:rgba(255,255,255,.12);--fg:#F1F5F4;--mute:rgba(241,245,244,.62);--t:#70D6BD;--s:#F2B65D;--sync:#6EC3F0;--warn:#FFD45E}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;padding:28px max(16px,env(safe-area-inset-left,0px)) 40px max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{margin:0;font-size:28px;letter-spacing:.04em}
+h1 small{display:block;font-size:12px;letter-spacing:.35em;color:var(--mute);font-weight:500;margin-bottom:6px}
+.sub{color:var(--mute);margin:4px 0 0;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px;min-width:0}
+.k{font-size:13px;color:var(--mute);letter-spacing:.08em}
+.v{font-size:34px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums}
+.v small{font-size:15px;color:var(--mute);font-weight:500;margin-left:4px}
+h2{margin:0 0 12px;font-size:17px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-bottom:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart{overflow-x:auto}
+svg text{fill:var(--mute);font-size:11px}
+.bar{display:grid;grid-template-columns:120px 1fr 64px;gap:12px;align-items:center;margin:8px 0;font-size:14px}
+.bar .tr{height:14px;border-radius:7px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar .tr b{display:block;height:100%;border-radius:7px}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.old{color:var(--warn)}
+.note{color:var(--mute);font-size:13px;margin:0}
+#msg{padding:14px 18px;border-radius:14px;background:rgba(255,212,94,.12);border:1px solid rgba(255,212,94,.4);display:none}
+footer{color:var(--mute);font-size:12px;text-align:center;margin-top:6px}
+button{font:inherit;color:inherit;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;padding:6px 14px;cursor:pointer}
+button.on{background:var(--t);color:#06302a;border-color:transparent;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><h1><small>CLASS DASHBOARD · USAGE</small>班級儀表板 使用統計</h1>
+  <p class="sub">每台電腦每天第一次打開時計一次（只有總數，沒有任何電腦、班級或個人資料）。<span id="upd"></span></p></div>
+  <div id="msg"></div>
+  <div class="grid">
+    <div class="card"><div class="k">今天</div><div class="v" id="kToday">–<small>台</small></div></div>
+    <div class="card"><div class="k">近 7 天 平均每天</div><div class="v" id="k7">–<small>台</small></div></div>
+    <div class="card"><div class="k">近 30 天 平均每天</div><div class="v" id="k30">–<small>台</small></div></div>
+    <div class="card"><div class="k">近 7 天 有串聯碼</div><div class="v" id="kSync">–<small>%</small></div></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">每天使用的電腦數</h2>
+      <div><button data-r="30" class="on">30 天</button> <button data-r="90">90 天</button></div></div>
+    <div class="legend" style="margin-top:10px"><span><i style="background:var(--t)"></i>導師版</span><span><i style="background:var(--s)"></i>科任版</span></div>
+    <div class="chart" id="chart"></div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+    <div class="card"><h2>導師版 各版本（近 7 天）</h2><div id="vT"></div></div>
+    <div class="card"><h2>科任版 各版本（近 7 天）</h2><div id="vS"></div></div>
+  </div>
+  <p class="note">黃色＝不是最新版本的電腦，代表那些老師還沒重新整理更新。學校電腦若有還原卡、或老師清除瀏覽器資料，同一台可能一天被計兩次；數字請當作規模和趨勢參考。</p>
+  <footer>Design by Ray Chen／陳耿睿</footer>
+</div>
+<script>
+const URL_LIST = 'https://firestore.googleapis.com/v1/projects/bubblecheck-test/databases/(default)/documents/stats?pageSize=300&key=AIzaSyCVX7j9z8B4H5xCz7uvxDlomm2skS_8ink';
+const $ = s => document.querySelector(s);
+let rows = [], range = 30;
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function days(n) { const out = [], d = new Date(); for (let i = n - 1; i >= 0; i--) { const x = new Date(d); x.setDate(d.getDate() - i); out.push(ymd(x)); } return out; }
+const get = (day) => rows.find(r => r.day === day) || { day, f: {} };
+const sumPre = (f, pre) => Object.entries(f).filter(([k]) => k.startsWith(pre)).reduce((a, [, v]) => a + v, 0);
+function draw() {
+  const ds = days(range), W = Math.max($('#chart').clientWidth || 640, ds.length * 9), H = 220, pad = 28;
+  const data = ds.map(d => { const f = get(d).f; return { d, t: sumPre(f, 'tv'), s: sumPre(f, 'sv') }; });
+  const max = Math.max(5, ...data.map(x => x.t + x.s)), bw = (W - pad * 2) / ds.length;
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const y = H - pad - (H - pad * 2) * i / 4; g += `<line x1="${pad}" x2="${W - 6}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.08)"/><text x="2" y="${y + 4}">${Math.round(max * i / 4)}</text>`; }
+  data.forEach((x, i) => { const X = pad + i * bw + 2, w = Math.max(2, bw - 4), ht = (H - pad * 2) * x.t / max, hs = (H - pad * 2) * x.s / max, base = H - pad;
+    g += `<rect x="${X}" y="${base - ht}" width="${w}" height="${ht}" rx="2" fill="var(--t)"><title>${x.d}　導師版 ${x.t}・科任版 ${x.s}</title></rect>`;
+    g += `<rect x="${X}" y="${base - ht - hs - (x.s && x.t ? 2 : 0)}" width="${w}" height="${hs}" rx="2" fill="var(--s)"><title>${x.d}　導師版 ${x.t}・科任版 ${x.s}</title></rect>`;
+    if (i % Math.ceil(ds.length / 10) === 0 || i === ds.length - 1) g += `<text x="${X}" y="${H - 8}">${+x.d.slice(5, 7)}/${+x.d.slice(8)}</text>`; });
+  $('#chart').innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>`;
+}
+function vers(pre, el, color) {
+  const tot = {}; days(7).forEach(d => Object.entries(get(d).f).forEach(([k, v]) => { if (k.startsWith(pre)) tot[k.slice(2)] = (tot[k.slice(2)] || 0) + v; }));
+  const ks = Object.keys(tot).sort().reverse(), all = ks.reduce((a, k) => a + tot[k], 0);
+  if (!ks.length) { el.innerHTML = '<p class="note">近 7 天沒有資料</p>'; return; }
+  el.innerHTML = ks.map((k, i) => `<div class="bar"><span class="${i ? 'old' : ''}">${k.slice(0, 4)}/${+k.slice(4, 6)}/${+k.slice(6)}${i ? '' : '（最新）'}</span><span class="tr"><b style="width:${(tot[k] / all * 100).toFixed(1)}%;background:${i ? 'var(--warn)' : color}"></b></span><span>${tot[k]}</span></div>`).join('');
+}
+function render() {
+  const t = get(ymd(new Date())).f; $('#kToday').firstChild.nodeValue = t.all || 0;
+  const avg = n => { const ds = days(n); return (ds.reduce((a, d) => a + (get(d).f.all || 0), 0) / n).toFixed(1); };
+  $('#k7').firstChild.nodeValue = avg(7); $('#k30').firstChild.nodeValue = avg(30);
+  let sy = 0, so = 0; days(7).forEach(d => { const f = get(d).f; sy += (f.tsync || 0) + (f.ssync || 0); so += (f.tsolo || 0) + (f.ssolo || 0); });
+  $('#kSync').firstChild.nodeValue = sy + so ? Math.round(sy / (sy + so) * 100) : '–';
+  draw(); vers('tv', $('#vT'), 'var(--t)'); vers('sv', $('#vS'), 'var(--s)');
+}
+async function load() {
+  try {
+    let url = URL_LIST, all = [];
+    for (let i = 0; i < 10; i++) { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json();
+      all = all.concat(j.documents || []); if (!j.nextPageToken) break; url = URL_LIST + '&pageToken=' + encodeURIComponent(j.nextPageToken); }
+    rows = all.map(d => { const f = {}; for (const [k, v] of Object.entries(d.fields || {})) f[k] = +(v.integerValue || 0); return { day: d.name.split('/').pop(), f }; });
+    $('#upd').textContent = '　更新時間：' + new Date().toLocaleString('zh-TW', { hour12: false });
+    render();
+  } catch (e) { const m = $('#msg'); m.style.display = 'block'; m.textContent = '讀不到統計資料（' + e.message + '）。如果是剛開始使用，請確認 Firebase 規則已經加上 stats 那一段。'; render(); }
+}
+document.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => { range = +b.dataset.r; document.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === b)); draw(); }));
+let rzT; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(draw, 150); });
+load();
+</script>
+</body>
+</html>
