@@ -17,6 +17,24 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
+<style>html.cd-boot{background:#071B2C}
+#cdBoot{position:fixed;inset:0;z-index:99999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;pointer-events:none;color:#F1F5F4;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:radial-gradient(ellipse at 50% 35%,rgba(60,150,180,.28),transparent 60%),#071B2C}
+html.cd-boot #cdBoot,html.cd-reveal #cdBoot{display:flex}html.cd-reveal #cdBoot{opacity:0;transition:opacity .2s ease}html.cd-reveal #cdBoot>*{opacity:0;transition:opacity .12s}
+#cdBoot .bx{position:relative;width:86px;height:86px}
+#cdBoot .rg{position:absolute;inset:0;border-radius:50%;border:4px solid rgba(255,255,255,.14);border-top-color:#70D6BD;animation:cdSpin 1s linear infinite}
+#cdBoot .fs{position:absolute;left:50%;top:50%;width:34px;height:20px;margin:-10px 0 0 -17px;animation:cdSwim 1.6s ease-in-out infinite}
+#cdBoot .bb{position:absolute;bottom:-6px;width:8px;height:8px;border-radius:50%;border:2px solid rgba(160,230,240,.7);animation:cdRise 2.2s ease-in infinite}
+#cdBoot .bb:nth-child(4){left:20px;animation-delay:.7s;width:6px;height:6px}#cdBoot .bb:nth-child(5){left:56px;animation-delay:1.4s}
+#cdBoot b{font-size:26px;letter-spacing:.12em;font-weight:700}#cdBoot small{display:block;margin-top:6px;font-size:12px;letter-spacing:.42em;opacity:.55;text-align:center}
+#cdBoot .tx{font-size:16px;letter-spacing:.2em;opacity:.75}#cdBoot .cr{position:absolute;bottom:22px;font-size:12px;opacity:.4;letter-spacing:.08em}
+@keyframes cdSpin{to{transform:rotate(360deg)}}@keyframes cdSwim{0%,100%{transform:translateX(-4px) rotate(-4deg)}50%{transform:translateX(4px) rotate(4deg)}}
+@keyframes cdRise{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-110px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#cdBoot .rg,#cdBoot .fs,#cdBoot .bb{animation:none}}
+html.cd-boot #ui,html.cd-boot #scene,html.cd-boot .christmas-decoration-layer,html.cd-boot #xmasSnow{opacity:0!important}html.cd-reveal #ui,html.cd-reveal #scene{transition:opacity .35s ease}</style>
+<script>/* 開機時先把畫面藏起來，等版面縮放、場景主題都設定好再淡入，避免一開始看到歪掉的畫面；最多 8 秒一定會顯示 */
+document.documentElement.classList.add('cd-boot');
+function cdReveal() { var h = document.documentElement; if (!h.classList.contains('cd-boot')) return; h.classList.add('cd-reveal'); h.classList.remove('cd-boot'); setTimeout(function () { h.classList.remove('cd-reveal'); var b = document.getElementById('cdBoot'); if (b) b.remove(); }, 600); }
+setTimeout(cdReveal, 8000); addEventListener('error', function () { setTimeout(cdReveal, 300); });</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>班級儀表板</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -1170,6 +1188,9 @@ html.t-pastel .bc-hw.on{background:#fff4cf;border-color:#e9c45a;color:#5a4300}
 .amb-t{min-width:0;white-space:nowrap}
 .amb-art{transition:width .4s,height .4s}
 .amb-head{display:flex;align-items:center;padding-right:18px;white-space:nowrap}
+.xmm-chip{margin-left:14px;height:30px;padding:0 12px;border-radius:15px;border:1px solid rgba(255,212,94,.45);background:rgba(255,212,94,.12);color:#FFE2A0;font:500 14px var(--sans);letter-spacing:.06em;cursor:pointer;white-space:nowrap}
+html.t-pastel .xmm-chip{color:#7a4b00;background:rgba(232,195,131,.35);border-color:rgba(180,120,40,.45)}
+#ambPanel.has-bc .xmm-chip,#ui.wide:not(.portrait) .xmm-chip{display:none}
 .lay-btn{margin-left:auto;height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(170,220,230,.25);background:rgba(255,255,255,.06);color:rgba(241,245,244,.8);font:500 15px var(--sans);letter-spacing:.08em;cursor:pointer;white-space:nowrap}
 .lay-btn:hover{color:var(--energy);border-color:rgba(112,214,189,.5)}
 #ui.portrait .lay-btn{display:none}
@@ -1902,6 +1923,7 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
 <style id="news-v2">#news .news-card{width:min(760px,94vw);padding:28px 34px}#news h3{font-size:27px;margin:6px 0 16px}#news .news-list{gap:12px}#news .news-list b{font-size:19px}#news .news-list span{font-size:16px;line-height:1.6}#news .news-note{margin:14px 0 12px}#news .news-gift{margin:0 0 16px;padding:12px 16px}html.t-pastel #news .news-list span{color:#D5E9E4}</style>
 </head>
 <body>
+<div id="cdBoot" aria-live="polite"><div class="bx"><div class="rg"></div><svg class="fs" viewBox="0 0 34 20"><path d="M2 10 L9 3 L9 17 Z" fill="#F2B65D"/><ellipse cx="20" cy="10" rx="12" ry="8" fill="#F2B65D"/><circle cx="26" cy="8" r="1.8" fill="#071B2C"/></svg><i class="bb" style="left:38px"></i><i class="bb"></i><i class="bb"></i></div><div style="text-align:center"><b>班級儀表板</b><small>CLASS DASHBOARD</small></div><div class="tx">讀取中…</div><div class="cr">Design by Ray Chen／陳耿睿</div></div>
 
 <!-- ===================================================================
      3. SVG 素材庫：共用漸層定義（所有魚種、寶箱、鯨魚引用此處）
@@ -5113,7 +5135,20 @@ const AMB_SWAP = { deep: 'forest', waves: 'stream', bubbles: 'birds', rain: 'jra
 // 聖誕期間（12/1～12/25、聖誕裝飾開啟時）第一首環境音換成聖誕音樂盒；12/26 起自動換回原本那一首。存檔裡的代號不變。
 function xmasMusicOn() { try { return typeof xmasSeason === 'function' && xmasSeason() && xmasOn(); } catch (e) { return false; } }
 const XM_ART = '<svg viewBox="0 0 76 76"><rect width="76" height="76" fill="#12402f"/><path d="M38 12l5 9h-10z M38 18l9 13H29z M38 28l12 16H26z" fill="#3fae6b"/><rect x="35" y="44" width="6" height="7" fill="#7a4d2a"/><path d="M38 7l1.6 3.4 3.7.4-2.8 2.5.8 3.7L38 15.2 34.7 17l.8-3.7-2.8-2.5 3.7-.4z" fill="#f6c443"/><circle cx="33" cy="33" r="2" fill="#e5484d"/><circle cx="43" cy="38" r="2" fill="#f6c443"/><circle cx="36" cy="40" r="1.8" fill="#6ec3f0"/><path d="M52 56V40l12-3v15" fill="none" stroke="#f4fbff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="48.5" cy="57" r="4" fill="#f4fbff"/><circle cx="60.5" cy="53" r="4" fill="#f4fbff"/></svg>';
-const ambList = () => { const L = state.settings.theme === 'jungle' ? AMB_JUNGLE : AMB_OCEAN; return xmasMusicOn() ? L.map((a, i) => i === 1 ? { id: a.id, name: '聖誕交響樂', sub: '平安夜・聖誕鈴聲', xm: true } : a) : L; };
+// 聖誕期間環境音換成 4 首聖誕曲（Kevin MacLeod，CC BY 4.0）；存檔裡的代號不變，12/26 起自動換回自然音
+const XM_TRACKS = [{ f: 'xmas1-silent-night.mp3', name: '平安夜', sub: 'Silent Night・安靜', t: 'Silent Night' }, { f: 'xmas2-jingle-bells.mp3', name: '鈴兒響叮噹', sub: 'Jingle Bells・輕快', t: 'Jingle Bells' },
+  { f: 'xmas3-deck-the-halls.mp3', name: '裝飾大廳', sub: 'Deck the Halls・安靜', t: 'Deck the Halls A' }, { f: 'xmas4-we-wish-you.mp3', name: '祝你聖誕快樂', sub: 'We Wish You・輕快', t: 'We Wish you a Merry Christmas' }];
+const XM_ARTS = [
+  '<svg viewBox="0 0 76 76"><rect width="76" height="76" fill="#132447"/><circle cx="54" cy="20" r="9" fill="#F6E7A8"/><circle cx="58" cy="17" r="8" fill="#132447"/><path d="M20 14l1.4 3 3.2.4-2.4 2.2.6 3.2L20 21.3l-2.8 1.5.6-3.2-2.4-2.2 3.2-.4z" fill="#FFD45E"/><circle cx="35" cy="12" r="1.2" fill="#fff"/><circle cx="12" cy="30" r="1" fill="#fff"/><circle cx="64" cy="36" r="1.1" fill="#fff"/><path d="M0 62q19-12 38-4t38-4v22H0z" fill="#EAF4FB"/><path d="M28 60V44h12v16" fill="#6b4428"/><path d="M25 45l9-9 9 9z" fill="#c9372c"/><rect x="31.5" y="49" width="5" height="6" fill="#FFD45E"/><path d="M50 58V44l11-3v13" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="47" cy="58.5" r="3.4" fill="#fff"/><circle cx="58" cy="54.5" r="3.4" fill="#fff"/></svg>',
+  '<svg viewBox="0 0 76 76"><rect width="76" height="76" fill="#7A1F2B"/><path d="M38 9c-6 6-11 7-14 4 5 0 9-2 14-4zm0 0c6 6 11 7 14 4-5 0-9-2-14-4z" fill="#3fae6b"/><circle cx="38" cy="12" r="3.2" fill="#e5484d"/><path d="M20 46c0-12 5-22 11-22s9 8 9 18l4 6H16z" fill="#F2C14E"/><path d="M38 50c0-12 5-22 11-22s9 8 9 18l4 6H34z" fill="#FFD45E"/><path d="M22 38q8-3 16 0M40 42q8-3 16 0" stroke="#C8962E" stroke-width="1.6" fill="none"/><circle cx="27" cy="51" r="3.4" fill="#C8962E"/><circle cx="46" cy="55" r="3.4" fill="#C8962E"/><path d="M14 24l-5-3M14 32H8M62 26l5-3M64 34h6" stroke="#FFE7A3" stroke-width="2" stroke-linecap="round"/><path d="M12 70V60l9-2v10" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="70" r="2.8" fill="#fff"/><circle cx="18.5" cy="68" r="2.8" fill="#fff"/></svg>',
+  '<svg viewBox="0 0 76 76"><rect width="76" height="76" fill="#1d4d3a"/><path d="M10 22q8-6 14 1-7 1-6 8-6-3-8-9zM34 18q-2-9 6-11 1 7 7 9-8 5-13 2z" fill="#3fae6b"/><circle cx="26" cy="20" r="3" fill="#e5484d"/><circle cx="31" cy="23" r="3" fill="#e5484d"/><path d="M40 22v8" stroke="#d8b25a" stroke-width="2"/><circle cx="40" cy="45" r="16" fill="#e5484d"/><rect x="35" y="27" width="10" height="5" rx="1.5" fill="#d8b25a"/><path d="M25 42q15 6 30 0M24.5 49q15.5 6 31 0" stroke="#FFD45E" stroke-width="2.2" fill="none"/><circle cx="34" cy="38" r="4" fill="#fff" opacity=".35"/><path d="M60 66V54l9-2v12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="57.5" cy="66" r="2.8" fill="#fff"/><circle cx="66.5" cy="64" r="2.8" fill="#fff"/></svg>',
+  '<svg viewBox="0 0 76 76"><rect width="76" height="76" fill="#4a2a6b"/><rect x="16" y="38" width="38" height="28" rx="3" fill="#e5484d"/><rect x="13" y="30" width="44" height="10" rx="3" fill="#ff6b6f"/><rect x="31" y="30" width="8" height="36" fill="#FFD45E"/><path d="M35 30c-6-9-15-8-13-2 2 4 9 3 13 2zm0 0c6-9 15-8 13-2-2 4-9 3-13 2z" fill="#FFD45E"/><path d="M48 18l6-8 6 6-3 3z" fill="#c9372c"/><path d="M44 22q10-10 20-2l-4 5q-6-5-13 1z" fill="#c9372c"/><circle cx="54" cy="9.5" r="3" fill="#fff"/><path d="M43 23q11-9 22-1" stroke="#fff" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M8 14l1.2 2.6 2.8.3-2.1 1.9.6 2.8L8 20.3l-2.5 1.3.6-2.8-2.1-1.9 2.8-.3z" fill="#FFD45E"/><path d="M62 70V58l9-2v12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="59.5" cy="70" r="2.8" fill="#fff"/><circle cx="68.5" cy="68" r="2.8" fill="#fff"/></svg>'];
+function xmmOn() { try { return localStorage.getItem('cd-xmm-off') !== '1'; } catch (e) { return true; } }   // 這台電腦：聖誕音樂／自然音
+function xmTrackOf(id) { if (!xmasMusicOn() || !xmmOn()) return -1; const L = state.settings.theme === 'jungle' ? AMB_JUNGLE : AMB_OCEAN, i = L.findIndex(a => a.id === id); return i >= 1 && i <= 4 ? i - 1 : -1; }
+const ambList = () => { const L = state.settings.theme === 'jungle' ? AMB_JUNGLE : AMB_OCEAN; return xmasMusicOn() && xmmOn() ? L.map((a, i) => i >= 1 && i <= 4 ? { id: a.id, name: XM_TRACKS[i - 1].name, sub: XM_TRACKS[i - 1].sub, xm: true, art: XM_ARTS[i - 1] } : a) : L; };
+function xmmToggle() { try { if (xmmOn()) localStorage.setItem('cd-xmm-off', '1'); else localStorage.removeItem('cd-xmm-off'); } catch (e) {}
+  try { renderAmbient(); const i = state.ambient.id; if (i !== 'none' && Ambient.out) Ambient.play(i); } catch (e) {}
+  try { toast(xmmOn() ? '環境音：聖誕音樂' : '環境音：自然音（只有這台電腦）'); } catch (e) {} try { if (drawerOpen) renderDrawer(); } catch (e) {} }
 // 傳統聖誕曲（都是百年以上的公版曲）：[音高, 拍數]，0 是休止
 const XM_SONGS = (() => { const C4=60,D4=62,E4=64,F4=65,G4=67,A4=69,B4=71,C5=72,D5=74,E5=76,F5=77,G5=79,B3=59;
   const jb1 = [[E5,1],[E5,1],[E5,2],[E5,1],[E5,1],[E5,2],[E5,1],[G5,1],[C5,1.5],[D5,.5],[E5,4],[F5,1],[F5,1],[F5,1.5],[F5,.5],[F5,1],[E5,1],[E5,1],[E5,.5],[E5,.5]];
@@ -5167,7 +5202,7 @@ const Ambient = {
     if (ctx.state !== 'running') { ctx.resume().then(() => { if (this.cur === id && !this.out) this.play(id); }).catch(() => {}); return; }
     const out = ctx.createGain(); out.gain.value = 0; out.connect(ctx.destination); this.out = out;
     out.gain.linearRampToValueAtTime(state.ambient.vol, ctx.currentTime + 2);
-    if ((id === 'deep' || id === 'forest') && xmasMusicOn()) { this.xmasMusic(id); }
+    const xk = xmTrackOf(id); if (xk >= 0) { this.xmasFile(id, xk); }
     else if (id === 'deep') {
       const g = this.gain(.9); this.chain(this.src('brown'), this.filt('lowpass', 380), g, out); this.lfo(.05, .25, g.gain);
       const o = this.add(ctx.createOscillator()); o.frequency.value = 55; this.chain(o, this.gain(.035), out); o.start();
@@ -5240,6 +5275,19 @@ const Ambient = {
     s.buffer = this.noiseBuf('brown'); s.loop = true; f.type = 'lowpass'; f.frequency.value = 160;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.55, t + 1.2); g.gain.exponentialRampToValueAtTime(.001, t + 6);
     s.connect(f); f.connect(g); g.connect(out); s.start(t); s.stop(t + 6.2);
+  },
+  xmasFile(id, k) {   // 播聖誕曲音檔（點了才下載）；播完接下一首，4 首輪流；音檔讀不到（沒網路、離線開檔）就改用合成版
+    const ctx = Sound.ctx, out = this.out; let a, src, fell = false;
+    const fall = () => { if (fell || this.cur !== id || this.out !== out) return; fell = true; try { a && a.pause(); } catch (e) {} this.xmasMusic(id); };
+    if (location.protocol === 'file:') { fall(); return; }
+    try { a = new Audio(); a.preload = 'auto'; src = ctx.createMediaElementSource(a); src.connect(out); } catch (e) { fall(); return; }
+    const base = (typeof CD_KIND !== 'undefined' && CD_KIND === 's') ? '../music/' : 'music/';
+    this.add({ stop() { try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) {} }, disconnect() { try { src.disconnect(); } catch (e) {} } });
+    const go = () => { if (this.cur !== id || this.out !== out) return; a.src = base + XM_TRACKS[k].f;
+      const p = a.play(); if (p && p.catch) p.catch(e => { if (e && e.name === 'NotAllowedError') { const r = () => { removeEventListener('pointerdown', r, true); if (this.cur === id && this.out === out) a.play().catch(fall); }; addEventListener('pointerdown', r, true); } else if (!(e && e.name === 'AbortError')) fall(); }); };
+    a.addEventListener('ended', () => { k = (k + 1) % XM_TRACKS.length; go(); });
+    a.addEventListener('error', () => { if (a.getAttribute('src')) fall(); });
+    go();
   },
   xmasMusic(id, ahead) {   // 交響風格：小提琴主旋律（加抖音）＋長笛高八度、弦樂和聲、大提琴低音、輕快的曲子加定音鼓和鐘琴，最後過一層音樂廳殘響
     const ctx = Sound.ctx, out = this.xm = this.out, hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -5369,7 +5417,10 @@ const Noise = {
 };
 function renderAmbient() {
   const cur = state.ambient.id;
-  $('#ambList').innerHTML = ambList().map(a => `<div class="amb ${cur === a.id ? 'sel' : ''}" data-amb="${a.id}" title="${a.name}"><div class="amb-art">${(a.xm ? XM_ART : AMB_ART[a.id])}</div><div class="amb-t"><b>${a.name}</b><small>${a.sub}</small></div>${a.id === 'none' ? '' : `<span class="amb-hp">${cur === a.id ? '<span class="eq"><i></i><i></i><i></i></span>' : ic('hp')}</span>`}</div>`).join('');
+  try { const hd = document.querySelector('#ambPanel .amb-head'); let c = document.getElementById('xmmChip'); const show = xmasMusicOn();
+    if (show && !c && hd) { c = document.createElement('button'); c.type = 'button'; c.id = 'xmmChip'; c.className = 'xmm-chip'; c.addEventListener('click', e => { e.stopPropagation(); xmmToggle(); }); const sp = hd.querySelector('span'); sp ? sp.after(c) : hd.prepend(c); }
+    if (c) { c.hidden = !show; c.textContent = xmmOn() ? '聖誕音樂 ⇄' : '自然音 ⇄'; c.title = xmmOn() ? '按一下改成自然音' : '按一下改成聖誕音樂'; } } catch (e) {}
+  $('#ambList').innerHTML = ambList().map(a => `<div class="amb ${cur === a.id ? 'sel' : ''}" data-amb="${a.id}" title="${a.name}"><div class="amb-art">${(a.xm ? (a.art || XM_ART) : AMB_ART[a.id])}</div><div class="amb-t"><b>${a.name}</b><small>${a.sub}</small></div>${a.id === 'none' ? '' : `<span class="amb-hp">${cur === a.id ? '<span class="eq"><i></i><i></i><i></i></span>' : ic('hp')}</span>`}</div>`).join('');
   $('#ambVol').value = Math.round(state.ambient.vol * 100);
 }
 
@@ -6887,8 +6938,9 @@ async function onDrawerAction(act, v, el) {
     case 'fbkOff': fbkOff(); break;
     case 'fbkNow': fbkWrite().then(ok => toast(ok ? '已備份到資料夾' : (FBK.warn || FBK.err || '備份沒有成功'), ok ? '' : 'bad')); break;
     case 'fbkForce': fbkWrite(true).then(ok => toast(ok ? '已繼續自動備份' : '備份沒有成功', ok ? '' : 'bad')); break;
+    case 'xmmToggle': if (typeof xmmToggle === 'function') xmmToggle(); break;
     case 'statToggle': if (typeof statToggle === 'function') { statToggle(); renderDrawer(); } break;
-    case 'xmasToggle': if (typeof xmasToggle === 'function') { xmasToggle(); renderDrawer(); try { renderAmbient(); const i = state.ambient.id; if ((i === 'deep' || i === 'forest') && Ambient.out) Ambient.play(i); } catch (e) {} } break;
+    case 'xmasToggle': if (typeof xmasToggle === 'function') { xmasToggle(); renderDrawer(); try { renderAmbient(); const i = state.ambient.id; if (i !== 'none' && Ambient.out) Ambient.play(i); } catch (e) {} } break;
     case 'restoreAuto': { const o = autoBakInfo(); if (!o) { toast('這台電腦還沒有自動備份'); break; }
       if (!(await confirmBox('還原自動備份？', `會回到 ${fmtStamp(o.at)} 打開儀表板之前的資料，之後做的改變會被取代。`, '還原'))) break;
       try { const cur = localStorage.getItem(STORE_KEY); if (cur) localStorage.setItem(STORE_KEY + '-before-restore', cur); localStorage.setItem(STORE_KEY, o.raw); } catch (e) { toast('還原失敗：瀏覽器無法儲存資料'); break; }
@@ -7664,7 +7716,7 @@ function init() {
   });
 }
 applySchedule(state.schedText);
-init();
+try { init(); } finally { requestAnimationFrame(() => requestAnimationFrame(cdReveal)); }
 </script>
 <script>
 /* 馬卡龍版左上角的任務魚：顯示目前全班正在養的那一隻（只讀資料，不改任何狀態） */
@@ -7748,7 +7800,8 @@ var XMAS = (function () {
       syncStage(); const P = root.classList.contains('t-pastel'), J = root.classList.contains('t-jungle'), x0 = -K.ox / K.s, x1 = (innerWidth - K.ox) / K.s, top = -K.oy / K.s, onHome = home(), full = onHome && !K.port, by = K.h - 1080;
       let f = '', b = '';
       for (let x = x0 - 24, i = 0; x < x1; x += 520, i++) b += img('lights', x, top - 24, 'var(--xm-light-w)', 'glow', `animation-delay:${-i * 1.2}s`);   // 燈串一整排，放在介面後面，不會蓋到金幣、標題
-      if (onHome) { for (const sel of ['#taskPanel', '#centerPanel', '#ambPanel']) { const r = rect(sel); if (r) f += capHTML(r); }
+      if (onHome) { const uc = document.getElementById('ui').classList, caps = uc.contains('hide-ui') ? [] : uc.contains('zoom') ? ['#centerPanel'] : ['#taskPanel', '#centerPanel', '#ambPanel'];   // 大時鐘模式：兩側面板藏起來，積雪也跟著收
+        for (const sel of caps) { const r = rect(sel); if (r) f += capHTML(r); }
       }
       if (full) { const t = rect('.brand'); const bw = P ? 104 : 112, bo = img('bow', t ? t.left + t.width / 2 - bw / 2 : 0, P ? top - 18 : Math.max(top - 4, (t ? t.top : 0) - 60), bw); if (t) { if (P) f += bo; else b += bo; } }   // 大蝴蝶結在最上方標題正上方；馬卡龍的標題緞帶不透明，蝴蝶結放前面
       const G = (n, x, y, w, r, back) => img(n, x, by + y, w, 'gf', `transform:rotate(${r}deg);${back ? 'filter:brightness(.86) saturate(.88) drop-shadow(0 6px 6px rgba(0,25,45,.3))' : ''}`);
@@ -7805,16 +7858,17 @@ var XMAS = (function () {
 function xmasToggle() { const on = !xmasOn(); try { if (on) localStorage.removeItem('cd-xmas-off'); else localStorage.setItem('cd-xmas-off', '1'); } catch (e) {}
   if (on && xmasSeason()) XMAS.start(); else XMAS.stop(); try { toast(on ? '聖誕裝飾已開啟' : '聖誕裝飾已關閉（只有這台電腦）'); } catch (e) {} }
 function xmasDrawerHTML() { if (!xmasSeason() || !xmasSkinOk()) return ''; const on = xmasOn();
-  return `<div class="sec"><h3>CHRISTMAS · 聖誕裝飾</h3><button class="btn ${on ? 'on' : ''}" style="width:100%" data-act="xmasToggle">${on ? '聖誕裝飾：開啟中（按一下關閉）' : '聖誕裝飾：已關閉（按一下開啟）'}</button><p class="note mt-2">每年 12/1～12/25 自動出現，12/26 起自動收起，不用重新上傳。只改畫面，不影響任何資料；開關只記在這台電腦。</p></div>`; }
+  return `<div class="sec"><h3>CHRISTMAS · 聖誕裝飾</h3><button class="btn ${on ? 'on' : ''}" style="width:100%" data-act="xmasToggle">${on ? '聖誕裝飾：開啟中（按一下關閉）' : '聖誕裝飾：已關閉（按一下開啟）'}</button><p class="note mt-2">每年 12/1～12/25 自動出現，12/26 起自動收起，不用重新上傳。只改畫面，不影響任何資料；開關只記在這台電腦。</p>${on ? `<button class="btn ${xmmOn() ? 'on' : ''}" style="width:100%;margin-top:10px" data-act="xmmToggle">${xmmOn() ? '環境音：聖誕音樂（按一下改回自然音）' : '環境音：自然音（按一下改成聖誕音樂）'}</button>
+    <p class="note mt-2" style="line-height:1.55">聖誕音樂：${XM_TRACKS.map(x => `"${x.t}"`).join('、')} Kevin MacLeod (incompetech.com)<br>Licensed under Creative Commons: By Attribution 4.0 License　http://creativecommons.org/licenses/by/4.0/</p>` : ''}</div>`; }
 try { if (xmasSeason() && xmasOn()) XMAS.start(); } catch (e) {}
-try { renderAmbient(); } catch (e) {}   // 聖誕模組載入後，環境音清單重畫一次（第一首換成聖誕音樂盒）
+try { renderAmbient(); } catch (e) {}   // 聖誕模組載入後，環境音清單重畫一次（換成聖誕曲）
 </script>
 
 <script>
 /* ---------- 版本檢查＋匿名計數：每天第一次打開時，檢查有沒有新版本，並讓雲端「當天總數」加 1。
    雲端只有每天的總數（依版本、導師／科任、有無串聯碼分開計），沒有任何一台電腦、班級、學生或老師的資料。
    不寫進班級存檔；失敗就安靜跳過，不影響任何功能；教師控制台可以關閉計數。 ---------- */
-var CD_VER = '20261206', CD_KIND = 't';   // 版本日期、t＝導師版／s＝科任版
+var CD_VER = '20261207', CD_KIND = 't';   // 版本日期、t＝導師版／s＝科任版
 var CD_STAT_URL = 'https://firestore.googleapis.com/v1/projects/bubblecheck-test/databases/(default)/documents:commit?key=AIzaSyCVX7j9z8B4H5xCz7uvxDlomm2skS_8ink';
 function cdStatOn() { try { return localStorage.getItem('cd-stat-off') !== '1'; } catch (e) { return false; } }
 function cdToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
