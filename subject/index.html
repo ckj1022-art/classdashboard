@@ -8001,6 +8001,7 @@ try { init(); } finally { requestAnimationFrame(() => requestAnimationFrame(cdRe
 @keyframes xmGlow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.22) drop-shadow(0 0 5px rgba(255,214,120,.55))}}
 @keyframes xmSwim{0%,100%{transform:translate(0,0) rotate(-2deg)}50%{transform:translate(70px,-14px) rotate(2deg)}}
 .xcap{position:absolute;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,30,50,.22))}
+.xnocap .xcap{display:none!important}
 .xcap svg{display:block;width:100%;height:100%;overflow:visible}
 #xmasCount{position:absolute;display:flex;align-items:center;gap:8px;padding:6px 16px 6px 12px;border-radius:999px;font:600 16px/1 var(--sans,sans-serif);letter-spacing:.04em;color:#fff;white-space:nowrap;background:linear-gradient(135deg,rgba(196,44,52,.92),rgba(150,26,38,.92));box-shadow:0 6px 16px -8px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.25)}
 #xmasCount b{font-size:20px;font-weight:800;color:#FFE08A;margin:0 2px}
@@ -8048,7 +8049,7 @@ var XMAS = (function () {
       syncStage(); const P = root.classList.contains('t-pastel'), J = root.classList.contains('t-jungle'), x0 = -K.ox / K.s, x1 = (innerWidth - K.ox) / K.s, top = -K.oy / K.s, onHome = home(), full = onHome && !K.port, by = K.h - 1080;
       let f = '', b = '';
       for (let x = x0 - 24, i = 0; x < x1; x += 520, i++) b += img('lights', x, top - 24, 'var(--xm-light-w)', 'glow', `animation-delay:${-i * 1.2}s`);   // 燈串一整排，放在介面後面，不會蓋到金幣、標題
-      if (onHome) { const uc = document.getElementById('ui').classList, caps = uc.contains('hide-ui') ? [] : uc.contains('zoom') ? ['#centerPanel'] : ['#taskPanel', '#centerPanel', '#ambPanel'];   // 大時鐘模式：兩側面板藏起來，積雪也跟著收
+      if (onHome) { const uc = document.getElementById('ui').classList, caps = (uc.contains('hide-ui') || uc.contains('zoom')) ? [] : ['#taskPanel', '#centerPanel', '#ambPanel'];   // 大時鐘模式：不放積雪
         for (const sel of caps) { const r = rect(sel); if (r) f += capHTML(r); }
       }
       if (full) { const t = rect('.brand'); const bw = P ? 104 : 112, bo = img('bow', t ? t.left + t.width / 2 - bw / 2 : 0, P ? top - 18 : Math.max(top - 4, (t ? t.top : 0) - 60), bw); if (t) { if (P) f += bo; else b += bo; } }   // 大蝴蝶結在最上方標題正上方；馬卡龍的標題緞帶不透明，蝴蝶結放前面
@@ -8096,10 +8097,12 @@ var XMAS = (function () {
     root.classList.add('xmas');
     back = mk('div', 'xmasBack', 'christmas-decoration-layer'); front = mk('div', 'xmasFront', 'christmas-decoration-layer'); snow = mk('canvas', 'xmasSnow'); ctx = snow.getContext('2d');
     resize(); raf = requestAnimationFrame(draw); timer = setInterval(layout, 1000);
-    try { mo = new MutationObserver(() => requestAnimationFrame(layout)); document.querySelectorAll('.screen').forEach(e => mo.observe(e, { attributes: true, attributeFilter: ['class'] })); } catch (e) {}
+    try { const ui = document.getElementById('ui'); let zt = 0;
+      const zc = () => { const z = ui.classList.contains('zoom') || ui.classList.contains('hide-ui'); clearTimeout(zt); if (z) root.classList.add('xnocap'); else if (root.classList.contains('xnocap')) zt = setTimeout(() => { root.classList.remove('xnocap'); layout(); }, 650); };   // 切大時鐘：積雪馬上收；切回來等面板縮回原位再放
+      mo = new MutationObserver(() => { zc(); requestAnimationFrame(layout); }); document.querySelectorAll('.screen').forEach(e => mo.observe(e, { attributes: true, attributeFilter: ['class'] })); mo.observe(ui, { attributes: true, attributeFilter: ['class'] }); zc(); } catch (e) {}
   }
   function stop() { if (!back) return; cancelAnimationFrame(raf); clearInterval(timer); if (mo) { mo.disconnect(); mo = null; }
-    for (const e of [back, front, snow]) e.remove(); back = front = snow = ctx = null; lastF = lastB = ''; root.classList.remove('xmas'); }
+    for (const e of [back, front, snow]) e.remove(); back = front = snow = ctx = null; lastF = lastB = ''; root.classList.remove('xmas'); root.classList.remove('xnocap'); }
   addEventListener('resize', () => { if (back) resize(); });
   return { start, stop, layout, running: () => !!back };
 })();
