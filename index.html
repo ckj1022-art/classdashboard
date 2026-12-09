@@ -30,7 +30,49 @@ html.cd-boot #cdBoot,html.cd-reveal #cdBoot{display:flex}html.cd-reveal #cdBoot{
 @keyframes cdSpin{to{transform:rotate(360deg)}}@keyframes cdSwim{0%,100%{transform:translateX(-4px) rotate(-4deg)}50%{transform:translateX(4px) rotate(4deg)}}
 @keyframes cdRise{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-110px);opacity:0}}
 @media (prefers-reduced-motion:reduce){#cdBoot .rg,#cdBoot .fs,#cdBoot .bb{animation:none}}
-html.cd-boot #ui,html.cd-boot #scene,html.cd-boot .christmas-decoration-layer,html.cd-boot #xmasSnow{opacity:0!important}html.cd-reveal #ui,html.cd-reveal #scene{transition:opacity .35s ease}</style>
+html.cd-boot #ui,html.cd-boot #scene,html.cd-boot .christmas-decoration-layer,html.cd-boot #xmasSnow{opacity:0!important}html.cd-reveal #ui,html.cd-reveal #scene{transition:opacity .35s ease}
+
+/* ---------- 金幣商店 ---------- */
+#coinPill.pe{cursor:pointer;pointer-events:auto}
+#coinPill .shop-tag{font:700 13px var(--sans,system-ui);font-style:normal;color:#3a2a06;background:linear-gradient(180deg,#ffe08a,#F2B65D);border-radius:999px;padding:3px 9px;margin-left:2px;letter-spacing:.06em;box-shadow:0 2px 8px rgba(242,182,93,.35)}
+#coinPill.pe:hover .shop-tag{filter:brightness(1.08)}
+#shopModal{position:fixed;inset:0;z-index:58;display:none;place-items:center;background:rgba(2,8,14,.62);padding:12px;overflow-y:auto}
+#shopModal.show{display:grid}
+.shop-mini{margin-left:12px;padding:4px 12px;border-radius:999px;border:0;font:700 14px var(--sans,system-ui);color:#3a2a06;background:linear-gradient(180deg,#ffe08a,#F2B65D);cursor:pointer;vertical-align:middle}
+#shopModal .shop-card{width:min(940px,94vw)!important;max-width:none!important;padding:26px 28px 22px!important}
+.shop-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.shop-hd h3{margin:0;font-size:26px;letter-spacing:.04em}
+.shop-hd p{margin:4px 0 0;font-size:14px;color:rgba(241,245,244,.62)}
+.shop-coin{display:flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border-radius:999px;background:rgba(242,182,93,.14);border:1px solid rgba(242,182,93,.5);font:700 28px var(--mono)}
+.shop-coin .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 19px var(--mono);color:#3a2a06;background:radial-gradient(circle at 35% 30%,#fff3c4,#F2B65D 60%,#c98a2c)}
+.shop-grid{display:grid;grid-template-columns:1fr 1fr 1.35fr;gap:14px}
+.shop-it{display:flex;flex-direction:column;gap:8px;padding:16px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);min-width:0}
+.shop-it .art{height:92px;display:grid;place-items:center;border-radius:14px;background:radial-gradient(ellipse at 50% 60%,rgba(112,214,189,.22),rgba(0,0,0,0) 70%)}
+.shop-it .art svg{width:64px;height:64px;color:#ffe2a8}
+.shop-it h4{margin:2px 0 0;font-size:19px}
+.shop-it .desc{font-size:13.5px;line-height:1.55;color:rgba(241,245,244,.72);flex:1}
+.shop-it .meta{font-size:13px;color:#70D6BD}
+.shop-it .buy{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 10px;border-radius:13px;font:700 17px var(--sans,system-ui);color:#3a2a06;background:linear-gradient(180deg,#ffe08a,#F2B65D);border:0;cursor:pointer}
+.shop-it .buy:disabled{background:rgba(255,255,255,.08);color:rgba(241,245,244,.45);cursor:not-allowed}
+.shop-it .buy small{font-weight:500;font-size:12.5px;opacity:.85}
+.shop-rw{display:flex;flex-direction:column;gap:7px;max-height:236px;overflow-y:auto;padding-right:2px}
+.shop-rw .r{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:12px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.08)}
+.shop-rw .r span{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shop-rw .r b{font:700 15px var(--mono);color:#ffe2a8;white-space:nowrap}
+.shop-rw .r button{padding:6px 12px;border-radius:10px;border:0;font:700 14px var(--sans,system-ui);color:#3a2a06;background:linear-gradient(180deg,#ffe08a,#F2B65D);cursor:pointer}
+.shop-rw .r button:disabled{background:rgba(255,255,255,.08);color:rgba(241,245,244,.4);cursor:not-allowed}
+.shop-log{margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.2)}
+.shop-log h5{margin:0 0 6px;font-size:13px;color:rgba(241,245,244,.6);letter-spacing:.08em}
+.shop-log .l{display:flex;gap:10px;align-items:center;font-size:13.5px;padding:3px 0;color:rgba(241,245,244,.82)}
+.shop-log .l time{font:400 12.5px var(--mono);color:rgba(241,245,244,.5);width:86px}
+.shop-log .l .c{margin-left:auto;font:700 13px var(--mono);color:#F2808F}
+.shop-log .l .c.plus{color:#70D6BD}
+.shop-log .l button{padding:2px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:transparent;color:rgba(241,245,244,.75);font-size:12px;cursor:pointer}
+.shop-ft{display:flex;align-items:center;gap:12px;margin-top:16px}
+.shop-ft .note{flex:1;font-size:12.5px;color:rgba(241,245,244,.5)}
+@media (max-width:760px){.shop-grid{grid-template-columns:1fr}.shop-hd{flex-direction:column}}
+html.t-pastel .shop-it{background:rgba(255,255,255,.08)}
+</style>
 <script>/* 開機時先把畫面藏起來，等版面縮放、場景主題都設定好再淡入，避免一開始看到歪掉的畫面；最多 8 秒一定會顯示 */
 document.documentElement.classList.add('cd-boot');
 function cdReveal() { var h = document.documentElement; if (!h.classList.contains('cd-boot')) return; h.classList.add('cd-reveal'); h.classList.remove('cd-boot'); setTimeout(function () { h.classList.remove('cd-reveal'); var b = document.getElementById('cdBoot'); if (b) b.remove(); }, 600); }
@@ -1172,6 +1214,7 @@ html.t-pastel .bc-hw.on{background:#fff4cf;border-color:#e9c45a;color:#5a4300}
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.gold{border-color:rgba(242,182,93,.6)}
+#toast.sched{font-size:1.25em;padding-left:2em;padding-right:2em}
 #fishCard{position:fixed;z-index:25;width:270px;padding:18px 20px;border-radius:20px;display:none;
   background:linear-gradient(170deg,rgba(22,56,76,.94),rgba(8,24,38,.95));border:1px solid rgba(170,220,230,.2);box-shadow:0 20px 50px rgba(0,0,0,.5)}
 #fishCard.show{display:block;animation:pop .35s ease}
@@ -1966,7 +2009,7 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
     <button class="icon-btn pe" id="btnBpmf" title="注音：學生看的文字加上注音" aria-label="注音切換"><span class="bp-ic">ㄅ</span><b>注音</b></button>
     <button class="icon-btn pe" id="btnPerf" title="效能切換：流暢／省電／極省電" aria-label="效能切換"><i data-ic="gauge"></i><b id="perfLbl">流暢</b></button>
   </div>
-  <div id="coinPill" class="chrome" title="賣魚得到的金幣"><span class="ic">$</span><span id="coinTotal">0</span><small>金幣</small></div>
+  <div id="coinPill" class="chrome pe" title="賣魚得到的金幣：點一下打開金幣商店" role="button" tabindex="0"><span class="ic">$</span><span id="coinTotal">0</span><small>金幣</small><em class="shop-tag">商店</em></div>
   <div id="foodPill" class="chrome" title="全班累積飼料"><span class="ic"><i data-ic="food"></i></span><span id="foodTotal">0</span><small>份飼料</small></div>
   <div id="tankChip" class="chrome pe">
     <span class="nm" id="homeName">班級水族箱</span>
@@ -2152,6 +2195,7 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
   <div id="nbbInfo"></div>
   <div class="se-btns"><button class="btn" id="nbbSample">放入範例</button><span style="flex:1"></span><button class="btn" id="nbbCancel">取消</button><button class="btn primary" id="nbbSave">排入聯絡簿</button></div>
 </div></div>
+<div id="shopModal"><div class="modal-card shop-card" id="shopCard"></div></div>
 <div id="rdModal"><div class="modal-card rd-card"><h3 id="rdTitle">兌換點數</h3><p class="rd-info" id="rdInfo"></p>
   <div class="rd-chips" id="rdChips"></div>
   <label class="lbl" style="display:block;margin:16px 0 6px;font-size:14px;color:rgba(241,245,244,.7)">或自己輸入</label>
@@ -2177,7 +2221,7 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
   <div class="news-btns"><button class="btn" id="newsTry">打開教師控制台試試</button><button class="btn primary" id="newsOk">知道了</button></div>
 </div></div>
 <div id="paint" role="dialog" aria-labelledby="ptTitle"><div class="pt-card">
-  <div class="pt-head"><h3 id="ptTitle">畫一隻我們的魚</h3><span>魚頭朝右邊畫。畫完會自動加上外框，游進水族箱並收進圖鑑。一張畫魚券只能畫一次，完成後不能修改。</span></div>
+  <div class="pt-head"><h3 id="ptTitle">畫一隻我們的魚</h3><span><b style="color:#ffd678">魚頭朝右邊 →</b> 畫，往左游時會自動翻面。畫完會自動加上外框，游進水族箱並收進圖鑑。一張畫魚券只能畫一次，完成後不能修改。</span></div>
   <canvas id="ptCanvas" width="768" height="576"></canvas>
   <div class="pt-side">
     <div class="pt-pal" id="ptPal"></div>
@@ -3414,7 +3458,7 @@ function sanitize(d) {
   s.pomo = Object.assign(defaultState().pomo, d.pomo || {});
   s.ambient = Object.assign(defaultState().ambient, d.ambient || {});
   s.focusMin = clamp(+s.focusMin || 10, 1, 600);
-  if (!['Asia/Taipei', 'Asia/Tokyo', 'Asia/Seoul', 'Asia/Shanghai', 'Asia/Singapore', 'Asia/Bangkok', 'Europe/London', 'Europe/Paris', 'America/New_York', 'America/Los_Angeles', 'Australia/Sydney', 'Pacific/Auckland'].includes(s.clockTz)) s.clockTz = 'Asia/Taipei';
+  if (!['Asia/Taipei', 'Asia/Tokyo', 'Asia/Seoul', 'Asia/Shanghai', 'Asia/Singapore', 'Asia/Bangkok', 'Asia/Ho_Chi_Minh', 'Europe/London', 'Europe/Paris', 'America/New_York', 'America/Los_Angeles', 'Australia/Sydney', 'Pacific/Auckland'].includes(s.clockTz)) s.clockTz = 'Asia/Taipei';
   s.tasks = Array.isArray(d.tasks) ? d.tasks.filter(t => t && t.id && t.name).slice(0, 12) : [];
   if (!s.tasks.length) s.tasks = defaultState().tasks;
   if ((d.v || 1) < 2) {
@@ -4440,7 +4484,7 @@ function runViewHTML() {
     <div class="ctrl-row">${ctrl}</div>`;
 }
 /* ---------- 世界時區（預設台灣） ---------- */
-const ZONES = [['Asia/Taipei', '台灣'], ['Asia/Tokyo', '日本 東京'], ['Asia/Seoul', '韓國 首爾'], ['Asia/Shanghai', '中國 上海'], ['Asia/Singapore', '新加坡'], ['Asia/Bangkok', '泰國 曼谷'],
+const ZONES = [['Asia/Taipei', '台灣'], ['Asia/Tokyo', '日本 東京'], ['Asia/Seoul', '韓國 首爾'], ['Asia/Shanghai', '中國 上海'], ['Asia/Singapore', '新加坡'], ['Asia/Bangkok', '泰國 曼谷'], ['Asia/Ho_Chi_Minh', '越南'],
   ['Europe/London', '英國 倫敦'], ['Europe/Paris', '法國 巴黎'], ['America/New_York', '美國 紐約'], ['America/Los_Angeles', '美國 洛杉磯'], ['Australia/Sydney', '澳洲 雪梨'], ['Pacific/Auckland', '紐西蘭 奧克蘭']];
 const zoneName = tz => (ZONES.find(z => z[0] === tz) || ZONES[0])[1];
 function tzOffsetMin(tz, ts = Date.now()) { const p = nowParts(ts, tz); return (Date.UTC(+p.y, +p.mo - 1, +p.d, +p.h, +p.mi) - Math.floor(ts / 60000) * 60000) / 60000; }
@@ -5091,7 +5135,7 @@ function renderSchedule(force) {
     const tag = $('#dayTag'); tag.textContent = st.weekend ? '假日' : '上課日'; tag.classList.toggle('off', st.weekend);
     const nowEl = document.getElementById('sNow'), list = $('#schedList');
     requestAnimationFrame(() => { list.scrollTop = nowEl ? Math.max(0, nowEl.offsetTop - list.offsetTop - list.clientHeight / 2 + nowEl.offsetHeight / 2) : (st.next === 0 ? 0 : list.scrollHeight); });
-    if (changed) { renderCenter(); if (curScreen === 'feed') renderFeedHead(); if (st.cur >= 0) toast(`現在是「${slotView(SCHEDULE[st.cur]).name}」`); }
+    if (changed) { renderCenter(); if (curScreen === 'feed') renderFeedHead(); if (st.cur >= 0) toast(`現在是「${slotView(SCHEDULE[st.cur]).name}」`, 'sched', 12000); }   // 作息換階段的提醒：老師反映太快，停 12 秒
   }
   // 每秒更新：目前時段的進度與剩餘時間、今日總進度
   if (st.cur >= 0) {
@@ -5468,7 +5512,7 @@ function renderFishSheet() {
   $('#fishSheet').innerHTML = `<div class="cls-now"><div class="cls-pic">${pic}</div><div class="cls-info"><small>目前的${tw.pet}・${escapeHTML(state.homework.title || '今日任務')}</small>
       <b>${rv ? `${SPECIES_BY_ID[f.species].name}・${tw.evolved}` : f.evolved ? tw.evolving : petStageName(st)}</b>
       <div class="mini-bar big"><i style="width:${(f.evolved ? 1 : f.food / f.target) * 100}%"></i></div><span>${isJungle() ? '孵化進度' : '已吃'} <em>${f.evolved ? f.target : f.food}</em> / ${f.target} 份　·　每位同學完成任務就${isJungle() ? '讓蛋多一道裂痕' : '餵一份'}</span></div></div>
-    <div class="sheet-tools"><h4 class="sh4">${tw.home}裡的${tw.kind}（${tank.length} ${tw.unit}${isJungle() ? '・' + new Set(tank.map(c => c.species)).size + ' 種' : ''}）　·　金幣 <span style="color:var(--c-epic)">${state.coins}</span></h4>${tank.length ? `<span class="st-btns"><button class="rest-all" data-act="restAll">全部回${REST()}休息</button><button class="sell-all" data-act="sellAll">全部賣出</button></span>` : ''}</div>
+    <div class="sheet-tools"><h4 class="sh4">${tw.home}裡的${tw.kind}（${tank.length} ${tw.unit}${isJungle() ? '・' + new Set(tank.map(c => c.species)).size + ' 種' : ''}）　·　金幣 <span style="color:var(--c-epic)">${state.coins}</span><button class="shop-mini" data-shop="1">金幣商店</button></h4>${tank.length ? `<span class="st-btns"><button class="rest-all" data-act="restAll">全部回${REST()}休息</button><button class="sell-all" data-act="sellAll">全部賣出</button></span>` : ''}</div>
     ${tank.length ? `<div class="fgrid">${grpList(tank).map(([c, n]) => { const sp = SPECIES_BY_ID[c.species], idx = state.collection.indexOf(c);
       return `<div class="fcard r-${sp.rarity}"><div class="fc-no">${sp.gift ? '　' : 'No.' + pad(sp.no)}${n > 1 ? `<b class="fc-cnt">×${n}</b>` : ''}</div><div class="fc-pic"${sp.dino ? ` data-dz="${sp.no}"` : ''}>${speciesSVG(sp)}</div><div class="fc-lb" style="color:${RARITY[sp.rarity].hex}">${sp.name}</div><div class="fc-ft">${sp.custom ? '我們畫的' : sp.gift ? '隱藏版' : RARITY[sp.rarity].name}${sp.dino ? '・' + sizeName(sp) : ''}</div><button class="mini-rest" data-rest="${idx}">${n > 1 ? '休息一隻' : '休息'}</button>${sp.gift ? '' : `<button class="mini-sell" data-sell="${idx}">${n > 1 ? '賣出一隻' : '賣出'} +${SELL_PRICE[sp.rarity]}</button>`}</div>`; }).join('')}</div>`
       : `<p class="note">${isJungle() ? (list.length ? '恐龍公園目前是空的。完成任務、孵出新的恐龍吧！' : '還沒有恐龍孵化。全班一起完成任務，讓第一顆恐龍蛋裂開吧！') : (list.length ? '水族箱目前是空的。完成任務、養出新的任務魚吧！' : '還沒有任務魚完成進化。全班一起完成任務，把第一隻任務魚養大吧！')}</p>`}
@@ -6332,7 +6376,7 @@ const giftItemHTML = it => it.t === 'coins' ? `<div class="gf-ic coin">$</div><b
   : it.t === 'unlock' ? `<div class="gf-ic sp gift"${it.sp.w > it.sp.h ? ` style="width:240px;height:${Math.round(240 * it.sp.h / it.sp.w)}px"` : ''}>${speciesSVG(it.sp)}</div><b style="color:#F2808F">開啟隱藏圖鑑・${it.sp.name}</b>`
   : it.sp.gift ? `<div class="gf-ic sp gift"${it.sp.w > it.sp.h ? ` style="width:240px;height:${Math.round(240 * it.sp.h / it.sp.w)}px"` : ''}>${speciesSVG(it.sp)}</div><b style="color:#F2808F">隱藏版・${it.sp.name}</b>`
   : `<div class="gf-ic sp">${speciesSVG(it.sp)}</div><b style="color:${RARITY[it.sp.rarity].hex}">${RARITY[it.sp.rarity].name}${it.sp.dino ? '恐龍' : '魚種'}・${it.sp.name}</b>`;
-async function playGift(items) {
+async function playGift(items, opt = {}) {
   const g = $('#gift'), cx = W / 2, cy = H * .5;
   closeFishCard();
   $('#gfItems').innerHTML = items.map(it => `<div class="gf-item">${giftItemHTML(it)}</div>`).join('');
@@ -6341,6 +6385,7 @@ async function playGift(items) {
   $('#gfTitle').textContent = ul ? '開啟了一份隱藏圖鑑！' : sp && sp.sp.gift ? `${sp.sp.hello || ''}收到一份隱藏禮物！` : '收到一份禮物！';
   const jg = isJungle();
   $('#gfSub').textContent = ul ? (jg ? `切換到海洋版面後，任務魚就有機會抽到${ul.sp.name}！` : `之後每一隻新的任務魚，都有機會抽到${ul.sp.name}！`) : sp ? ((sp.sp.gift ? !jg : isDinoId(sp.sp.id) === jg) ? `${sp.sp.name}住進了${TW().home}！` : `切換到${sp.sp.dino ? '侏羅紀公園' : '海洋'}版面就能看到${sp.sp.name}`) : items.some(it => it.t === 'draw') ? (jg ? '畫魚券收好了！切換到海洋版面，在「魚種圖鑑」最下面畫一隻全班自己的魚' : '到「魚種圖鑑」最下面，畫一隻全班自己的魚！') : '已經加到全班的收藏裡';
+  if (opt.title) $('#gfTitle').textContent = opt.title; if (opt.sub) $('#gfSub').textContent = opt.sub;
   const glow = $('#gfGlow'), addRip = () => { const r = document.createElement('div'); r.className = 'ripple'; $('#gfRipples').appendChild(r); setTimeout(() => r.remove(), 2700); };
   const rip = setInterval(addRip, 700); addRip();
   g.className = 'on'; await wait(80); g.classList.add('drop'); Sound.evolveRise && Sound.evolveRise();
@@ -6350,7 +6395,7 @@ async function playGift(items) {
   g.classList.remove('shake'); g.classList.add('open'); glow.className = 'gf-bglow g3';   // 開箱
   Sound.fanfare && Sound.fanfare();
   FX.burst(cx, cy - 20 * S, 120, ['#F2B65D', '#fff3c4', '#F2808F', '#70D6BD', '#B79CF2'], 460); FX.ring(cx, cy - 20 * S, 'rgba(255,224,138,.85)', 1.8, 20, 380);
-  applyGift(items);
+  if (opt.onOpen) opt.onOpen(); else applyGift(items);
   await wait(700); g.classList.add('show');
   let done; const p = new Promise(r => done = r); g.onclick = () => done();
   await Promise.race([wait(8000), p]); g.onclick = null;
@@ -6370,6 +6415,12 @@ function ptDraw() {
     g.beginPath(); g.ellipse(18.5 * c, 12 * c, 9.5 * c, 6.6 * c, 0, 0, Math.PI * 2); g.stroke();
     g.beginPath(); g.moveTo(9.4 * c, 12 * c); g.lineTo(2.5 * c, 6 * c); g.lineTo(2.5 * c, 18 * c); g.closePath(); g.stroke();
     g.setLineDash([]); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(23.5 * c, 10 * c, c * .6, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+  {   // 「魚頭 →」方向提示：一直顯示（關掉輪廓也在），只畫在畫布上、不會存進魚裡
+    g.save(); g.fillStyle = 'rgba(255,214,120,.55)'; g.font = `900 ${Math.round(c * 1.25)}px 'Noto Sans TC',sans-serif`; g.textAlign = 'right'; g.textBaseline = 'middle';
+    g.fillText('魚頭', 27.6 * c, 21.6 * c);
+    g.strokeStyle = 'rgba(255,214,120,.55)'; g.lineWidth = c * .32; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath();
+    g.moveTo(28.2 * c, 21.6 * c); g.lineTo(31 * c, 21.6 * c); g.moveTo(30 * c, 20.6 * c); g.lineTo(31 * c, 21.6 * c); g.lineTo(30 * c, 22.6 * c); g.stroke(); g.restore();
   }
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = PT.px[y * w + x]; if (v) { g.fillStyle = PT.PAL[v]; g.fillRect(x * c, y * c, c, c); } }
   g.strokeStyle = 'rgba(255,255,255,.07)'; g.lineWidth = 1; g.beginPath();
@@ -6734,6 +6785,7 @@ function renderDrawer() {
       <p class="note" style="margin-top:0">每完成一次任務得 1 點。在下方學生列表按「兌換」扣點；累計完成次數不會減少。按錯可以在「紀錄」裡撤銷。</p>
       <div class="rw-list">${state.rewards.map((r, i) => `<div class="rw-row"><span>${escapeHTML(r.name)}</span><b>${r.cost} 點</b><button class="rd-undo" data-act="rwDel" data-v="${i}">刪除</button></div>`).join('') || '<p class="note">還沒有兌換品</p>'}</div>
       <div class="flex gap-2 mt-2"><input class="field" id="rwName" maxlength="20" placeholder="兌換品，例如：換座位一天" style="flex:1"><input class="field" id="rwCost" type="number" min="1" max="999" placeholder="點數" style="width:90px"><button class="btn primary" data-act="rwAdd">新增</button></div></div>
+      ${shopDrawerHTML()}
       <div class="sec"><h3>STUDENTS · 學生管理</h3><div class="info-box">本輪已完成 <b class="m">${c}</b> / ${activeN()}　·　未完成 <b class="m">${activeN() - c}</b>${state.emptySeats.length ? `　·　空號 ${state.emptySeats.filter(n => n <= N).map(pad).join('、')}` : ''}</div>
       <p class="note mt-2">在任務打卡畫面，已打卡的座號再點一次可以取消；右上角「清除任務」可以全部重來。<br>座號跳號（例如有人轉出）時，按該座號的「空號」：不列入人數、完成度、抽號和全選，過去的紀錄會保留。</p></div><div class="sec">`;
     state.students.forEach((s, i) => {
@@ -6903,6 +6955,7 @@ async function onDrawerAction(act, v, el) {
       if (!n) { toast('請輸入兌換品名稱'); break; } if (!(c >= 1 && c <= 999)) { toast('點數請輸入 1～999'); break; }
       if (state.rewards.length >= 20) { toast('兌換品最多 20 項'); break; }
       state.rewards.push({ name: n.slice(0, 20), cost: c }); save(); renderDrawer(); toast(`已新增兌換品「${n}」`); break; }
+    case 'csPrice': case 'csAdd': case 'csDel': case 'shopOpen': shopDrawerAct(act, v); break;
     case 'rwDel': state.rewards.splice(+v, 1); save(); renderDrawer(); break;
     case 'records': openRecords = openRecords === +v ? null : +v; renderDrawer(); break;
     case 'feedTotal': setFeedTotal(v); break;
@@ -7409,7 +7462,7 @@ function confirmBox(title, msg, ok = '確定') {
   });
 }
 let toastT = null;
-function toast(msg, kind = '') { const t = $('#toast'); t.textContent = twText(msg); t.className = 'show ' + kind; clearTimeout(toastT); toastT = setTimeout(() => t.className = kind, 2600); }
+function toast(msg, kind = '', ms = 2600) { const t = $('#toast'); t.textContent = twText(msg); t.className = 'show ' + kind; clearTimeout(toastT); toastT = setTimeout(() => t.className = kind, ms); }
 
 /* ===================================================================
    12. 事件及初始化
@@ -7716,6 +7769,137 @@ function init() {
   });
 }
 applySchedule(state.schedText);
+
+/* ===================================================================
+   金幣商店：賣魚得到的金幣，在儀表板裡換東西（不和其他網站串連）
+   1. 抽一隻魚：先照機率決定稀有度，優先給圖鑑還沒有的魚種
+   2. 畫魚券：全班一起畫一隻自己的魚
+   3. 全班兌換品：老師自己設定（下課提早、看影片…），按錯可以撤銷
+   =================================================================== */
+const SHOP_DEF = { draw: 100, ticket: 500, rewards: [{ name: '下課提早 2 分鐘', cost: 200 }, { name: '看一部影片', cost: 500 }, { name: '戶外課一節', cost: 1000 }] };
+const SHOP_TIER_W = { common: .60, rare: .28, epic: .10, legend: .02 };   // 和任務魚一樣的機率
+function shopCfg() {
+  let c = state.shop; if (!c || typeof c !== 'object') c = state.shop = {};
+  c.draw = clamp(Math.floor(+c.draw || SHOP_DEF.draw), 1, 99999); c.ticket = clamp(Math.floor(+c.ticket || SHOP_DEF.ticket), 1, 99999);
+  if (!Array.isArray(c.rewards)) c.rewards = SHOP_DEF.rewards.map(r => ({ ...r }));
+  c.rewards = c.rewards.filter(r => r && typeof r.name === 'string' && r.name.trim() && +r.cost > 0).slice(0, 20).map(r => ({ name: r.name.slice(0, 20), cost: clamp(Math.floor(+r.cost), 1, 99999) }));
+  if (!Array.isArray(c.log)) c.log = []; c.log = c.log.filter(x => x && typeof x.t === 'string').slice(-60);
+  return c;
+}
+// 抽一隻：有圖鑑還沒收集的魚種時，只在「還有新魚的稀有度」之間照原本比例抽（傳說一樣難抽到）
+function shopRoll() {
+  const all = curSpecies().filter(x => !x.gift), found = discoveredIds(), pick = a => a[Math.floor(secureRandom() * a.length)];
+  const fresh = all.filter(x => !found.has(x.id));
+  const tiers = Object.keys(SHOP_TIER_W).filter(t => (fresh.length ? fresh : all).some(x => x.rarity === t));
+  const sum = tiers.reduce((a, t) => a + SHOP_TIER_W[t], 0); let r = secureRandom() * sum, tier = tiers[tiers.length - 1];
+  for (const t of tiers) { if ((r -= SHOP_TIER_W[t]) < 0) { tier = t; break; } }
+  const pool = (fresh.length ? fresh : all).filter(x => x.rarity === tier);
+  return { sp: pick(pool), fresh: fresh.length > 0 };
+}
+const shopOpenNow = () => $('#shopModal').classList.contains('show');
+function openShop() { if (giftBusy) return; Sound.init && Sound.init(); renderShop(); $('#shopModal').classList.add('show'); }
+function closeShop() { $('#shopModal').classList.remove('show'); }
+function renderShop() {
+  const c = shopCfg(), coins = state.coins, jg = isJungle(), k = TW().kind, tot = curSpecies().filter(x => !x.gift).length, got = discoveredIds().size;
+  const btn = (cost, act, v = '') => coins >= cost ? `<button class="buy" data-shop-act="${act}" data-v="${v}">${cost} 金幣</button>` : `<button class="buy" disabled>${cost} 金幣<small>還差 ${cost - coins}</small></button>`;
+  const fishArt = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS.fish || ''}</svg>`;
+  const penArt = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICONS.pencil || ''}</svg>`;
+  const ftime = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  const logs = c.log.slice(-5).reverse().map(x => {
+    const i = c.log.indexOf(x), sp = x.sp && SPECIES_BY_ID[x.sp];
+    const what = x.t === 'draw' ? `抽到 ${sp ? sp.name : k}${x.fresh ? '（圖鑑新發現）' : ''}` : x.t === 'ticket' ? '換了 1 張畫魚券' : x.t === 'undo' ? `撤銷「${escapeHTML(x.name)}」，退回金幣` : `全班兌換「${escapeHTML(x.name)}」`;
+    const can = x.t === 'rw' && !x.undone && Date.now() - x.at < 864e5;
+    return `<div class="l"><time>${ftime(x.at)}</time><span>${what}${x.undone ? '（已撤銷）' : ''}</span><b class="c ${x.t === 'undo' ? 'plus' : ''}">${x.t === 'undo' ? '+' : '−'}${x.cost}</b>${can ? `<button data-shop-act="undo" data-v="${i}">撤銷</button>` : ''}</div>`;
+  }).join('');
+  $('#shopCard').innerHTML = `<div class="shop-hd"><div><h3>金幣商店</h3><p>全班賣${k}得到的金幣，可以換全班一起享受的東西</p></div><div class="shop-coin"><span class="ic">$</span><b>${coins}</b></div></div>
+    <div class="shop-grid">
+      <div class="shop-it"><div class="art">${fishArt}</div><h4>抽一隻${k}</h4><div class="desc">優先抽到圖鑑還沒有的${k}；稀有度照機率，傳說一樣難抽。</div><div class="meta">${TW().dex} ${got} / ${tot}${got >= tot ? '・已經集滿' : ''}</div>${btn(c.draw, 'draw')}</div>
+      <div class="shop-it"><div class="art">${penArt}</div><h4>畫魚券</h4><div class="desc">${jg ? '畫魚要在海洋版面使用（教師控制台 → 版面風格）。' : '全班一起畫一隻自己的魚，畫好會游進水族箱。'}</div><div class="meta">目前有 ${state.drawTickets} 張</div>${jg ? '<button class="buy" disabled>海洋版面才能用</button>' : btn(c.ticket, 'ticket')}</div>
+      <div class="shop-it"><h4>全班兌換品</h4><div class="desc" style="flex:0">金幣夠了就一起兌換，老師可以自己改。</div>
+        <div class="shop-rw">${c.rewards.map((r, i) => `<div class="r"><span title="${escapeHTML(r.name)}">${escapeHTML(r.name)}</span><b>${r.cost}</b><button data-shop-act="rw" data-v="${i}" ${coins >= r.cost ? '' : 'disabled'}>兌換</button></div>`).join('') || '<p class="desc">還沒有兌換品，到教師控制台新增</p>'}</div></div>
+    </div>
+    ${logs ? `<div class="shop-log"><h5>最近紀錄</h5>${logs}</div>` : ''}
+    <div class="shop-ft"><span class="note">價錢和全班兌換品可以在「教師控制台 → 金幣商店」修改。金幣只在這台儀表板裡使用。</span><button class="btn" data-shop-act="close">關閉</button></div>`;
+}
+async function shopAct(act, v) {
+  const c = shopCfg(), k = TW().kind;
+  if (act === 'close') return closeShop();
+  if (giftBusy) return;
+  if (act === 'draw') {
+    if (state.coins < c.draw) return toast(`金幣不夠：抽一隻要 ${c.draw} 金幣`);
+    closeShop();
+    if (!await confirmBox(`花 ${c.draw} 金幣抽一隻${k}？`, `會優先抽到圖鑑還沒有的${k}。\n目前 ${state.coins} 金幣，抽完剩 ${state.coins - c.draw}。`, '抽一隻')) return openShop();
+    if (state.coins < c.draw) return;
+    const { sp, fresh } = shopRoll();
+    state.coins -= c.draw; c.log.push({ t: 'draw', at: Date.now(), cost: c.draw, sp: sp.id, fresh });
+    state.collection.push({ no: state.collection.length + 1, species: sp.id, rarity: sp.rarity, at: Date.now(), title: '金幣商店' });   // 先存好，動畫途中關掉也不會不見
+    saveNow(); renderStats(); giftBusy = true;
+    const idx = state.collection.length - 1;
+    Shows.push(() => playGift([{ t: 'sp', sp }], { title: fresh ? `${TW().dex}新發現！` : `抽到一隻${k}！`, onOpen: () => {
+      if (isDinoId(sp.id) === isJungle()) { const f = new Fish(idx); f.x = W / 2; f.y = H * .5; fishes.push(f); }
+      renderStats(); refreshSheets(); checkDexComplete();
+    } }));
+    return;
+  }
+  if (act === 'ticket') {
+    if (isJungle()) return toast('畫魚券要在海洋版面使用');
+    if (state.coins < c.ticket) return toast(`金幣不夠：畫魚券要 ${c.ticket} 金幣`);
+    closeShop();
+    if (!await confirmBox(`花 ${c.ticket} 金幣換 1 張畫魚券？`, `換好後到「魚種圖鑑」最下面，全班一起畫一隻魚。\n目前 ${state.coins} 金幣，換完剩 ${state.coins - c.ticket}。`, '換一張')) return openShop();
+    if (state.coins < c.ticket) return;
+    state.coins -= c.ticket; state.drawTickets = clamp(state.drawTickets + 1, 0, 99); c.log.push({ t: 'ticket', at: Date.now(), cost: c.ticket });
+    saveNow(); renderStats(); giftBusy = true;
+    Shows.push(() => playGift([{ t: 'draw', n: 1 }], { title: '換到一張畫魚券！', onOpen: () => { renderStats(); refreshSheets(); } }));
+    return;
+  }
+  if (act === 'rw') {
+    const r = c.rewards[+v]; if (!r) return;
+    if (state.coins < r.cost) return toast(`金幣不夠：還差 ${r.cost - state.coins}`);
+    closeShop();
+    if (!await confirmBox(`全班兌換「${r.name}」？`, `花 ${r.cost} 金幣。按錯了，一天內可以在商店的「最近紀錄」撤銷。`, '兌換')) return openShop();
+    if (state.coins < r.cost) return;
+    state.coins -= r.cost; c.log.push({ t: 'rw', at: Date.now(), cost: r.cost, name: r.name });
+    saveNow(); renderStats(); refreshSheets();
+    Sound.fanfare && Sound.fanfare();
+    FX.burst(W / 2, H * .45, 110, ['#F2B65D', '#fff3c4', '#F2808F', '#70D6BD', '#B79CF2'], 440); FX.ring(W / 2, H * .45, 'rgba(255,224,138,.85)', 1.8, 20, 380);
+    toast(`🎉 全班兌換成功：${r.name}！`);
+    return;
+  }
+  if (act === 'undo') {
+    const x = c.log[+v]; if (!x || x.t !== 'rw' || x.undone) return;
+    closeShop();
+    if (!await confirmBox(`撤銷「${x.name}」？`, `退回 ${x.cost} 金幣。`, '撤銷')) return openShop();
+    x.undone = true; state.coins += x.cost; c.log.push({ t: 'undo', at: Date.now(), cost: x.cost, name: x.name });
+    saveNow(); renderStats(); refreshSheets(); toast(`已撤銷，退回 ${x.cost} 金幣`); openShop();
+  }
+}
+function shopDrawerHTML() {
+  const c = shopCfg();
+  return `<div class="sec"><h3>COIN SHOP · 金幣商店</h3>
+      <p class="note" style="margin-top:0">全班賣${TW().kind}得到的金幣，點左上角的金幣就能打開商店。抽${TW().kind}會優先補齊圖鑑。</p>
+      <div class="flex gap-2" style="align-items:center;flex-wrap:wrap"><span class="note" style="margin:0">抽一隻</span><input class="field" id="csDraw" type="number" min="1" max="99999" value="${c.draw}" style="width:100px"><span class="note" style="margin:0">畫魚券</span><input class="field" id="csTicket" type="number" min="1" max="99999" value="${c.ticket}" style="width:100px"><button class="btn" data-act="csPrice">儲存價錢</button><button class="btn gold" data-act="shopOpen">打開商店</button></div>
+      <label class="lbl">全班兌換品（花全班的金幣）</label>
+      <div class="rw-list">${c.rewards.map((r, i) => `<div class="rw-row"><span>${escapeHTML(r.name)}</span><b>${r.cost} 金幣</b><button class="rd-undo" data-act="csDel" data-v="${i}">刪除</button></div>`).join('') || '<p class="note">還沒有全班兌換品</p>'}</div>
+      <div class="flex gap-2 mt-2"><input class="field" id="csName" maxlength="20" placeholder="例如：看一部影片" style="flex:1"><input class="field" id="csCost" type="number" min="1" max="99999" placeholder="金幣" style="width:100px"><button class="btn primary" data-act="csAdd">新增</button></div></div>`;
+}
+function shopDrawerAct(act, v) {
+  const c = shopCfg();
+  if (act === 'shopOpen') { openDrawer(false); openShop(); return; }
+  if (act === 'csPrice') { const d = parseInt($('#csDraw').value), t = parseInt($('#csTicket').value);
+    if (!(d >= 1 && d <= 99999) || !(t >= 1 && t <= 99999)) { toast('價錢請輸入 1～99999'); return; }
+    c.draw = d; c.ticket = t; save(); renderDrawer(); toast('已儲存金幣商店的價錢'); return; }
+  if (act === 'csAdd') { const nm = ($('#csName').value || '').trim(), cost = parseInt($('#csCost').value);
+    if (!nm) { toast('請輸入兌換品名稱'); return; } if (!(cost >= 1 && cost <= 99999)) { toast('金幣請輸入 1～99999'); return; }
+    if (c.rewards.length >= 20) { toast('全班兌換品最多 20 項'); return; }
+    c.rewards.push({ name: nm.slice(0, 20), cost }); save(); renderDrawer(); toast(`已新增全班兌換品「${nm}」`); return; }
+  if (act === 'csDel') { c.rewards.splice(+v, 1); save(); renderDrawer(); }
+}
+$('#shopModal').addEventListener('click', e => { const b = e.target.closest('[data-shop-act]'); if (b && !b.disabled) { shopAct(b.dataset.shopAct, b.dataset.v); return; } if (e.target === e.currentTarget) closeShop(); });
+$('#coinPill').addEventListener('click', e => { e.stopPropagation(); openShop(); });
+$('#coinPill').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openShop(); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-shop]'); if (b) { e.stopPropagation(); openShop(); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && shopOpenNow()) closeShop(); });
+
 try { init(); } finally { requestAnimationFrame(() => requestAnimationFrame(cdReveal)); }
 </script>
 <script>
@@ -7801,12 +7985,12 @@ var XMAS = (function () {
       syncStage(); const P = root.classList.contains('t-pastel'), J = root.classList.contains('t-jungle'), x0 = -K.ox / K.s, x1 = (innerWidth - K.ox) / K.s, top = -K.oy / K.s, onHome = home(), full = onHome && !K.port, by = K.h - 1080;
       let f = '', b = '';
       for (let x = x0 - 24, i = 0; x < x1; x += 520, i++) b += img('lights', x, top - 24, 'var(--xm-light-w)', 'glow', `animation-delay:${-i * 1.2}s`);   // 燈串一整排，放在介面後面，不會蓋到金幣、標題
-      if (onHome) { const uc = document.getElementById('ui').classList, caps = (uc.contains('hide-ui') || uc.contains('zoom')) ? [] : ['#taskPanel', '#centerPanel', '#ambPanel'];   // 大時鐘模式：不放積雪
+      if (onHome) { const uc = document.getElementById('ui').classList, caps = (uc.contains('hide-ui') || uc.contains('zoom') || uc.contains('nbzoom')) ? [] : ['#taskPanel', '#centerPanel', '#ambPanel'];   // 大時鐘模式：不放積雪
         for (const sel of caps) { const r = rect(sel); if (r) f += capHTML(r); }
       }
       if (full) { const t = rect('.brand'); const bw = P ? 104 : 112, bo = img('bow', t ? t.left + t.width / 2 - bw / 2 : 0, P ? top - 18 : Math.max(top - 4, (t ? t.top : 0) - 60), bw); if (t) { if (P) f += bo; else b += bo; } }   // 大蝴蝶結在最上方標題正上方；馬卡龍的標題緞帶不透明，蝴蝶結放前面
       const G = (n, x, y, w, r, back) => img(n, x, by + y, w, 'gf', `transform:rotate(${r}deg);${back ? 'filter:brightness(.86) saturate(.88) drop-shadow(0 6px 6px rgba(0,25,45,.3))' : ''}`);
-      if (full) { f += countHTML(rect('#tankChip'));
+      if (full) { if (!document.getElementById('ui').classList.contains('nbzoom')) f += countHTML(rect('#tankChip'));   // 抄寫模式：倒數牌會壓到「結束抄寫」，先收起來
         // 物件放在介面後面（魚的前面），往上移，讓面板蓋住一點邊
         // 禮物堆：後排較大、較暗、位置較高，前排較小、較低、稍微歪斜，互相疊一點，做出前後層次
         // 侏羅紀：每一堆都是「後面大雪堆 → 大禮物 → 前面小雪堆 → 小禮物」四層，往上疊到面板後面
@@ -7861,7 +8045,7 @@ var XMAS = (function () {
     back = mk('div', 'xmasBack', 'christmas-decoration-layer'); front = mk('div', 'xmasFront', 'christmas-decoration-layer'); snow = mk('canvas', 'xmasSnow'); ctx = snow.getContext('2d');
     resize(); raf = requestAnimationFrame(draw); timer = setInterval(layout, 1000);
     try { const ui = document.getElementById('ui'); let zt = 0;
-      const zc = () => { const z = ui.classList.contains('zoom') || ui.classList.contains('hide-ui'); clearTimeout(zt); if (z) root.classList.add('xnocap'); else if (root.classList.contains('xnocap')) zt = setTimeout(() => { root.classList.remove('xnocap'); layout(); }, 650); };   // 切大時鐘：積雪馬上收；切回來等面板縮回原位再放
+      const zc = () => { const z = ui.classList.contains('zoom') || ui.classList.contains('hide-ui') || ui.classList.contains('nbzoom'); clearTimeout(zt); if (z) root.classList.add('xnocap'); else if (root.classList.contains('xnocap')) zt = setTimeout(() => { root.classList.remove('xnocap'); layout(); }, 650); };   // 切大時鐘：積雪馬上收；切回來等面板縮回原位再放
       mo = new MutationObserver(() => { zc(); requestAnimationFrame(layout); }); document.querySelectorAll('.screen').forEach(e => mo.observe(e, { attributes: true, attributeFilter: ['class'] })); mo.observe(ui, { attributes: true, attributeFilter: ['class'] }); zc(); } catch (e) {}
   }
   function stop() { if (!back) return; cancelAnimationFrame(raf); clearInterval(timer); if (mo) { mo.disconnect(); mo = null; }
@@ -7882,7 +8066,7 @@ try { renderAmbient(); } catch (e) {}   // 聖誕模組載入後，環境音清�
 /* ---------- 版本檢查＋匿名計數：每天第一次打開時，檢查有沒有新版本，並讓雲端「當天總數」加 1。
    雲端只有每天的總數（依版本、導師／科任、有無串聯碼分開計），沒有任何一台電腦、班級、學生或老師的資料。
    不寫進班級存檔；失敗就安靜跳過，不影響任何功能；教師控制台可以關閉計數。 ---------- */
-var CD_VER = '20261207', CD_KIND = 't';   // 版本日期、t＝導師版／s＝科任版
+var CD_VER = '20261209', CD_KIND = 't';   // 版本日期、t＝導師版／s＝科任版
 var CD_STAT_URL = 'https://firestore.googleapis.com/v1/projects/bubblecheck-test/databases/(default)/documents:commit?key=AIzaSyCVX7j9z8B4H5xCz7uvxDlomm2skS_8ink';
 function cdStatOn() { try { return localStorage.getItem('cd-stat-off') !== '1'; } catch (e) { return false; } }
 function cdToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
