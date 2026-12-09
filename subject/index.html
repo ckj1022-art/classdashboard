@@ -72,6 +72,42 @@ html.cd-boot #ui,html.cd-boot #scene,html.cd-boot .christmas-decoration-layer,ht
 .shop-ft .note{flex:1;font-size:12.5px;color:rgba(241,245,244,.5)}
 @media (max-width:760px){.shop-grid{grid-template-columns:1fr}.shop-hd{flex-direction:column}}
 html.t-pastel .shop-it{background:rgba(255,255,255,.08)}
+
+/* ---------- 黃金星海鯨 AURELION ---------- */
+.fish.aur-fish{z-index:4}
+.fish.aur-fish canvas{display:block;width:100%;height:100%;image-rendering:pixelated;filter:drop-shadow(0 0 14px rgba(255,214,120,.45))}
+.perf-min .fish.aur-fish canvas{filter:none}
+#aurShow{position:fixed;inset:0;z-index:51;visibility:hidden;pointer-events:none;background:rgba(2,10,24,0);transition:background 1.4s ease,opacity 1.2s ease}
+#aurShow.on{visibility:visible;pointer-events:auto;background:rgba(2,10,24,.84)}
+#aurShow.out{opacity:0}
+#aurCv{position:absolute;inset:0;width:100%;height:100%}
+#aurText{position:absolute;left:0;right:0;top:6%;text-align:center;opacity:0;transform:translateY(18px);transition:opacity 1.5s ease,transform 1.5s ease;pointer-events:none}
+#aurShow.text #aurText{opacity:1;transform:none}
+#aurText small{display:inline-block;padding:6px 22px;border-radius:999px;border:1px solid rgba(255,214,120,.55);color:#ffe3a3;font:500 clamp(15px,1.4vw,26px) var(--sans);letter-spacing:.18em;background:rgba(255,214,120,.08)}
+#aurText h2{margin:.35em 0 0;font:700 clamp(40px,5.4vw,104px) var(--sans);letter-spacing:.22em;color:#FFF3CF;text-shadow:0 0 36px rgba(255,200,90,.75),0 0 90px rgba(255,180,60,.35)}
+#aurText p{margin:.4em 0 0;font:400 clamp(20px,2.1vw,40px) var(--sans);letter-spacing:.2em;color:rgba(236,244,255,.9)}
+#aurText .aur-name{margin-top:.6em;font:600 clamp(16px,1.5vw,28px) var(--sans);letter-spacing:.16em;color:#ffd678}
+#aurText .aur-name span{margin-left:.8em;font-weight:400;color:rgba(255,236,190,.75)}
+#aurHint{position:absolute;left:0;right:0;bottom:4%;text-align:center;font:400 16px var(--sans);letter-spacing:.3em;color:#e6f6f4;opacity:0;transition:opacity 1.2s ease}
+#aurShow.text #aurHint{opacity:.45}
+.dg-label.aur{background:linear-gradient(160deg,rgba(255,214,120,.2),rgba(80,110,220,.16));border-color:rgba(255,214,120,.55)}
+.dg-label.aur b{color:#ffd678}
+.aur-card{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:18px;align-items:center;padding:12px 16px;border-radius:16px;border:1px solid rgba(255,214,120,.4);background:radial-gradient(120% 140% at 15% 50%,rgba(60,80,190,.35),rgba(10,20,50,.25) 60%),rgba(230,244,250,.05)}
+.aur-card.lock{border-style:dashed;border-color:rgba(255,214,120,.28)}
+.aur-pic{position:relative;display:grid;place-items:center;min-height:110px}
+.aur-pic img{width:100%;max-width:300px;image-rendering:pixelated;filter:drop-shadow(0 0 10px rgba(255,214,120,.5))}
+.aur-card.lock .aur-pic img{filter:brightness(0) opacity(.55) drop-shadow(0 0 6px rgba(150,190,255,.35))}
+.aur-pic b{position:absolute;font:700 46px var(--mono);color:rgba(255,226,160,.75);text-shadow:0 0 14px rgba(0,0,0,.6)}
+.aur-info h4{margin:0;font:700 24px var(--sans);letter-spacing:.1em;color:#FFF0C8}
+.aur-info h4 em{margin-left:8px;font:600 15px var(--mono);font-style:normal;letter-spacing:.24em;color:#ffd678}
+.aur-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.aur-tags span{padding:2px 10px;border-radius:999px;font:500 13px var(--sans);border:1px solid rgba(255,214,120,.4);color:#ffe7b0;background:rgba(255,214,120,.08)}
+.aur-info p{margin:8px 0 0;font:400 14px/1.6 var(--sans);color:rgba(241,245,244,.85)}
+.aur-abil{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font:500 13px var(--sans);color:#bfe3ff}
+.aur-info small{display:block;margin-top:6px;font:400 12px var(--sans);color:rgba(241,245,244,.55)}
+.aur-prog{height:8px;margin-top:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.aur-prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7aa2ff,#ffd678)}
+#ui.portrait .aur-card{grid-template-columns:1fr}
 </style>
 <script>/* 開機時先把畫面藏起來，等版面縮放、場景主題都設定好再淡入，避免一開始看到歪掉的畫面；最多 8 秒一定會顯示 */
 document.documentElement.classList.add('cd-boot');
@@ -2188,6 +2224,7 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
     <div class="gf-glow"></div></div>
   <div class="gf-text"><h2 id="gfTitle">收到一份禮物！</h2><div id="gfItems"></div><p id="gfSub"></p><span class="gf-hint">點一下畫面繼續</span></div>
 </div>
+<div id="aurShow"><canvas id="aurCv"></canvas><div id="aurText"><small>全班圖鑑 100 種收集完成</small><h2>傳說已甦醒！</h2><p>你找到了海洋最後的守護者。</p><div class="aur-name">黃金星海鯨　AURELION<span>傳說・唯一</span></div></div><div id="aurHint">點一下畫面繼續</div></div>
 <div id="ach">
   <div id="achDim"></div>
   <div id="achRays"></div>
@@ -5645,6 +5682,7 @@ function renderDex() {
   const SP = curSpecies(), jg = isJungle();
   let h = `<div class="dex-top"><div class="dex-sum">全班共同圖鑑：已發現 <b>${found.size}</b> / ${SP.length} 種${jg ? '恐龍' : '魚'}${found.size >= SP.length ? '　<span style="color:var(--gold)">✦ 全部收集完成！</span>' : ''}</div>
     <div class="dex-legend">稀有度：${RARITY_ORDER.map(r => `<span><i style="background:${RARITY[r].hex}"></i>${RARITY[r].name}</span>`).join('')}</div></div>`;
+  if (!jg) h += aurDexHTML(found.size, SP.length);   // 傳說生物：黃金星海鯨
   const groups = jg ? DINO_CATS.map(c => [c.name, c.from, c.to]) : FISH_GROUPS.map((g, gi) => [g, gi * 10 + 1, gi * 10 + 10]);
   groups.forEach(([gname, a, b], gi) => {
     h += `<div class="dgroup"><div class="dg-label"><b>${pad(a)}–${b === 100 ? 100 : pad(b)}</b><span>${gname}</span></div><div class="dg-cards">`;
@@ -6408,7 +6446,7 @@ function uncheck(seat) {
 function checkDexComplete() {
   const dk = isJungle() ? 'dinoDexDone' : 'dexDone';
   if (!state[dk] && discoveredIds().size >= curSpecies().length) {
-    state[dk] = true; save(); toast(`全班${isJungle() ? '恐龍' : ''}圖鑑 100 種全部收集完成！`, 'gold'); Shows.push(playAchievement);
+    state[dk] = true; save(); toast(`全班${isJungle() ? '恐龍' : ''}圖鑑 100 種全部收集完成！`, 'gold'); if (isJungle()) Shows.push(playAchievement); else aurCatchUp();   // 海洋版：黃金星海鯨甦醒
   }
 }
 const Shows = {
@@ -7088,7 +7126,7 @@ async function onDrawerAction(act, v, el) {
     case 'resetAllFish':
       if (await confirmBox('重設全班魚群與圖鑑？', '所有已進化的任務魚與圖鑑紀錄都會清除。此動作無法復原。', '全部重設')) {
         state.collection = state.collection.filter(c => isGiftId(c.species) && !c.sold).map((c, i) => Object.assign(c, { no: i + 1 }));   // 禮物角色和自己畫的魚拿不回來，重設時保留
-        state.hwHistory = []; state.dexDone = false; classPending = false;
+        state.hwHistory = []; state.dexDone = false; state.aurelion = null; classPending = false;
         if (state.homework.fish.evolved) { state.homework.fish = freshHwFish(state.homework.fish.target); hwRevealPending = false; renderHwTank(); }
         buildFish(); save(); renderRoster(); renderDrawer(); toast('全班魚群與圖鑑已重設'); }
       break;
@@ -7667,6 +7705,7 @@ function frame(now) {
   updateSchools(dt, t);
   for (const f of fishes) f.update(dt, t);
   updateHwFish(dt, t);
+  Aur.update(dt, t);
   FX.update(dt); FX.draw();
 }
 
@@ -8148,6 +8187,138 @@ $('#coinPill').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key
 document.addEventListener('click', e => { const b = e.target.closest('[data-shop]'); if (b) { e.stopPropagation(); openShop(); } }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && shopOpenNow()) closeShop(); });
 
+
+/* ===================================================================
+   黃金星海鯨 AURELION：海洋圖鑑 100 種集滿後甦醒的唯一傳說生物
+   - 不算進 100 種、不能賣、不會被收起來；每班只甦醒一次（state.aurelion 記下時間）
+   - 只在海洋版出現；恐龍版維持原本的寶箱慶祝
+   - 圖是陳老師提供的設定圖裁切成像素圖（頭朝右）；尾巴用正弦波擺動，身形不會變形
+   =================================================================== */
+const AUR_SRC = 'data:image/png;base64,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';
+const AUR = { img: new Image(), ready: false, W: 148, H: 57, PAD: 8 };
+AUR.img.onload = () => { AUR.ready = true; AUR.W = AUR.img.width; AUR.H = AUR.img.height; };
+AUR.img.src = AUR_SRC;
+const AUR_HALO = [110, 10], AUR_TAIL = [6, 18];   // 星環、尾巴在圖上的位置
+const aurOn = () => !!(state.aurelion && state.aurelion.at);
+var aurQueued = false;
+function aurCatchUp() { if (aurQueued || aurOn() || isJungle() || !state.dexDone) return; aurQueued = true; Shows.push(playAurelion); }
+// 畫一格：尾巴那一半依正弦波上下擺動，頭部幾乎不動；星環一閃一閃（glow 越大越亮）
+function aurPaint(g, k, t, glow = 0) {
+  const W = AUR.W, H = AUR.H, P = AUR.PAD; g.clearRect(0, 0, g.canvas.width, g.canvas.height); if (!AUR.ready) return 0;
+  g.imageSmoothingEnabled = false;
+  const bob = Math.sin(t * .9) * 1.2;
+  for (let x = 0; x < W; x += 2) {
+    const w = Math.max(0, (.62 - x / W) / .62), dy = Math.sin(t * 2.4 - x * .085) * Math.pow(w, 1.5) * 4.5 + bob;
+    g.drawImage(AUR.img, x, 0, 2, H, x * k, Math.round((P + dy) * k), 2 * k, H * k);
+  }
+  const [hx, hy] = AUR_HALO, cy = (hy + P + bob) * k, a = Math.min(1, .3 + .22 * Math.sin(t * 2.2) + glow * .6);
+  const gr = g.createRadialGradient(hx * k, cy, 0, hx * k, cy, (13 + glow * 12) * k);
+  gr.addColorStop(0, `rgba(255,238,175,${a.toFixed(3)})`); gr.addColorStop(1, 'rgba(255,214,120,0)');
+  g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = gr; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore();
+  return Math.sin(t * 2.4 - AUR_TAIL[0] * .085) * 4.5 + bob;   // 尾巴目前的上下位移（給星光軌跡用）
+}
+// 水族箱裡的黃金星海鯨：慢慢巡游，游過的地方留下金色星光
+const Aur = {
+  el: null, cv: null, g: null, k: 3, x: 0, y: 0, dir: 1, face: 1, baseY: 0, targetY: 0, trailT: 0, chkT: 3,
+  make() {
+    const el = document.createElement('div'); el.className = 'fish aur-fish'; el.title = '黃金星海鯨 AURELION';
+    const cv = document.createElement('canvas'); cv.width = AUR.W * this.k; cv.height = (AUR.H + AUR.PAD * 2) * this.k;
+    el.style.width = cv.width + 'px'; el.style.height = cv.height + 'px'; el.appendChild(cv);
+    el.addEventListener('click', e => { e.stopPropagation(); toast('✦ 黃金星海鯨 AURELION｜傳說・唯一，海洋最後的守護者', 'gold'); try { const c = this; FX.burst(e.clientX, e.clientY, 16, ['#FFE08A', '#FFF6D6', '#F2B65D'], 120); } catch (er) {} });
+    $('#fishLayer').appendChild(el);
+    this.el = el; this.cv = cv; this.g = cv.getContext('2d');
+    this.x = rand(LY.xMin, LY.xMax || W * .7); this.baseY = this.targetY = rand(LY.yMin, LY.yMax || H * .6); this.y = this.baseY;
+  },
+  update(dt, t) {
+    this.chkT -= dt; if (this.chkT <= 0) { this.chkT = 3; aurCatchUp(); }
+    const show = aurOn() && !isJungle() && AUR.ready && !$('#aurShow').classList.contains('on');
+    if (!show) { if (this.el) this.el.style.display = 'none'; return; }
+    if (!this.el) this.make();
+    this.el.style.display = '';
+    if (!state.settings.bgPaused) {
+      this.x += this.dir * 40 * S * dt;
+      if ((this.x < LY.xMin && this.dir < 0) || (this.x > LY.xMax && this.dir > 0)) { this.dir *= -1; this.targetY = rand(LY.yMin, LY.yMax); }
+      if (Math.random() < dt * .05) this.targetY = rand(LY.yMin, LY.yMax);
+      this.baseY = lerp(this.baseY, this.targetY, Math.min(1, dt * .25));
+    }
+    this.y = this.baseY + Math.sin(t * .6) * 8 * S;
+    this.face = lerp(this.face, this.dir, Math.min(1, dt * 2.2));
+    const tailDy = aurPaint(this.g, this.k, t);
+    const f = Math.abs(this.face) < .06 ? .06 * Math.sign(this.face || 1) : this.face, sc = S * 1.15;
+    this.el.style.transform = `translate3d(${this.x.toFixed(1)}px,${this.y.toFixed(1)}px,0) translate(-50%,-50%) scale(${(sc * f).toFixed(3)},${sc.toFixed(3)})`;
+    // 星光軌跡（尾巴後方）＋星光庇護（身邊飄著淡淡星塵）
+    this.trailT -= dt;
+    if (this.trailT <= 0 && !state.settings.bgPaused) {
+      this.trailT = PERF === 'high' ? .12 : .3;
+      const u = this.k * sc, tx = this.x + f * (AUR_TAIL[0] - AUR.W / 2) * u, ty = this.y + (AUR_TAIL[1] + tailDy - AUR.H / 2) * u;
+      FX.sparkle(tx, ty, 1, ['#FFE08A', '#FFF6D6', '#F2B65D']);
+      if (Math.random() < .35) FX.sparkle(this.x + rand(-.5, .5) * AUR.W * u, this.y + rand(-.6, .6) * AUR.H * u, 1, ['#fff6d6', '#bfe3ff']);
+    }
+  }
+};
+// 甦醒動畫（只播一次）：畫面變暗 → 海底出現星光 → 星海鯨從深海升起、星環亮起 → 文字 → 留下星光游走
+function playAurelion() {
+  return new Promise(resolve => {
+    if (aurOn() || isJungle()) { aurQueued = false; resolve(); return; }
+    state.aurelion = { at: Date.now() }; saveNow();   // 先存檔：重新整理也不會再領一次
+    try { renderDex(); } catch (e) {}
+    try { closeFishCard(); } catch (e) {}
+    const box = $('#aurShow'), cv = $('#aurCv'), g = cv.getContext('2d');
+    const dpr = Math.min(2, window.devicePixelRatio || 1), VW = innerWidth, VH = innerHeight;
+    cv.width = Math.round(VW * dpr); cv.height = Math.round(VH * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const K = 6, big = document.createElement('canvas'); big.width = AUR.W * K; big.height = (AUR.H + AUR.PAD * 2) * K; const bg2 = big.getContext('2d');
+    const sc = Math.min(VW * .64 / big.width, VH * .46 / big.height), bw = big.width * sc, bh = big.height * sc;
+    const restY = VH * .64, startY = VH + bh * .7;
+    let wx = VW / 2, wy = startY, exitT = -1, textAt = -1, sndA = false, sndB = false, endAt = -1;
+    const parts = [], t0 = performance.now();
+    const add = (x, y, vx, vy, max, r, c) => parts.push({ x, y, vx, vy, life: 0, max, r, c });
+    box.classList.remove('out', 'text'); box.classList.add('on');
+    const startExit = () => { if (exitT < 0 && textAt >= 0) { exitT = (performance.now() - t0) / 1000; } };
+    box.onclick = startExit;
+    let last = t0;
+    const step = now => {
+      const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+      // 時間軸
+      if (t > .9) { const n = t < 6 ? 3 : 1; for (let i = 0; i < n; i++) if (Math.random() < .8) add(VW / 2 + (Math.random() - .5) * VW * .7, VH + 10, (Math.random() - .5) * 20, -(40 + Math.random() * 90), 3 + Math.random() * 3, 1.5 + Math.random() * 2.5, Math.random() < .7 ? '255,224,140' : '190,225,255'); }
+      if (t > 2.2) { if (!sndA) { sndA = true; try { Sound.whale(); } catch (e) {} } const p = Math.min(1, (t - 2.2) / 3.4), e = 1 - Math.pow(1 - p, 3); if (exitT < 0) wy = startY + (restY - startY) * e; }
+      const glow = t < 4.6 ? 0 : t < 6.2 ? (t - 4.6) / 1.6 : exitT < 0 ? .6 + .25 * Math.sin(t * 1.6) : .4;
+      if (t > 5.4 && textAt < 0) { textAt = t; box.classList.add('text'); if (!sndB) { sndB = true; try { Sound.fanfare(); } catch (e) {} } try { const cx = wx, cy = wy - bh * .2; for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, v = 60 + Math.random() * 260; add(cx, cy, Math.cos(a) * v, Math.sin(a) * v, 1.2 + Math.random() * 1.4, 1.5 + Math.random() * 2.5, '255,226,150'); } } catch (e) {} }
+      if (textAt >= 0 && exitT < 0 && t - textAt > 8) startExit();
+      if (exitT >= 0) {
+        const p = t - exitT; wx = VW / 2 + Math.pow(p, 1.6) * VW * .22; wy = restY - p * VH * .05;
+        const u = sc * K; for (let i = 0; i < 3; i++) add(wx + (AUR_TAIL[0] - AUR.W / 2) * u + (Math.random() - .5) * 20, wy + (AUR_TAIL[1] - AUR.H / 2) * u + (Math.random() - .5) * 20, -20 + Math.random() * 10, (Math.random() - .5) * 30, 1.4 + Math.random() * 1.6, 1.5 + Math.random() * 2.5, '255,224,140');
+        if (wx - bw / 2 > VW + 40 && endAt < 0) { endAt = t; box.classList.add('out'); }
+      }
+      // 畫面
+      g.clearRect(0, 0, VW, VH);
+      const ga = Math.min(1, Math.max(0, (t - .8) / 1.6)) * (exitT >= 0 ? .6 : 1);
+      if (ga > 0) { const r = g.createRadialGradient(VW / 2, VH * 1.02, 0, VW / 2, VH * 1.02, VH * .7); r.addColorStop(0, `rgba(255,210,120,${(.45 * ga).toFixed(3)})`); r.addColorStop(.5, `rgba(90,120,255,${(.16 * ga).toFixed(3)})`); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, VW, VH); }
+      g.save(); g.globalCompositeOperation = 'lighter';
+      for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life += dt; if (q.life > q.max) { parts.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .985; q.vy *= .985; const a = Math.sin(Math.PI * q.life / q.max); g.fillStyle = `rgba(${q.c},${a.toFixed(3)})`; const s = q.r; g.fillRect(Math.round(q.x - s / 2), Math.round(q.y - s / 2), Math.ceil(s), Math.ceil(s)); }
+      g.restore();
+      if (t > 2.2) { aurPaint(bg2, K, t, glow); g.imageSmoothingEnabled = false; g.drawImage(big, wx - bw / 2, wy - bh / 2, bw, bh); }
+      if (endAt >= 0 && t - endAt > 1.3) {
+        box.className = ''; box.onclick = null; g.clearRect(0, 0, VW, VH); aurQueued = false;
+        try { toast('黃金星海鯨加入了水族箱！圖鑑可以看到牠的故事', 'gold'); } catch (e) {}
+        resolve(); return;
+      }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+function aurDexHTML(got, tot) {
+  const on = aurOn(), pct = Math.round(Math.min(1, got / Math.max(1, tot)) * 100);
+  const when = on ? (d => `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`)(new Date(state.aurelion.at)) : '';
+  return `<div class="dgroup"><div class="dg-label aur"><b>傳說生物</b><span>唯一・不算進 ${tot} 種</span></div>
+    <div class="aur-card ${on ? 'on' : 'lock'}"><div class="aur-pic"><img src="${AUR_SRC}" alt="">${on ? '' : '<b>？</b>'}</div><div class="aur-info">${on
+      ? `<h4>黃金星海鯨<em>AURELION</em></h4><div class="aur-tags"><span>傳說・唯一 ★★★★★★</span><span>體長 約 30～50 公尺</span><span>出現條件：集滿 ${tot} 種海洋生物</span></div>
+        <p>在世界的海洋尚未誕生之前，星辰曾墜落海底。當最後一個海洋生命被找到，沉睡於星海深處的守護者便會再次甦醒。</p>
+        <div class="aur-abil"><span>✦ 星光軌跡：游過的地方留下金色星光</span><span>✦ 星光庇護：身邊飄著淡淡的星塵</span></div><small>${when} 甦醒・在水族箱裡點牠一下試試看</small>`
+      : `<h4>？？？</h4><div class="aur-tags"><span>傳說・唯一</span></div><p>當最後一個海洋生命被找到，沉睡在星海深處的守護者就會甦醒……</p>
+        <div class="aur-prog"><i style="width:${pct}%"></i></div><small>集滿 ${tot} 種海洋生物後出現（目前 ${got} / ${tot}）</small>`}</div></div></div>`;
+}
+
 try { init(); } finally { requestAnimationFrame(() => requestAnimationFrame(cdReveal)); }
 </script>
 <script>
@@ -8314,7 +8485,7 @@ try { renderAmbient(); } catch (e) {}   // 聖誕模組載入後，環境音清�
 /* ---------- 版本檢查＋匿名計數：每天第一次打開時，檢查有沒有新版本，並讓雲端「當天總數」加 1。
    雲端只有每天的總數（依版本、導師／科任、有無串聯碼分開計），沒有任何一台電腦、班級、學生或老師的資料。
    不寫進班級存檔；失敗就安靜跳過，不影響任何功能；教師控制台可以關閉計數。 ---------- */
-var CD_VER = '20261209', CD_KIND = 's';   // 版本日期、t＝導師版／s＝科任版
+var CD_VER = '20261210', CD_KIND = 's';   // 版本日期、t＝導師版／s＝科任版
 var CD_STAT_URL = 'https://firestore.googleapis.com/v1/projects/bubblecheck-test/databases/(default)/documents:commit?key=AIzaSyCVX7j9z8B4H5xCz7uvxDlomm2skS_8ink';
 function cdStatOn() { try { return localStorage.getItem('cd-stat-off') !== '1'; } catch (e) { return false; } }
 function cdToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
