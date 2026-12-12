@@ -27,6 +27,12 @@ svg text{fill:var(--mute);font-size:11px}
 .bar .tr b{display:block;height:100%;border-radius:7px}
 .bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .old{color:var(--warn)}
+.ug{margin:14px 0 4px;font-size:14px;color:var(--t);letter-spacing:.06em}
+.ur{display:grid;grid-template-columns:minmax(0,9em) 1fr 5.5em 5.5em;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.ur .tr{height:12px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}.ur .tr b{display:block;height:100%;border-radius:6px;background:var(--sync)}
+.ur span:nth-child(3),.ur span:nth-child(4){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.uh{color:var(--mute);font-size:12px}
+@media(max-width:520px){.ur{grid-template-columns:minmax(0,7em) 1fr 4.2em 4.2em;font-size:13px}}
 .note{color:var(--mute);font-size:13px;margin:0}
 #msg{padding:14px 18px;border-radius:14px;background:rgba(255,212,94,.12);border:1px solid rgba(255,212,94,.4);display:none}
 footer{color:var(--mute);font-size:12px;text-align:center;margin-top:6px}
@@ -54,6 +60,12 @@ button.on{background:var(--t);color:#06302a;border-color:transparent;font-weight
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
     <div class="card"><h2>導師版 各版本（近 7 天）</h2><div id="vT"></div></div>
     <div class="card"><h2>科任版 各版本（近 7 天）</h2><div id="vS"></div></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">功能使用（近 <span id="uDays">7</span> 天）</h2>
+      <div><button data-u="7" class="on">7 天</button> <button data-u="30">30 天</button></div></div>
+    <p class="note" style="margin:6px 0 10px">「電腦數」＝有用過這個功能的電腦（每台每天算一次）；「次數」＝總共用了幾次。資料是隔天才送上來，所以今天的要明天才看得到。<span id="uDev"></span></p>
+    <div id="uBox"><p class="note">讀取中…</p></div>
   </div>
   <p class="note">黃色＝不是最新版本的電腦，代表那些老師還沒重新整理更新。學校電腦若有還原卡、或老師清除瀏覽器資料，同一台可能一天被計兩次；數字請當作規模和趨勢參考。</p>
   <footer>Design by Ray Chen／陳耿睿</footer>
@@ -104,7 +116,38 @@ async function load() {
 }
 document.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', () => { range = +b.dataset.r; document.querySelectorAll('[data-r]').forEach(x => x.classList.toggle('on', x === b)); draw(); }));
 let rzT; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(draw, 150); });
-load();
+// ---------- 功能使用 ----------
+const URL_USE = URL_LIST.replace('/stats?', '/usage?');
+const U_GROUPS = [
+  ['首頁分頁', [['t_clock','現在時間'],['t_focus','倒數'],['t_pomodoro','番茄鐘'],['t_homework','任務'],['t_picker','抽號'],['t_noise','音量']]],
+  ['下方頁面', [['s_home','首頁'],['s_feed','任務打卡'],['s_fish','全班魚群'],['s_dex','魚種圖鑑'],['s_stats','班級統計'],['s_drawer','教師控制台']]],
+  ['功能', [['tm_focus','開始倒數'],['tm_pomo','開始番茄鐘'],['pick','抽號'],['chk','任務打卡（單人）'],['chkall','全部打卡'],['pt','個人加點'],['rd','個人點數兌換'],['amb','選環境音'],['nb','聯絡簿抄寫模式'],['zoom','大時鐘'],['hide','觀賞模式'],['shop','打開金幣商店'],['shopd','商店抽魚'],['shopt','買畫魚券'],['shopr','全班兌換品'],['paint','畫魚完成'],['sell','賣魚'],['gift','禮物碼']]]
+];
+let urows = [], urange = 7;
+function renderUse() {
+  const ds = days(urange), tot = {}; let dev = 0;
+  ds.forEach(d => { const r = urows.find(x => x.day === d); if (!r) return; dev += r.f.dev || 0; for (const [k, v] of Object.entries(r.f)) tot[k] = (tot[k] || 0) + v; });
+  $('#uDays').textContent = urange; $('#uDev').textContent = dev ? `（這段期間共有 ${dev} 台次回報）` : '';
+  if (!dev) { $('#uBox').innerHTML = '<p class="note">還沒有資料。新版上線後，隔天就會開始有數字。</p>'; return; }
+  let h = '<div class="ur uh"><span></span><span></span><span>電腦數</span><span>次數</span></div>';
+  for (const [g, items] of U_GROUPS) {
+    const max = Math.max(1, ...items.map(([k]) => tot['d_' + k] || 0));
+    h += `<div class="ug">${g}</div>` + items.map(([k, name]) => { const dv = tot['d_' + k] || 0, n = tot['n_' + k] || 0;
+      return `<div class="ur"><span>${name}</span><span class="tr"><b style="width:${(dv / max * 100).toFixed(1)}%"></b></span><span>${dv.toLocaleString()}</span><span>${n.toLocaleString()}</span></div>`; }).join('');
+  }
+  $('#uBox').innerHTML = h;
+}
+async function loadUse() {
+  try {
+    let url = URL_USE, all = [];
+    for (let i = 0; i < 10; i++) { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); const j = await r.json();
+      all = all.concat(j.documents || []); if (!j.nextPageToken) break; url = URL_USE + '&pageToken=' + encodeURIComponent(j.nextPageToken); }
+    urows = all.map(d => { const f = {}; for (const [k, v] of Object.entries(d.fields || {})) f[k] = +(v.integerValue || 0); return { day: d.name.split('/').pop(), f }; });
+    renderUse();
+  } catch (e) { $('#uBox').innerHTML = '<p class="note">讀不到功能使用資料（' + e.message + '）。請確認 Firebase 規則已經加上 usage 那一段。</p>'; }
+}
+document.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', () => { urange = +b.dataset.u; document.querySelectorAll('[data-u]').forEach(x => x.classList.toggle('on', x === b)); renderUse(); }));
+load(); loadUse();
 </script>
 </body>
 </html>
