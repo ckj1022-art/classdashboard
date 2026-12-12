@@ -4702,7 +4702,7 @@ function bumpAdd() { clearTimeout(addTimer); addTimer = setTimeout(() => { if (a
 function addPoint(seat, btn) {
   const st = state.students[seat - 1]; if (!st) return;
   if (!Array.isArray(st.bonus)) st.bonus = [];
-  st.bonus.push({ at: Date.now(), pts: 1 }); addHist.push(seat); $('#addUndo').disabled = false;
+  st.bonus.push({ at: Date.now(), pts: 1 }); cdUse('pt'); addHist.push(seat); $('#addUndo').disabled = false;
   save(); bumpAdd(); Sound.plink && Sound.plink();
   const ro = $('#roster'), r = btn.getBoundingClientRect(), rr = ro.getBoundingClientRect(), k = rr.width / ro.offsetWidth || 1;
   const f = document.createElement('span'); f.className = 'pt-fly'; f.textContent = '+1 ⭐';
@@ -4725,7 +4725,7 @@ async function checkAllTask() {
   if (hwRevealPending || state.homework.fish.evolved) return;
   // 一次完成：資料只寫一次、名單只畫一次，座號依序亮起只是 CSS 動畫
   const now = Date.now();
-  list.forEach(seat => { const st = state.students[seat - 1]; st.checked = true; st.records.push(now); });
+  list.forEach(seat => { const st = state.students[seat - 1]; st.checked = true; st.records.push(now); }); cdUse('chkall');
   const sg = $('#seatGrid'); sg.classList.add('instant'); renderRoster(); void sg.offsetWidth;
   requestAnimationFrame(() => sg.classList.remove('instant'));
   const grid = sg.children, step = Math.min(40, 1200 / list.length);
@@ -4970,6 +4970,7 @@ function setEnergy(p) {
 const TAB_IDS = ['clock', 'focus', 'pomodoro', 'homework', 'picker', 'noise'];
 function setMode(m) {
   if (!TAB_IDS.includes(m)) m = 'clock';
+  cdUse('t_' + m);
   if (m !== 'noise') Noise.stop();
   state.mode = m; Timer.syncIdle(); save(); rememberView();
   document.querySelectorAll('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === m));
@@ -5076,6 +5077,7 @@ function saveNbBatch() {
 }
 let nbZoomed = false;
 function setNbZoom(v) {
+  if (v && !nbZoomed) cdUse('nb');
   nbZoomed = v; if (v) { if (zoomed) setZoom(false); if (curScreen !== 'home') setScreen('home'); }
   $('#ui').classList.toggle('nbzoom', v); $('#nbBoard').setAttribute('aria-hidden', String(!v)); closeFishCard();
   if (v) renderNbBoard();
@@ -5510,6 +5512,7 @@ let curScreen = 'home', uiHidden = false;
 const SCREENS = ['home', 'feed', 'fish', 'dex', 'stats'];
 function rememberView() { try { sessionStorage.setItem('cd-view', JSON.stringify({ mode: state.mode, screen: curScreen, zoom: zoomed })); } catch (e) {} }
 function setScreen(s) {
+  cdUse('s_' + s);
   if (s !== 'home' && nbZoomed) setNbZoom(false);
   curScreen = s; if (s !== 'home' && Noise.on) Noise.stop(); if (addMode && s !== 'feed') setAddMode(false); setTimeout(rememberView, 0); setTimeout(placeMarqueeSoon, 0); if (s !== 'home' && zoomed) setZoom(false);
   SCREENS.forEach(k => document.getElementById('scr-' + k).classList.toggle('active', k === s));
@@ -5521,12 +5524,12 @@ function setScreen(s) {
 function refreshSheets() { if (curScreen === 'fish') renderFishSheet(); else if (curScreen === 'dex') renderDex(); else if (curScreen === 'stats') renderStatsSheet(); }
 let zoomed = false;
 function setZoom(v) {
-  zoomed = v; if (v && nbZoomed) setNbZoom(false); if (v && curScreen !== 'home') setScreen('home');
+  if (v && !zoomed) cdUse('zoom'); zoomed = v; if (v && nbZoomed) setNbZoom(false); if (v && curScreen !== 'home') setScreen('home');
   $('#ui').classList.toggle('zoom', v); closeFishCard(); rememberView(); placeMarqueeSoon();
   document.querySelectorAll('.tz-menu.open,.wx-menu.open').forEach(m => m.classList.remove('open'));
 }
 function setHidden(v) {
-  uiHidden = v; $('#ui').classList.toggle('hide-ui', v); $('#uiHint').classList.toggle('show', v); closeFishCard();
+  if (v && !uiHidden) cdUse('hide'); uiHidden = v; $('#ui').classList.toggle('hide-ui', v); $('#uiHint').classList.toggle('show', v); closeFishCard();
   // 提示只在剛隱藏時出現 3 秒，之後慢慢淡出，不擋畫面
   clearTimeout(setHidden.t); if (v) setHidden.t = setTimeout(() => $('#uiHint').classList.remove('show'), 3000);
 }
@@ -6214,6 +6217,7 @@ function openRedeem(seat) {
   $('#rdItem').value = ''; $('#rdPts').value = ''; $('#rdModal').classList.add('show'); setTimeout(() => $('#rdItem').focus(), 60);
 }
 function doRedeem(item, pts) {
+  cdUse('rd');
   const st = state.students[rdSeat - 1]; pts = parseInt(pts); item = (item || '').trim().slice(0, 20) || '兌換';
   if (!(pts >= 1 && pts <= 999)) { toast('請輸入要扣的點數（1～999）'); return; }
   if (pts > ptsLeft(st)) { toast(`點數不夠：可用 ${ptsLeft(st)} 點`); return; }
@@ -6307,7 +6311,7 @@ function onSeatClick(seat, btn) {
 function checkIn(seat, opts = {}) {
   const s = state.students[seat - 1];
   if (s.checked) return false;                // 防止同一座號重複計算
-  s.checked = true; s.records.push(Date.now());
+  s.checked = true; s.records.push(Date.now()); if (!opts.remote) cdUse('chk');
   const btn = $('#seatGrid').children[seat - 1]; btn.classList.remove('pulse'); void btn.offsetWidth; btn.classList.add('pulse');
   feedHwFish();
   if (!opts.silent) Sound.pop();
@@ -6377,6 +6381,7 @@ const GIFTS = {
 };
 let giftBusy = false;
 async function redeemGift(raw) {
+  cdUse('gift');
   const code = String(raw || '').toUpperCase().replace(/[\s\-_]/g, '');
   if (!code) { toast('請先輸入禮物碼'); return; }
   if (giftBusy) return;
@@ -6500,6 +6505,7 @@ async function finishPaint() {
   if (!e || e.n < 12) { toast('再多畫一點吧，至少要塗 12 格', 'warn'); return; }
   const name = ($('#ptName').value.trim() || `我們的魚 ${state.customSp.length + 1}`).slice(0, 12);
   if (!await confirmBox(`完成「${name}」？`, '完成後會用掉 1 張畫魚券，這隻魚不能再修改。', '完成')) return;
+  cdUse('paint');
   let k = 1; while (state.customSp.some(c => c.id === 'c' + String(k).padStart(3, '0'))) k++;
   const c = { id: 'c' + String(k).padStart(3, '0'), name, src: e.src, w: e.w, h: e.h, at: Date.now() };
   state.customSp.push(c); state.drawTickets = Math.max(0, state.drawTickets - 1); regCustom();
@@ -6769,6 +6775,7 @@ function callAll() { const list = restCollection(); if (!list.length) return; li
   toast(`${list.length} ${TW().unit}${TW().kind}都回到${TW().home}了！`); save(); renderStats(); refreshSheets(); if (drawerOpen) renderDrawer(); }
 /* ---------- 賣魚：從水族箱移走，換成金幣（圖鑑紀錄保留） ---------- */
 function sellFish(idx, quiet) {
+  cdUse('sell');
   const c = state.collection[idx]; if (!c || c.sold) return 0;
   const sp = SPECIES_BY_ID[c.species], price = SELL_PRICE[sp.rarity] || 10;
   c.sold = true; state.coins += price;
@@ -6803,7 +6810,7 @@ document.addEventListener('click', e => { if (!e.target.closest('#fishCard') && 
    10. 教師控制台
    =================================================================== */
 let drawerOpen = false, drawerTab = 'students', openRecords = null;
-function openDrawer(v = !drawerOpen) { drawerOpen = v; $('#drawer').classList.toggle('open', v); if (v) renderDrawer(); }
+function openDrawer(v = !drawerOpen) { if (v && !drawerOpen) cdUse('s_drawer'); drawerOpen = v; $('#drawer').classList.toggle('open', v); if (v) renderDrawer(); }
 const MODE_LABEL = { clock: '現在時間', focus: '倒數', pomodoro: '番茄鐘', homework: '任務', picker: '抽號' };
 const STATUS_LABEL = { idle: '待開始', running: '進行中', paused: '暫停中', done: '已結束' };
 function timerInfoHTML() {
@@ -7569,7 +7576,7 @@ function onCenterClick(e) {
   if (b.dataset.tz) { state.clockTz = b.dataset.tz; tzMenuOpen = false; save(); renderCenter(true); toast(`已切換為${zoneName(state.clockTz)}時間`); return; }
   if (b.dataset.act === 'wxPlace') { document.getElementById('wxMenu')?.classList.toggle('open'); return; }
   if (b.dataset.wx) { state.weather.place = +b.dataset.wx; state.weather.err = false; save(); renderWx(); loadWeather(true); toast(`天氣地點：${WX_PLACES[state.weather.place][0]}`); return; }
-  if (b.dataset.act === 'pkDraw') { drawNumber(); return; }
+  if (b.dataset.act === 'pkDraw') { cdUse('pick'); drawNumber(); return; }
   if (b.dataset.act === 'nzToggle') { Noise.on ? Noise.stop() : Noise.start(); return; }
   if (b.dataset.nzth) { state.settings.nzTh = +b.dataset.nzth; save(); Noise.paint(); return; }
   if (b.dataset.act === 'pkReset') { if (!picking) { state.picker.drawn = []; pkLast = null; save(); updatePicker(); toast('已重新開始抽號'); } return; }
@@ -7577,7 +7584,7 @@ function onCenterClick(e) {
   if (b.dataset.act === 'tzMenu') { tzMenuOpen = !tzMenuOpen; document.querySelector('.tz-menu')?.classList.toggle('open', tzMenuOpen); return; }
   if (b.dataset.pomo) { const [w, br] = b.dataset.pomo.split(',').map(Number); state.pomo = { work: w, brk: br }; Timer.syncIdle(); save(); renderCenter(); return; }
   switch (b.dataset.act) {
-    case 'cStart': Timer.start(); break;
+    case 'cStart': cdUse(state.timer && state.timer.kind === 'pomodoro' ? 'tm_pomo' : 'tm_focus'); Timer.start(); break;
     case 'cPause': Timer.pause(); break;
     case 'cResume': Timer.resume(); break;
     case 'cReset': Timer.reset(); break;
@@ -7721,7 +7728,7 @@ function init() {
     if (e.target.closest('[data-bcadd]')) { Sound.init(); bcTaskSet(true); }
   });
   $('#schedList').addEventListener('click', e => { const r = e.target.closest('.srow'); if (r) { Sound.init(); focusFromSchedule(+r.dataset.i); } });
-  $('#ambList').addEventListener('click', e => { const a = e.target.closest('[data-amb]'); if (!a) return; Sound.init(); state.ambient.id = a.dataset.amb; save(); if (Noise.on) { Noise.ambWas = a.dataset.amb !== 'none'; if (Noise.ambWas) toast('音量偵測中，停止偵測後才會播放環境音'); } else Ambient.play(a.dataset.amb); renderAmbient(); });
+  $('#ambList').addEventListener('click', e => { const a = e.target.closest('[data-amb]'); if (!a) return; cdUse('amb'); Sound.init(); state.ambient.id = a.dataset.amb; save(); if (Noise.on) { Noise.ambWas = a.dataset.amb !== 'none'; if (Noise.ambWas) toast('音量偵測中，停止偵測後才會播放環境音'); } else Ambient.play(a.dataset.amb); renderAmbient(); });
   $('#layBtn').addEventListener('click', () => { state.settings.wide = !state.settings.wide; save(); applyWide(true); });
   $('#centerBody').addEventListener('input', e => { if (e.target.id === 'nzTh') { state.settings.nzTh = +e.target.value; save(); Noise.paint(); } });
   $('#fishSheet').addEventListener('click', e => { const b = e.target.closest('[data-sell]'); if (b) { confirmSell(+b.dataset.sell); return; }
@@ -7836,7 +7843,7 @@ function shopRoll() {
   return { sp: pick(pool), fresh: fresh.length > 0 };
 }
 const shopOpenNow = () => $('#shopModal').classList.contains('show');
-function openShop() { if (giftBusy) return; Sound.init && Sound.init(); renderShop(); $('#shopModal').classList.add('show'); }
+function openShop() { if (giftBusy) return; cdUse('shop'); Sound.init && Sound.init(); renderShop(); $('#shopModal').classList.add('show'); }
 function closeShop() { $('#shopModal').classList.remove('show'); }
 function renderShop() {
   const c = shopCfg(), coins = state.coins, jg = isJungle(), k = TW().kind, tot = curSpecies().filter(x => !x.gift).length, got = discoveredIds().size;
@@ -7870,7 +7877,7 @@ async function shopAct(act, v) {
     if (!await confirmBox(`花 ${c.draw} 金幣抽一隻${k}？`, `會優先抽到圖鑑還沒有的${k}。\n目前 ${state.coins} 金幣，抽完剩 ${state.coins - c.draw}。`, '抽一隻')) return openShop();
     if (state.coins < c.draw) return;
     const { sp, fresh } = shopRoll();
-    state.coins -= c.draw; c.log.push({ t: 'draw', at: Date.now(), cost: c.draw, sp: sp.id, fresh });
+    cdUse('shopd'); state.coins -= c.draw; c.log.push({ t: 'draw', at: Date.now(), cost: c.draw, sp: sp.id, fresh });
     state.collection.push({ no: state.collection.length + 1, species: sp.id, rarity: sp.rarity, at: Date.now(), title: '金幣商店' });   // 先存好，動畫途中關掉也不會不見
     saveNow(); renderStats(); giftBusy = true;
     const idx = state.collection.length - 1;
@@ -7886,7 +7893,7 @@ async function shopAct(act, v) {
     closeShop();
     if (!await confirmBox(`花 ${c.ticket} 金幣換 1 張畫魚券？`, `換好後到「魚種圖鑑」最下面，全班一起畫一隻魚。\n目前 ${state.coins} 金幣，換完剩 ${state.coins - c.ticket}。`, '換一張')) return openShop();
     if (state.coins < c.ticket) return;
-    state.coins -= c.ticket; state.drawTickets = clamp(state.drawTickets + 1, 0, 99); c.log.push({ t: 'ticket', at: Date.now(), cost: c.ticket });
+    cdUse('shopt'); state.coins -= c.ticket; state.drawTickets = clamp(state.drawTickets + 1, 0, 99); c.log.push({ t: 'ticket', at: Date.now(), cost: c.ticket });
     saveNow(); renderStats(); giftBusy = true;
     Shows.push(() => playGift([{ t: 'draw', n: 1 }], { title: '換到一張畫魚券！', onOpen: () => { renderStats(); refreshSheets(); } }));
     return;
@@ -7897,7 +7904,7 @@ async function shopAct(act, v) {
     closeShop();
     if (!await confirmBox(`全班兌換「${r.name}」？`, `花 ${r.cost} 金幣。按錯了，一天內可以在商店的「最近紀錄」撤銷。`, '兌換')) return openShop();
     if (state.coins < r.cost) return;
-    state.coins -= r.cost; c.log.push({ t: 'rw', at: Date.now(), cost: r.cost, name: r.name });
+    cdUse('shopr'); state.coins -= r.cost; c.log.push({ t: 'rw', at: Date.now(), cost: r.cost, name: r.name });
     saveNow(); renderStats(); refreshSheets();
     Sound.fanfare && Sound.fanfare();
     FX.burst(W / 2, H * .45, 110, ['#F2B65D', '#fff3c4', '#F2808F', '#70D6BD', '#B79CF2'], 440); FX.ring(W / 2, H * .45, 'rgba(255,224,138,.85)', 1.8, 20, 380);
@@ -8071,6 +8078,44 @@ function aurDexHTML(got, tot) {
         <div class="aur-prog"><i style="width:${pct}%"></i></div><small>集滿 ${tot} 種海洋生物後出現（目前 ${got} / ${tot}）</small>`}</div></div></div>`;
 }
 
+
+/* ===================================================================
+   功能使用次數（匿名）：只記「今天哪些分頁／頁面／功能被用了幾次」，存在這台電腦。
+   隔天第一次打開時，把前幾天的總數一次送到雲端（每台電腦每天最多 1 次寫入），送完就清掉。
+   沒有班級、學生、老師或電腦的資料；教師控制台關掉「使用計數」就完全不記、不送。
+   =================================================================== */
+const CD_USE_KEY = 'cd-use', CD_USE_T0 = performance.now();
+function cdUse(k) {
+  try {
+    if (performance.now() - CD_USE_T0 < 4000) return;          // 開機還原畫面時不算
+    if (localStorage.getItem('cd-stat-off') === '1') return;
+    const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const all = JSON.parse(localStorage.getItem(CD_USE_KEY) || '{}');
+    const o = all[day] || (all[day] = {}); o[k] = Math.min(9999, (o[k] || 0) + 1);
+    localStorage.setItem(CD_USE_KEY, JSON.stringify(all));
+  } catch (e) {}
+}
+async function cdUseFlush() {
+  try {
+    if (!/^https?:$/.test(location.protocol) || localStorage.getItem('cd-stat-off') === '1' || typeof CD_STAT_URL === 'undefined') return;
+    const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const all = JSON.parse(localStorage.getItem(CD_USE_KEY) || '{}');
+    const days = Object.keys(all).filter(x => x < today && /^\d{4}-\d{2}-\d{2}$/.test(x)).sort().slice(-7);
+    for (const day of Object.keys(all)) if (day < today && !days.includes(day)) delete all[day];   // 太舊的就不送了
+    for (const day of days) {
+      const o = all[day] || {}, ks = Object.keys(o).filter(k => /^[a-z]{1,2}_?[a-z]{0,12}$/.test(k)).slice(0, 38);
+      if (!ks.length) { delete all[day]; continue; }
+      const tr = [{ fieldPath: 'dev', increment: { integerValue: '1' } }, { fieldPath: 'k' + (typeof CD_KIND === 'string' ? CD_KIND : 't'), increment: { integerValue: '1' } }];
+      ks.forEach(k => { tr.push({ fieldPath: 'n_' + k, increment: { integerValue: String(o[k] | 0) } }, { fieldPath: 'd_' + k, increment: { integerValue: '1' } }); });
+      const body = { writes: [{ transform: { document: 'projects/bubblecheck-test/databases/(default)/documents/usage/' + day, fieldTransforms: tr } }] };
+      const r = await fetch(CD_STAT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.ok) delete all[day]; else break;                     // 失敗就留著，下次開機再送
+    }
+    localStorage.setItem(CD_USE_KEY, JSON.stringify(all));
+  } catch (e) {}
+}
+setTimeout(cdUseFlush, 9000);
+
 try { init(); } finally { requestAnimationFrame(() => requestAnimationFrame(cdReveal)); }
 </script>
 <script>
@@ -8237,7 +8282,7 @@ try { renderAmbient(); } catch (e) {}   // 聖誕模組載入後，環境音清�
 /* ---------- 版本檢查＋匿名計數：每天第一次打開時，檢查有沒有新版本，並讓雲端「當天總數」加 1。
    雲端只有每天的總數（依版本、導師／科任、有無串聯碼分開計），沒有任何一台電腦、班級、學生或老師的資料。
    不寫進班級存檔；失敗就安靜跳過，不影響任何功能；教師控制台可以關閉計數。 ---------- */
-var CD_VER = '20261210', CD_KIND = 't';   // 版本日期、t＝導師版／s＝科任版
+var CD_VER = '20261212', CD_KIND = 't';   // 版本日期、t＝導師版／s＝科任版
 var CD_STAT_URL = 'https://firestore.googleapis.com/v1/projects/bubblecheck-test/databases/(default)/documents:commit?key=AIzaSyCVX7j9z8B4H5xCz7uvxDlomm2skS_8ink';
 function cdStatOn() { try { return localStorage.getItem('cd-stat-off') !== '1'; } catch (e) { return false; } }
 function cdToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -8269,7 +8314,7 @@ async function cdVerCheck() {
 function statToggle() { const on = !cdStatOn(); try { if (on) localStorage.removeItem('cd-stat-off'); else localStorage.setItem('cd-stat-off', '1'); } catch (e) {}
   try { toast(on ? '已開啟匿名計數' : '已關閉匿名計數（只有這台電腦）'); } catch (e) {} if (on) cdPing(); }
 function statDrawerHTML() { const on = cdStatOn(), v = `${CD_VER.slice(0, 4)}/${+CD_VER.slice(4, 6)}/${+CD_VER.slice(6)}`;
-  return `<div class="sec"><h3>ABOUT · 版本與使用計數</h3><p class="note" style="margin-top:0">目前版本：${v}${cdNewTold ? `　·　<b style="color:#FFD45E">有新版本，按 Ctrl＋F5 重新整理</b>` : ''}<br>儀表板每天會檢查一次是否有新版本，並匿名計算使用數量（只有每天的總數），不包含任何班級、學生或老師的資料。</p><button class="btn ${on ? 'on' : ''}" style="width:100%" data-act="statToggle">${on ? '匿名計數：開啟中（按一下關閉）' : '匿名計數：已關閉（按一下開啟）'}</button></div>`; }
+  return `<div class="sec"><h3>ABOUT · 版本與使用計數</h3><p class="note" style="margin-top:0">目前版本：${v}${cdNewTold ? `　·　<b style="color:#FFD45E">有新版本，按 Ctrl＋F5 重新整理</b>` : ''}<br>儀表板每天會檢查一次是否有新版本，並匿名計算使用數量和各功能的使用次數（只有每天的總數），不包含任何班級、學生或老師的資料。</p><button class="btn ${on ? 'on' : ''}" style="width:100%" data-act="statToggle">${on ? '匿名計數：開啟中（按一下關閉）' : '匿名計數：已關閉（按一下開啟）'}</button></div>`; }
 var cdLoadDay = cdToday(), cdActDay = '';
 function cdAct() { const d = cdToday(); if (d === cdActDay) return; cdActDay = d; cdPing(); }   // 當天第一次有人操作：馬上補計數
 addEventListener('pointerdown', cdAct, { capture: true, passive: true }); addEventListener('keydown', cdAct, { capture: true, passive: true });
