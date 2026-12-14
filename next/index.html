@@ -123,7 +123,7 @@ html.lang-en #tabs .tab{letter-spacing:0;font-size:.88em;gap:6px;padding-left:4p
 #meX{position:absolute;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(7,27,44,.72);color:#fff;font:700 26px/1 var(--sans);cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 #meX:hover{background:rgba(30,72,92,.9)}
 #meLoad{position:absolute;inset:0;display:grid;place-items:center;color:rgba(241,245,244,.7);font:500 20px var(--sans);letter-spacing:.2em;pointer-events:none}
-#meView.ready #meLoad{display:none}
+#meView.ready #meLoad{display:none}#meView:not(.ready) iframe{visibility:hidden}
 </style>
 <script>/* 開機時先把畫面藏起來，等版面縮放、場景主題都設定好再淡入，避免一開始看到歪掉的畫面；最多 8 秒一定會顯示 */
 document.documentElement.classList.add('cd-boot');
@@ -3189,7 +3189,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const pad = n => String(n).padStart(2, '0');
 const wait = ms => new Promise(r => setTimeout(r, ms));
 let N = 30;   // 班級人數（可在首次開啟或教師控制台設定）
+var rngHook = null;
 function secureRandom() {            // 進化抽獎使用加密等級亂數
+  if (rngHook) return rngHook();
   if (window.crypto && crypto.getRandomValues) { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; }
   return Math.random();
 }
@@ -3586,7 +3588,7 @@ function loadState() {
 }
 let saveTimer = null;
 let saveLocked = false;
-function saveNow() { if (saveLocked || LOAD_FAIL) return; syncMission(); try { ckDetect(); } catch (e) {} try { nbDetect(); } catch (e) {} try { rosterDetect(); } catch (e) {} try { msDetect(); } catch (e) {} try { pubDetect(); } catch (e) {} try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { console.warn('儲存失敗', e); } fbkTouch(); }
+function saveNow() { if (saveLocked || LOAD_FAIL) return; syncMission(); try { ckDetect(); } catch (e) {} try { bankDetect(); } catch (e) {} try { nbDetect(); } catch (e) {} try { rosterDetect(); } catch (e) {} try { msDetect(); } catch (e) {} try { pubDetect(); } catch (e) {} try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { console.warn('儲存失敗', e); } fbkTouch(); }
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 150); }
 let state = loadState();
 const feedTotal = () => state.settings.feedTotal;
@@ -4690,11 +4692,15 @@ function hwGulp() { document.querySelectorAll('.hw-fish').forEach(fe => { fe.cla
 const UNLOCK_P = .03;   // 開啟圖鑑的隱藏版角色：每一隻新任務魚有 3% 機會是牠（和一種普通魚一樣）（海洋背景才會抽到）
 const unlockedSp = () => (state.unlocked || []).map(id => SPECIES_BY_ID[id]).filter(Boolean);
 function rollHwSpecies() {
+  const ev = typeof cdxEvKey === 'function' ? cdxEvKey() : null; if (ev) rngHook = cdxRng(ev);   // 登入同一班的電腦：同一輪抽到同一隻
+  try { rollHwSpecies0(ev); } finally { rngHook = null; }
+}
+function rollHwSpecies0(ev) {
   const f = state.homework.fish, r = secureRandom(), tier = r < .60 ? 'common' : r < .88 ? 'rare' : r < .98 ? 'epic' : 'legend';
   const ul = isJungle() ? [] : unlockedSp();
   const all = curSpecies().filter(x => x.rarity === tier), found = isJungle() ? discoveredIds() : null, fresh = found ? all.filter(x => !found.has(x.id)) : [], pool = fresh.length ? fresh : all, sp = ul.length && secureRandom() < UNLOCK_P ? ul[Math.floor(secureRandom() * ul.length)] : pool[Math.floor(secureRandom() * pool.length)];
   Object.assign(f, { evolved: true, species: sp.id, rarity: sp.rarity, evolvedAt: Date.now(), food: f.target });
-  state.collection.push({ no: state.collection.length + 1, species: sp.id, rarity: sp.rarity, at: f.evolvedAt, title: state.homework.title || '今日任務' });
+  state.collection.push({ no: state.collection.length + 1, species: sp.id, rarity: sp.rarity, at: f.evolvedAt, title: state.homework.title || '今日任務', ...(ev ? { ev } : {}) });
   saveNow();
 }
 // 餵食 n 份：一次更新資料；畫面最多飛 8 顆星星，最後一顆落下時才進化
@@ -4714,7 +4720,9 @@ function feedHwFish(n = 1) {
 // 進化完成：飼料清空、打卡狀態重設，換一隻新的任務魚
 function newHwRound(auto) {
   if (isBcCur()) { bcRoundDone(); return; }
+  const ri0 = typeof cdxRound === 'function' ? cdxRound() : null;
   state.homework.fish = freshHwFish(state.homework.fish.target || N); hwRevealPending = false;
+  if (ri0 !== null) { state.homework.fish.ri = ri0 + 1; cdxRoundPush(ri0 + 1); }
   state.students.forEach(s => s.checked = false); state.round.achieved = false;
   save(); renderHwTank(); renderRoster(); if (drawerOpen) renderDrawer();
 }
@@ -8494,6 +8502,126 @@ function cdxBcApplyNote(o) {   // 和 Bubble Check 處理紙條的方式一樣�
     st.tasks = st.tasks.filter(t => t.id !== o.t); L.cls.log = (L.cls.log || []).concat([{ id: o.id, t: Date.now(), k: 'ok', s: u.subject, n: 1, via: 'cd' }]).slice(-4000); }
   if (cdxBcWrite(L.d)) setTimeout(() => { cdxBcPush(); bcAfter(); }, 0);
 }
+/* 第 3 階段：金幣、魚的收藏、飼料、個人加點和完成紀錄，登入同一班的電腦共用一份。
+   兩台同時改：用「上次同步的版本」比對，各自改了什麼就合在一起（金幣加減、魚和紀錄聯集），不會互相蓋掉 */
+function cdxEvKey() { if (!cdxSync || isBcCur()) return null; const m = state.missions[state.missionIdx]; if (!m || m.bc) return null; return cdxSync.cid + ':' + m.id + ':' + cdxRound(); }
+function cdxRound() { if (!cdxSync) return null; const m = state.missions[state.missionIdx], f = state.homework.fish; if (!m || m.bc) return null;
+  if (f.ri === undefined) { const r = cdxSync.ckDoc && cdxSync.ckDoc.r; f.ri = (r && +r[m.id]) || 0; } return +f.ri || 0; }
+function cdxRoundPush(n) { const m = state.missions[state.missionIdx]; if (!cdxSync || !m || m.bc) return; Promise.resolve(cdx.api.setP(`classes/${cdxSync.cid}/cd/checks`, { r: { [m.id]: n } }, true)).catch(() => {}); }
+function cdxRng(key) { let h = 1779033703 ^ key.length; for (let i = 0; i < key.length; i++) { h = Math.imul(h ^ key.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  let a = h >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const BANK_N = ['coins', 'totalFood', 'drawTickets'], BANK_O = ['classFish', 'aurelion', 'shop'], BANK_A = ['giftUsed', 'unlocked'];
+function bankGet() {
+  const o = { st: {} }; BANK_N.forEach(k => o[k] = +state[k] || 0); BANK_O.forEach(k => o[k] = state[k] === undefined ? null : state[k]); BANK_A.forEach(k => o[k] = Array.isArray(state[k]) ? state[k] : []);
+  o.bigSeen = +state.bigSeen || 0; o.dexDone = !!state.dexDone; o.dinoDexDone = !!state.dinoDexDone;
+  o.hwHistory = Array.isArray(state.hwHistory) ? state.hwHistory : []; o.collection = state.collection || [];
+  state.students.forEach((x, i) => { o.st[i + 1] = { records: x.records || [], spent: +x.spent || 0, redeems: x.redeems || [], bonus: x.bonus || [], fish: x.fish || null }; });
+  return JSON.parse(JSON.stringify(o));
+}
+function bankSet(o) {
+  BANK_N.forEach(k => state[k] = Math.max(0, +o[k] || 0)); BANK_O.forEach(k => { if (o[k] !== null && o[k] !== undefined) state[k] = o[k]; }); BANK_A.forEach(k => state[k] = Array.isArray(o[k]) ? o[k] : []);
+  state.bigSeen = +o.bigSeen || 0; state.dexDone = !!o.dexDone; state.dinoDexDone = !!o.dinoDexDone; state.hwHistory = o.hwHistory || []; state.collection = o.collection || [];
+  state.students.forEach((x, i) => { const v = o.st && o.st[i + 1]; if (!v) return; x.records = v.records || []; x.spent = +v.spent || 0; x.redeems = v.redeems || []; x.bonus = v.bonus || []; if (v.fish) x.fish = v.fish; });
+}
+const bankJ = x => JSON.stringify(x);
+function arr3(b, l, r, key) {   // 陣列三方合併：以雲端為底，加上這台新增的、拿掉這台刪掉的
+  const K = a => new Map((a || []).map(x => [key(x), x])), bm = K(b), lm = K(l), seen = new Set(), out = [];
+  for (const x of r || []) { const k = key(x); if (seen.has(k)) continue; seen.add(k);
+    if (bm.has(k) && !lm.has(k)) continue;
+    const lx = lm.get(k), bx = bm.get(k); out.push(lx && bx && bankJ(lx) !== bankJ(bx) ? lx : x); }
+  for (const x of l || []) { const k = key(x); if (seen.has(k) || bm.has(k)) continue; seen.add(k); out.push(x); }
+  return out;
+}
+const num3 = (b, l, r) => Math.max(0, (+r || 0) + (+l || 0) - (+b || 0)), obj3 = (b, l, r) => bankJ(l) !== bankJ(b) ? l : r;
+const colKey = c => c.ev || (c.species + '|' + c.at);
+function bankMerge(b, l, r) {
+  if (!b) return r; const o = { st: {} };
+  BANK_N.forEach(k => o[k] = num3(b[k], l[k], r[k])); BANK_O.forEach(k => o[k] = obj3(b[k], l[k], r[k]));
+  BANK_A.forEach(k => o[k] = arr3(b[k], l[k], r[k], x => bankJ(x)));
+  o.bigSeen = Math.max(+l.bigSeen || 0, +r.bigSeen || 0); o.dexDone = !!(l.dexDone || r.dexDone); o.dinoDexDone = !!(l.dinoDexDone || r.dinoDexDone);
+  o.hwHistory = arr3(b.hwHistory, l.hwHistory, r.hwHistory, h => (h.species || '') + '|' + (h.at || 0));
+  o.collection = arr3(b.collection, l.collection, r.collection, colKey).sort((x, y) => (x.at || 0) - (y.at || 0));
+  o.collection.forEach((c, i) => c.no = i + 1);
+  const seats = new Set([...Object.keys(l.st || {}), ...Object.keys(r.st || {})]);
+  for (const k of seats) { const bs = (b.st || {})[k] || {}, ls = (l.st || {})[k] || {}, rs = (r.st || {})[k] || {};
+    o.st[k] = { records: arr3(bs.records, ls.records, rs.records, x => x).sort((x, y) => x - y), spent: num3(bs.spent, ls.spent, rs.spent),
+      redeems: arr3(bs.redeems, ls.redeems, rs.redeems, x => bankJ(x)), bonus: arr3(bs.bonus, ls.bonus, rs.bonus, x => (x.at || 0) + '|' + (x.why || '') + '|' + (x.pts || 0)),
+      fish: obj3(bs.fish || null, ls.fish || null, rs.fish || null) }; }
+  return o;
+}
+function bankEmpty(o) { return !o.collection.length && !o.coins && !o.totalFood && !Object.values(o.st).some(v => v.records.length || v.bonus.length); }
+var bank = { cid: null, base: null, baseAt: 0, last: null, ready: false, t: 0, wait: null, asking: false, force: false, applying: false };
+const BANK_DEV = (() => { try { let d = localStorage.getItem('cd-dev'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('cd-dev', d); } return d; } catch (e) { return 'x'; } })();
+function bankReset(cid) {
+  let sv = null; try { sv = JSON.parse(localStorage.getItem('cd-next-bank') || 'null'); } catch (e) {}
+  bank = { cid, base: sv && sv.cid === cid ? sv.v : null, baseAt: sv && sv.cid === cid ? sv.at : 0, last: null, ready: false, t: 0, wait: null, asking: false, force: false, applying: false };
+  try { bank.last = bankJ(bankGet()); } catch (e) {}
+}
+function bankBaseSave() { try { localStorage.setItem('cd-next-bank', JSON.stringify({ cid: bank.cid, at: bank.baseAt, v: bank.base })); } catch (e) {} }
+const bankBusy = () => hwRevealPending || Shows.running || classPending || pubLocked();
+function bankDetect() { if (!cdxSync || bank.cid !== cdxSync.cid || bank.applying) return; const cur = bankJ(bankGet()); if (cur === bank.last) return; bank.last = cur; if (bank.ready) bankPushSoon(); }
+function bankPushSoon() { clearTimeout(bank.t); bank.t = setTimeout(bankPush, 1500); }
+async function bankPush() {
+  if (!cdxSync || !bank.ready) return; if (bankBusy()) { bankPushSoon(); return; }
+  const cid = bank.cid, loc = bankGet(); let next = loc;
+  try {
+    const w = await cdx.api.txP(`classes/${cid}/cd/bank`, cloud => {
+      next = loc;
+      if (cloud && !bank.force && cloud.at !== bank.baseAt) { let r = null; try { r = JSON.parse(cloud.v); } catch (e) {} if (r) next = bankMerge(bank.base, loc, r); }
+      if (cloud && cloud.v === bankJ(next)) { next.__at = cloud.at; return null; }
+      return { v: bankJ(next), at: Date.now(), by: BANK_DEV };
+    });
+    if (bank.cid !== cid) return;
+    const at = w ? w.at : next.__at; delete next.__at; bank.force = false;
+    bank.base = next; bank.baseAt = at; bankBaseSave();
+    if (bankJ(next) !== bankJ(loc)) bankApply(next);
+  } catch (e) { bank.err = Date.now(); setTimeout(bankPushSoon, 8000); }
+}
+function bankApply(o) {   // 套用到這台：畫面上的魚、金幣、圖鑑一起更新
+  bank.applying = true;
+  try { bankSet(o); bank.last = bankJ(bankGet()); saveNow(); } finally { bank.applying = false; }
+  try { if (state.customSp) regCustom(); } catch (e) {}
+  try { buildFish(); } catch (e) {} try { renderRoster(); renderHwTank(); updateTimeViews(); if (drawerOpen) renderDrawer(); } catch (e) {}
+}
+function bankSnapLite() { return { f: +state.totalFood || 0, r: state.students.map(x => (x.records || []).slice()) }; }
+function bankAbsorb(b0) {   // 別台打卡、這台跟著打勾時加的飼料和完成紀錄：當成雲端本來就有的，不重複算
+  if (!bank.base) return; const B = bank.base;
+  B.totalFood = Math.max(0, (+B.totalFood || 0) + (+state.totalFood || 0) - b0.f);
+  state.students.forEach((x, i) => { const v = B.st && B.st[i + 1]; if (!v) return; const was = b0.r[i] || [], now = x.records || [];
+    const add = now.filter(t => !was.includes(t)), del = was.filter(t => !now.includes(t));
+    v.records = (v.records || []).filter(t => !del.includes(t)).concat(add).sort((a, c) => a - c); });
+  bank.last = bankJ(bankGet()); bankBaseSave();
+}
+async function bankFromCloud(doc) {
+  if (!cdxSync || bank.cid !== cdxSync.cid) return;
+  if (bankBusy() || bank.asking) { bank.wait = doc || { none: 1 }; return; } bank.wait = null;
+  if (!doc || doc.none) { bank.ready = true; bank.base = null; bank.baseAt = 0; bankPushSoon(); return; }   // 雲端還沒有：放這台的上去
+  if (doc.at === bank.baseAt && bank.ready) return;
+  let r = null; try { r = JSON.parse(doc.v); } catch (e) { return; } if (!r || !r.st) return;
+  const loc = bankGet();
+  if (!bank.base) {   // 這台第一次接上這個班級
+    if (bankEmpty(loc) || bankJ(loc) === bankJ(r)) { bank.base = r; bank.baseAt = doc.at; bankBaseSave(); bank.ready = true; if (bankJ(loc) !== bankJ(r)) bankApply(r); return; }
+    bank.asking = true;
+    const cnt = o => `${o.collection.length} 隻魚、${o.coins} 金幣`;
+    const useCloud = await confirmBox('魚和金幣要用哪一份？', `雲端（別台電腦）：${cnt(r)}。這台：${cnt(loc)}。選一份給這個班級共用，另一份會在這台留一個備份。`, '用雲端的');
+    bank.asking = false;
+    try { localStorage.setItem('cd-next-bank-bak', JSON.stringify({ at: Date.now(), v: useCloud ? loc : r })); } catch (e) {}
+    if (useCloud) { bank.base = r; bank.baseAt = doc.at; bankBaseSave(); bank.ready = true; bankApply(r); toast('已改用雲端的魚和金幣'); }
+    else { bank.ready = true; bank.force = true; bankPush(); toast('已用這台的魚和金幣，其他電腦會跟著更新'); }
+    return;
+  }
+  const next = bankMerge(bank.base, loc, r);
+  bank.base = r; bank.baseAt = doc.at; bankBaseSave(); bank.ready = true;
+  if (bankJ(next) !== bankJ(loc)) bankApply(next);
+  if (bankJ(next) !== doc.v) bankPushSoon();
+}
+/* 自己畫的魚：圖片另外放，兩台的合在一起 */
+function spFromCloud(doc) {
+  if (!cdxSync) return; let r = []; try { r = JSON.parse((doc && doc.v) || '[]'); } catch (e) {} if (!Array.isArray(r)) r = [];
+  const mine = state.customSp || [], add = r.filter(c => c && c.id && !mine.some(x => x.id === c.id)), miss = mine.filter(c => !r.some(x => x.id === c.id));
+  if (add.length) { state.customSp = mine.concat(add); regCustom(); save(); try { buildFish(); renderRoster(); } catch (e) {} }
+  if (miss.length) Promise.resolve(cdx.api.txP(`classes/${cdxSync.cid}/cd/bank_sp`, cur => { let a = []; try { a = JSON.parse((cur && cur.v) || '[]'); } catch (e) {} const n = a.concat(miss.filter(c => !a.some(x => x.id === c.id))); return n.length === a.length ? null : { v: JSON.stringify(n), at: Date.now() }; })).catch(() => {});
+}
 /* 每個座號的打卡：誰打卡（或取消）、什麼時候，各座號分開存，兩台同時點不同座號也不會互相蓋掉 */
 var ckLast = null, ckApplying = false;
 function ckSnap() { const o = {}; (state.missions || []).filter(m => !m.bc && !m.local).forEach(m => { o[m.id] = (m.checked || []).slice().sort((a, b) => a - b); }); return o; }
@@ -8511,11 +8639,13 @@ function ckFromCloud(doc) {
   const S = cdxSync; if (!S) return; S.ckDoc = doc; if (!doc || !doc.c) return;
   if (missionBusy() || pubLocked()) return;   // 任務魚正在進化：等一下（每隔幾秒會再套用一次）
   ensureMissions(); syncMission(); if (!state.ckAt) state.ckAt = {};
-  ckApplying = true; let n = 0;
+  try { ckDetect(); } catch (e) {}   // 這台還沒送出的打卡變化先送出，免得被當成已同步
+  ckApplying = true; let n = 0; const before = bankSnapLite();
   try {
     for (const mid in doc.c) {
       const m = state.missions.find(x => x.id === mid && !x.bc && !x.local); if (!m) continue;
       const loc = state.ckAt[mid] = state.ckAt[mid] || {}, cm = doc.c[mid] || {};
+      if (m.fish && m.fish.ri === undefined && !m.fish.evolved) m.fish.ri = (doc.r && +doc.r[mid]) || 0;
       for (const k in cm) { const s = Number(k), v = +cm[k]; if (!v || !Number.isInteger(s) || s < 1 || s > N || isEmptySeat(s)) continue;
         if (Math.abs(v) <= Math.abs(+loc[s] || 0)) continue; loc[s] = v;
         const mm = state.missions.find(x => x.id === mid) || m;   // 畫面更新時任務物件可能被換新，每次重新找
@@ -8526,7 +8656,7 @@ function ckFromCloud(doc) {
           else { mm.checked = mm.checked.filter(x => x !== s); if (st) st.records.pop(); state.totalFood = Math.max(0, state.totalFood - 1); if (f && !f.evolved && f.food < f.target) f.food = Math.max(0, f.food - 1); }   /* 已經吃滿、等著進化的不扣 */ }
         n++; }
     }
-  } finally { syncMission(); ckLast = ckSnap(); ckApplying = false; }
+  } finally { syncMission(); ckLast = ckSnap(); ckApplying = false; try { if (n) bankAbsorb(before); } catch (e) {} }
   if (n) { save(); renderRoster(); renderHwTank(); updateTimeViews(); }
 }
 function cdxSyncStart(cid) {
@@ -8537,8 +8667,11 @@ function cdxSyncStart(cid) {
   try { cdxBcRoster(); } catch (e) {}
   const u1 = cdx.api.onP(`classes/${cid}/bc/seats`, d => { if (cdxSync === S) cdxBcPull(d); }, () => {});
   const u2 = cdx.api.onP(`classes/${cid}/cd/checks`, d => { if (cdxSync === S) ckFromCloud(d); }, () => {});
-  const iv = setInterval(() => { if (cdxSync !== S) return; try { cdxBcPush(); } catch (e) {} try { if (S.ckDoc) ckFromCloud(S.ckDoc); } catch (e) {} }, 2500);
-  return () => { try { u1(); } catch (e) {} try { u2(); } catch (e) {} clearInterval(iv); clearTimeout(S.retry); if (cdxSync === S) cdxSync = null; };
+  bankReset(cid);
+  const u3 = cdx.api.onP(`classes/${cid}/cd/bank`, d => { if (cdxSync === S) bankFromCloud(d); }, () => {});
+  const u4 = cdx.api.onP(`classes/${cid}/cd/bank_sp`, d => { if (cdxSync === S) { S.spDoc = d || null; S.spSeen = true; spFromCloud(d); } }, () => {});
+  const iv = setInterval(() => { if (cdxSync !== S) return; try { cdxBcPush(); } catch (e) {} try { if (S.ckDoc) ckFromCloud(S.ckDoc); } catch (e) {} try { if (bank.wait) bankFromCloud(bank.wait); } catch (e) {} try { if (S.spSeen && (state.customSp || []).length) spFromCloud(S.spDoc); } catch (e) {} }, 2500);
+  return () => { try { u3(); } catch (e) {} try { u4(); } catch (e) {} try { u1(); } catch (e) {} try { u2(); } catch (e) {} clearInterval(iv); clearTimeout(S.retry); if (cdxSync === S) cdxSync = null; };
 }
 function cdxIsAdmin() { return !!(cdx.user && cdx.user.email === CDX_ADMIN && cdx.user.emailVerified); }
 function cdxApproved() { return cdxIsAdmin() || !!(cdx.profile && cdx.profile.approved); }
@@ -8562,6 +8695,7 @@ async function cdxLoad() {
     pending: async () => (await f.getDocs(f.query(f.collection(db, 'users'), f.where('approved', '==', false)))).docs.map(d => ({ id: d.id, ...d.data() })),
     approve: id => f.updateDoc(f.doc(db, 'users', id), { approved: true, approvedAt: f.serverTimestamp() }),
     setP: (path, d, merge) => f.setDoc(f.doc(db, ...path.split('/')), d, merge ? { merge: true } : {}),
+    txP: (path, fn) => f.runTransaction(db, async tx => { const ref = f.doc(db, ...path.split('/')), sn = await tx.get(ref), n = fn(sn.exists() ? sn.data() : null); if (n) tx.set(ref, n); return n; }),
     onP: (path, next, err) => f.onSnapshot(f.doc(db, ...path.split('/')), s => next(s.exists() ? s.data() : null), err),
     pushRoster: (cid, d) => f.setDoc(f.doc(db, 'classes', cid, 'meta', 'roster'), d),
     listenRoster: (cid, next, err) => f.onSnapshot(f.doc(db, 'classes', cid, 'meta', 'roster'), s => next(s.exists() ? s.data() : null), err)
@@ -8612,7 +8746,7 @@ function cdxRender() {
       <div class="flex gap-2"><input class="field" id="cdxEmail" type="email" placeholder="Email" autocomplete="username" style="flex:1"></div>
       <div class="flex gap-2 mt-2"><input class="field" id="cdxPw" type="password" placeholder="密碼（至少 6 個字）" autocomplete="current-password" style="flex:1"></div>
       <div class="flex gap-2 mt-2"><button class="btn" style="flex:1" data-act="cdxLogin" ${dis}>登入</button><button class="btn" style="flex:1" data-act="cdxSignup" ${dis}>註冊新帳號</button></div>${err}
-      <p class="note mt-2">測試中：選好班級後，人數空號、任務清單和打卡、訂正板的作業、課表、聯絡簿、公告會在登入同一班的電腦之間同步，不用邀請碼。金幣、魚和個人加點還是各台分開。</p>`;
+      <p class="note mt-2">測試中：選好班級後，人數空號、任務清單和打卡、訂正板的作業、金幣、魚的收藏、個人加點、課表、聯絡簿、公告，會在登入同一班的電腦之間同步，不用邀請碼。「個人」頁的小魚遊戲還是各台分開。</p>`;
   } else if (cdx.status === 'in') {
     const u = cdx.user, cur = cdxCur();
     h = `<div class="info-box">已登入：<b>${E(u.email || u.displayName || '')}</b>${cdxIsAdmin() ? '　<span class="tag ok">管理者</span>' : ''}</div>`;
@@ -8732,10 +8866,17 @@ function ovOpen(k) {
   var v = document.getElementById('meView'), f = v.querySelector('iframe[data-ov="' + k + '"]');
   v.querySelectorAll('iframe').forEach(function (x) { x.style.display = x.dataset.ov === k ? 'block' : 'none'; });
   if (!f) { v.classList.remove('ready'); f = document.createElement('iframe'); f.dataset.ov = k; f.title = OV_TITLE[k]; f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write');
-    f.addEventListener('load', function () { if (OV.cur === k) v.classList.add('ready'); if (k === 'bc') ovHideGacha(f); }); f.src = OV_SRC[k]; v.appendChild(f); }
-  else v.classList.add('ready');
+    f.addEventListener('load', function () { if (k === 'bc') ovHideGacha(f); ovWaitReady(f, k); }); f.src = OV_SRC[k]; v.appendChild(f); }
+  else if (f.dataset.ready) v.classList.add('ready'); else v.classList.remove('ready');
   OV.cur = k; v.classList.add('on'); v.setAttribute('aria-hidden', 'false'); try { cdUse(k === 'me' ? 'me' : 'bcfull'); } catch (e) {}
   setTimeout(function () { try { f.focus(); } catch (e) {} }, 50);
+}
+function ovWaitReady(f, k) {   // 個人頁：等魚群管理畫面打開才顯示，不會先閃過甲板或船艙
+  var t0 = Date.now(), v = document.getElementById('meView');
+  (function chk() { var ok = true;
+    if (k === 'me') { try { var fm = f.contentDocument && f.contentDocument.getElementById('farm'); ok = !!(fm && fm.classList.contains('on')); } catch (e) { ok = true; } }
+    if (ok || Date.now() - t0 > 4000) { setTimeout(function () { f.dataset.ready = '1'; if (OV.cur === k) v.classList.add('ready'); }, k === 'me' ? 120 : 0); return; }
+    setTimeout(chk, 50); })();
 }
 function meOpen() { ovOpen('me'); }
 function meClose() { var v = document.getElementById('meView'), was = OV.cur; v.classList.remove('on'); v.setAttribute('aria-hidden', 'true'); OV.cur = ''; if (was === 'bc') { try { bcAfter(); } catch (e) {} } }
