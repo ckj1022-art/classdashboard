@@ -114,6 +114,8 @@ html.t-pastel .shop-it{background:rgba(255,255,255,.08)}
 .tab-me{color:#ffd9a0}
 html.t-pastel .tab.tab-me{--tc:#D98C7A;--te:#B86E5D}
 #meView{position:fixed;inset:0;z-index:300;display:none;background:#071B2C}
+/* 儀表板不再做個人加點（改到「個人」分頁）：打卡畫面的加點按鈕和加點模式藏起來，舊的點數資料保留不刪 */
+#addPt,#addBanner{display:none!important}
 html.lang-en .tube-vname{text-orientation:mixed;letter-spacing:.04em;white-space:nowrap}
 html.lang-en #tabs .tab{letter-spacing:0;font-size:.88em;gap:6px;padding-left:4px;padding-right:4px}
 #meView.on{display:block}
@@ -6841,22 +6843,17 @@ function renderDrawer() {
     const c = doneCount();
     h += `<div class="sec"><h3>SEATS · 最大座號</h3><div class="flex gap-2"><input class="field" id="classSizeIn" type="number" min="1" max="50" value="${N}" style="flex:1"><button class="btn primary" data-act="classSize">套用</button></div>
       <p class="note mt-2">座號 01～${pad(N)}，實際 ${activeN()} 人（最多 50 號）。有跳號的座號，在下方學生列表按「空號」。</p></div>
-      <div class="sec"><h3>REWARDS · 點數兌換品</h3>
-      <p class="note" style="margin-top:0">每完成一次任務得 1 點。在下方學生列表按「兌換」扣點；累計完成次數不會減少。按錯可以在「紀錄」裡撤銷。</p>
-      <div class="rw-list">${state.rewards.map((r, i) => `<div class="rw-row"><span>${escapeHTML(r.name)}</span><b>${r.cost} 點</b><button class="rd-undo" data-act="rwDel" data-v="${i}">刪除</button></div>`).join('') || '<p class="note">還沒有兌換品</p>'}</div>
-      <div class="flex gap-2 mt-2"><input class="field" id="rwName" maxlength="20" placeholder="兌換品，例如：換座位一天" style="flex:1"><input class="field" id="rwCost" type="number" min="1" max="999" placeholder="點數" style="width:90px"><button class="btn primary" data-act="rwAdd">新增</button></div></div>
       ${shopDrawerHTML()}
       <div class="sec"><h3>STUDENTS · 學生管理</h3><div class="info-box">本輪已完成 <b class="m">${c}</b> / ${activeN()}　·　未完成 <b class="m">${activeN() - c}</b>${state.emptySeats.length ? `　·　空號 ${state.emptySeats.filter(n => n <= N).map(pad).join('、')}` : ''}</div>
       <p class="note mt-2">在任務打卡畫面，已打卡的座號再點一次可以取消；右上角「清除任務」可以全部重來。<br>座號跳號（例如有人轉出）時，按該座號的「空號」：不列入人數、完成度、抽號和全選，過去的紀錄會保留。</p></div><div class="sec">`;
     state.students.forEach((s, i) => {
       const em = isEmptySeat(i + 1);
-      h += `<div class="row ${em ? 'is-empty' : ''}"><span class="no">${pad(i + 1)}</span><span class="st">${em ? '<span class="tag">空號</span>' : s.checked ? '<span class="tag ok">已完成</span>' : '<span class="tag">未完成</span>'}　完成 ${ptsTotal(s)}・<b class="pt">可用 ${ptsLeft(s)} 點</b></span>
+      h += `<div class="row ${em ? 'is-empty' : ''}"><span class="no">${pad(i + 1)}</span><span class="st">${em ? '<span class="tag">空號</span>' : s.checked ? '<span class="tag ok">已完成</span>' : '<span class="tag">未完成</span>'}</span>
         <button class="btn sm" data-act="check" data-v="${i + 1}" ${s.checked || em ? 'disabled' : ''}>打卡</button>
         <button class="btn sm" data-act="uncheck" data-v="${i + 1}" ${!s.checked || em ? 'disabled' : ''}>取消</button>
         <button class="btn sm ${em ? 'on' : ''}" data-act="emptySeat" data-v="${i + 1}" title="轉出或沒有人的座號設為空號">${em ? '恢復' : '空號'}</button>
-        <button class="btn sm gold-sm" data-act="redeem" data-v="${i + 1}" ${em ? 'disabled' : ''}>兌換</button>
-        <button class="btn sm ${openRecords === i + 1 ? 'on' : ''}" data-act="records" data-v="${i + 1}">紀錄</button></div>`;
-      if (openRecords === i + 1) h += `<div class="records">${(s.bonus || []).length ? `<div class="rd-h">加點紀錄</div>${s.bonus.map((r, j) => ({ r, j })).reverse().slice(0, 30).map(({ r, j }) => `${fmtStamp(r.at)}　老師加點　+${r.pts} 點 <button class="rd-undo" data-act="bonusUndo" data-v="${i + 1}" data-i="${j}">撤銷</button>`).join('<br>')}` : ''}${s.redeems.length ? `<div class="rd-h">兌換紀錄</div>${s.redeems.map((r, j) => ({ r, j })).reverse().map(({ r, j }) => `${fmtStamp(r.at)}　${escapeHTML(r.item)}　−${r.pts} 點 <button class="rd-undo" data-act="rdUndo" data-v="${i + 1}" data-i="${j}">撤銷</button>`).join('<br>')}<div class="rd-h">完成紀錄</div>` : ''}${s.records.length ? s.records.slice().reverse().map((r, j) => `#${s.records.length - j}　${fmtStamp(r)}`).join('<br>') : '尚無完成紀錄'}</div>`;
+</div>`;
+      /* 個人加點紀錄、兌換紀錄已移到「個人」分頁；舊資料仍保留在 students[].bonus / redeems */
     });
     h += '</div>';
   } else if (drawerTab === 'fish') {
@@ -7697,7 +7694,7 @@ function init() {
   $('#clearTask').addEventListener('click', () => { Sound.init(); clearTask(); });
   $('#allTask').addEventListener('click', () => { Sound.init(); checkAllTask(); });
   setInterval(() => { if (state.absent && state.absent.d !== absDay()) { absentList(); renderRoster(); renderHwTank(); updatePicker(); } }, 60000);
-  $('#addPt').addEventListener('click', () => { Sound.init(); setAddMode(true); });
+  $('#addPt').addEventListener('click', () => { Sound.init(); toast('個人加點改到上方「個人」分頁'); });
   $('#addDone').addEventListener('click', () => { setAddMode(false); toast('已結束加點模式'); });
   $('#addUndo').addEventListener('click', undoAdd);
   $('#mqEditBtn').addEventListener('click', () => editMarquee(true));
