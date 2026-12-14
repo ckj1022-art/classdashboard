@@ -3511,6 +3511,7 @@ function sanitize(d) {
   s.missions = d.missions; s.missionIdx = d.missionIdx;
   s.weekTT = d.weekTT && typeof d.weekTT === 'object' ? d.weekTT : {}; s.schedAt = +d.schedAt || 0; s.rosterAt = +d.rosterAt || 0; s.rosterWait = !!d.rosterWait; s.msAt = +d.msAt || 0; s.msKnown = Array.isArray(d.msKnown) ? d.msKnown.filter(x => typeof x === 'string').slice(0, 40) : [];
   s.nbAt = {}; if (d.nbAt && typeof d.nbAt === 'object') for (const k in d.nbAt) if (/^\d{4}-\d{2}-\d{2}$/.test(k)) s.nbAt[k] = +d.nbAt[k] || 0;
+  s.ckAt = d.ckAt && typeof d.ckAt === 'object' ? d.ckAt : {};
   s.bcOut = Array.isArray(d.bcOut) ? d.bcOut.filter(n => n && typeof n.id === 'string').slice(-200) : [];
   s.bcHw = d.bcHw && typeof d.bcHw === 'object' ? d.bcHw : {}; s.bcSeenOk = d.bcSeenOk && typeof d.bcSeenOk === 'object' ? d.bcSeenOk : {}; delete s.bcFed; delete s.bcBase;
   s.emptySeats = Array.isArray(d.emptySeats) ? [...new Set(d.emptySeats.filter(n => Number.isInteger(n) && n >= 1 && n <= 50))].sort((a, b) => a - b) : [];
@@ -3585,7 +3586,7 @@ function loadState() {
 }
 let saveTimer = null;
 let saveLocked = false;
-function saveNow() { if (saveLocked || LOAD_FAIL) return; syncMission(); try { nbDetect(); } catch (e) {} try { rosterDetect(); } catch (e) {} try { msDetect(); } catch (e) {} try { pubDetect(); } catch (e) {} try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { console.warn('儲存失敗', e); } fbkTouch(); }
+function saveNow() { if (saveLocked || LOAD_FAIL) return; syncMission(); try { ckDetect(); } catch (e) {} try { nbDetect(); } catch (e) {} try { rosterDetect(); } catch (e) {} try { msDetect(); } catch (e) {} try { pubDetect(); } catch (e) {} try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { console.warn('儲存失敗', e); } fbkTouch(); }
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 150); }
 let state = loadState();
 const feedTotal = () => state.settings.feedTotal;
@@ -7151,12 +7152,14 @@ async function bcConnect() {
   if (bcCloud.unsubMs) { try { bcCloud.unsubMs(); } catch (e) {} bcCloud.unsubMs = null; }
   if (bcCloud.unsubPub) { for (const u of bcCloud.unsubPub) { try { u(); } catch (e) {} } bcCloud.unsubPub = null; }
   if (bcCloud.unsubNb) { try { bcCloud.unsubNb(); } catch (e) {} bcCloud.unsubNb = null; }
-  const code = state.settings.bcShow ? bcCode() : null; bcCloud.code = code; bcCloud.data = null;
+  const cx = typeof cdxActive === 'function' && cdxActive() ? cdxCur().id : null;
+  const code = cx ? 'cdx:' + cx : state.settings.bcShow ? bcCode() : null; bcCloud.code = code; bcCloud.data = null;
   if (!code) { bcCloud.status = 'off'; bcAfter(); return; }
   bcCloud.status = 'connecting'; bcAfter();
   try {
     let listen, api = {};
-    if (window.__BC_SYNC_MOCK__) { api = await window.__BC_SYNC_MOCK__(code); listen = api.listen; }
+    if (cx) { api = cdxSpaceApi(cx); listen = null; }   // 登入的雲端班級：不用邀請碼
+    else if (window.__BC_SYNC_MOCK__) { api = await window.__BC_SYNC_MOCK__(code); listen = api.listen; }
     else { const base = `https://www.gstatic.com/firebasejs/${BC_FB_VER}/`, [a, f] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-firestore.js')]);
       const app = a.getApps().find(x => x.name === 'cd-bc') || a.initializeApp(BC_FB, 'cd-bc'), db = f.getFirestore(app), col = f.collection(db, 'spaces', code, 'bc'), ib = f.collection(db, 'spaces', code, 'inbox');
       listen = (next, err) => f.onSnapshot(col, s => next(s.docs.map(d => ({ id: d.id, data: d.data() }))), err);
@@ -7176,6 +7179,7 @@ async function bcConnect() {
     if (api.listenKV) bcCloud.unsubPub = PUB_KEYS.map(k => api.listenKV(pubDoc(k), d => { if (bcCloud.code === code) pubFromCloud(k, d).catch(() => {}); }, () => {}));
     if (api.listenMissions) bcCloud.unsubMs = api.listenMissions(d => { if (bcCloud.code === code) msFromCloud(d); }, () => {});
     if (api.listenInbox) bcCloud.unsubIb = api.listenInbox(ids => { if (bcCloud.code !== code) return; bcCloud.inbox = new Set(ids); bcAfter(); }, () => {});
+    if (!listen) { bcCloud.inbox = new Set(); bcCloud.data = null; bcCloud.status = 'live'; bcCloud.at = Date.now(); bcCloud.unsub = cdxSyncStart(cx); bcAfter(); return; }
     bcCloud.unsub = listen(docs => { if (bcCloud.code !== code) return; bcCloud.data = bcDocsToData(docs); bcCloud.status = 'live'; bcCloud.at = Date.now(); bcAfter(); },
       e => { if (bcCloud.code !== code) return; bcCloud.status = e && e.code === 'permission-denied' ? 'denied' : 'error'; bcAfter(); });
   } catch (e) { if (bcCloud.code === code) { bcCloud.status = 'error'; bcAfter(); } }
@@ -8398,8 +8402,10 @@ function cdxActive() { return CDX_ON && cdx.status === 'in' && cdxApproved() && 
 var cdxLink = { cid: null, unsub: null, pushT: 0 };
 function cdxLinkClass() {
   const want = cdxActive() ? cdxCur().id : null; if (want === cdxLink.cid) return;
-  try { cdxLink.unsub && cdxLink.unsub(); } catch (e) {} cdxLink.unsub = null; cdxLink.cid = want; if (!want) return;
+  try { cdxLink.unsub && cdxLink.unsub(); } catch (e) {} cdxLink.unsub = null; cdxLink.cid = want;
+  if (!want) { setTimeout(() => { try { bcConnect(); } catch (e) {} }, 0); return; }
   state.rosterAt = 0; rosterAsked = false;   // 換到新的雲端班級：用「第一次連上」的規則對名單（不一樣會先問老師）
+  setTimeout(() => { try { bcConnect(); } catch (e) {} }, 0);
   cdxLink.unsub = cdx.api.listenRoster(want, d => { if (cdxLink.cid === want) { rosterFromCloud(d); cdxBcRosterSoon(); } }, e => { cdx.err = cdxMsg(e); cdxRender(); });
 }
 function cdxPushRoster() { if (!cdxActive()) return false; const cid = cdxCur().id; clearTimeout(cdxLink.pushT);
@@ -8423,6 +8429,117 @@ function cdxBcRoster() {   // 只調整這台訂正板的座號：補上缺的�
   if (blocked.length) toast(`訂正板的 ${blocked.join('、')} 號還有作業，先保留，訂正完再拿掉`);
   try { bcAfter(); } catch (e) {}
 }
+/* 第 2b 階段：登入雲端班級後，課表、聯絡簿、公告、任務清單、每個座號的打卡、訂正板的作業，都放在這個班級的雲端空間（不用邀請碼） */
+function cdxSpaceApi(cid) {
+  const A = cdx.api, P = n => `classes/${cid}/cd/${n}`, put = n => d => A.setP(P(n), d), on = n => (next, err) => A.onP(P(n), next, err);
+  return { cdx: true,
+    pushSched: put('sched'), listenSched: on('sched'), pushNotes: put('notes'), listenNotes: on('notes'),
+    pushMissions: put('missions'), listenMissions: on('missions'),
+    pushKV: (n, d) => A.setP(P('kv_' + n), d), listenKV: (n, next, err) => A.onP(P('kv_' + n), next, err),
+    addNote: n => { cdxBcApplyNote(n); return Promise.resolve(); }, delNote: () => Promise.resolve(),   // 訂正好了：直接改這台的訂正板，再同步到雲端
+    listenInbox: next => { setTimeout(() => next([]), 0); return () => {}; } };
+}
+var cdxSync = null;
+const cdxTH = ts => JSON.stringify((Array.isArray(ts) ? ts : []).slice().sort((a, b) => String(a.id) < String(b.id) ? -1 : 1));
+function cdxBcLocal() {   // 這台訂正板裡、對應到這個雲端班級的那一班
+  let d = null; try { d = JSON.parse(localStorage.getItem(BC_KEY) || 'null'); } catch (e) { return null; }
+  if (!d || !Array.isArray(d.classes) || !cdxSync) return null;
+  let map = {}; try { map = JSON.parse(localStorage.getItem('cd-next-bcmap') || '{}'); } catch (e) {}
+  const cls = d.classes.find(c => c.id === map[cdxSync.cid]); if (!cls) return null;
+  if (!Array.isArray(cls.students)) cls.students = [];
+  return { d, cls };
+}
+function cdxBcWrite(d) { try { localStorage.setItem(BC_KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
+function cdxRecSave() { try { localStorage.setItem('cd-next-bcsync', JSON.stringify(cdxSync.rec)); } catch (e) {} }
+function cdxBcSend(out) { const S = cdxSync; if (!S || !Object.keys(out).length) return;
+  Promise.resolve(cdx.api.setP(`classes/${S.cid}/bc/seats`, { s: out }, true)).catch(() => { S.fail = Date.now(); }); }
+function cdxBcPush() {   // 這台的訂正板有改：只把改過的座號送上雲端
+  const S = cdxSync; if (!S || !S.ready) return; const L = cdxBcLocal(); if (!L) return;
+  const out = {}, now = Date.now();
+  for (const st of L.cls.students) { if (!st || !Number.isInteger(st.id)) continue;
+    const h = cdxTH(st.tasks), r = S.rec.s[st.id];
+    if (!r || r.h !== h) { S.rec.s[st.id] = { at: now, h }; out[st.id] = JSON.stringify({ t: st.tasks || [], at: now }); } }
+  if (Object.keys(out).length) { cdxRecSave(); cdxBcSend(out); }
+}
+function cdxBcPull(doc) {   // 雲端有新的：比較每個座號的修改時間，新的才套用到這台訂正板
+  const S = cdxSync; if (!S) return; S.bcDoc = doc;
+  const L = cdxBcLocal(); if (!L) { clearTimeout(S.retry); S.retry = setTimeout(() => { if (cdxSync === S) { try { cdxBcRoster(); } catch (e) {} cdxBcPull(S.bcDoc); } }, 1500); return; }
+  const src = (doc && doc.s) || {}, out = {}, now = Date.now(); let changed = false;
+  for (const k in src) {
+    const id = Number(k); if (!Number.isInteger(id) || id < 1 || id > 60) continue;
+    let o = null; try { o = JSON.parse(src[k]); } catch (e) { continue; } if (!o) continue;
+    const ts = Array.isArray(o.t) ? o.t.filter(t => t && typeof t.id === 'string') : [], at = +o.at || 0, h = cdxTH(ts), r = S.rec.s[id];
+    let st = L.cls.students.find(x => x.id === id);
+    if (!r) {   // 這台第一次對這個座號：兩邊的作業合在一起，不會少
+      const loc = st ? st.tasks || [] : [], uni = ts.concat(loc.filter(t => !ts.some(x => x.id === t.id))), uh = cdxTH(uni);
+      if (uni.length && !st) { st = { id, tasks: [] }; L.cls.students.push(st); }
+      if (st && uh !== cdxTH(loc)) { st.tasks = uni; changed = true; }
+      if (uh !== h) { S.rec.s[id] = { at: now, h: uh }; out[id] = JSON.stringify({ t: uni, at: now }); } else S.rec.s[id] = { at, h };
+    } else if (at > r.at) {
+      if (!st && ts.length) { st = { id, tasks: [] }; L.cls.students.push(st); }
+      if (st && cdxTH(st.tasks) !== h) { st.tasks = ts; changed = true; }
+      S.rec.s[id] = { at, h };
+    }
+  }
+  if (changed) { L.cls.students.sort((a, b) => a.id - b.id); cdxBcWrite(L.d); }
+  S.ready = true; cdxRecSave(); cdxBcSend(out); cdxBcPush();
+  if (changed) bcAfter();
+}
+function cdxBcApplyNote(o) {   // 和 Bubble Check 處理紙條的方式一樣：訂正好了＝拿掉那筆作業；收回＝放回去
+  const L = (() => { let d = null; try { d = JSON.parse(localStorage.getItem(BC_KEY) || 'null'); } catch (e) {} const cls = d && Array.isArray(d.classes) ? d.classes.find(c => c.id === o.c) : null; return cls ? { d, cls } : null; })();
+  if (!L) return; const st = (L.cls.students || []).find(x => x.id === Number(o.s)); if (!st) return; st.tasks = st.tasks || [];
+  if (o.k === 'undo') { const k = o.task; if (!k || !k.id || st.tasks.some(t => t.id === k.id)) return;
+    st.tasks = st.tasks.concat([{ ...k, status: 'pending' }]); if (o.ref) L.cls.log = (L.cls.log || []).filter(e => e.id !== o.ref); }
+  else { if ((L.cls.log || []).some(e => e.id === o.id)) return; const u = st.tasks.find(t => t.id === o.t); if (!u) return;
+    st.tasks = st.tasks.filter(t => t.id !== o.t); L.cls.log = (L.cls.log || []).concat([{ id: o.id, t: Date.now(), k: 'ok', s: u.subject, n: 1, via: 'cd' }]).slice(-4000); }
+  if (cdxBcWrite(L.d)) setTimeout(() => { cdxBcPush(); bcAfter(); }, 0);
+}
+/* 每個座號的打卡：誰打卡（或取消）、什麼時候，各座號分開存，兩台同時點不同座號也不會互相蓋掉 */
+var ckLast = null, ckApplying = false;
+function ckSnap() { const o = {}; (state.missions || []).filter(m => !m.bc && !m.local).forEach(m => { o[m.id] = (m.checked || []).slice().sort((a, b) => a - b); }); return o; }
+function ckDetect() {
+  if (!cdxSync || ckApplying) return; const cur = ckSnap(); if (!ckLast) { ckLast = cur; return; }
+  const out = {}, t = Date.now(); if (!state.ckAt) state.ckAt = {};
+  for (const mid in cur) { const a = new Set(ckLast[mid] || []), b = new Set(cur[mid]), ch = {};
+    if (!ckLast[mid]) continue;   // 剛出現的任務：從雲端同步下來或剛新增，不算這台打卡
+    for (const n of b) if (!a.has(n)) ch[n] = t; for (const n of a) if (!b.has(n)) ch[n] = -t;
+    if (Object.keys(ch).length) { out[mid] = ch; state.ckAt[mid] = Object.assign(state.ckAt[mid] || {}, ch); } }
+  ckLast = cur;
+  if (Object.keys(out).length) Promise.resolve(cdx.api.setP(`classes/${cdxSync.cid}/cd/checks`, { c: out }, true)).catch(() => {});
+}
+function ckFromCloud(doc) {
+  const S = cdxSync; if (!S) return; S.ckDoc = doc; if (!doc || !doc.c) return;
+  if (missionBusy() || pubLocked()) return;   // 任務魚正在進化：等一下（每隔幾秒會再套用一次）
+  ensureMissions(); syncMission(); if (!state.ckAt) state.ckAt = {};
+  ckApplying = true; let n = 0;
+  try {
+    for (const mid in doc.c) {
+      const m = state.missions.find(x => x.id === mid && !x.bc && !x.local); if (!m) continue;
+      const loc = state.ckAt[mid] = state.ckAt[mid] || {}, cm = doc.c[mid] || {};
+      for (const k in cm) { const s = Number(k), v = +cm[k]; if (!v || !Number.isInteger(s) || s < 1 || s > N || isEmptySeat(s)) continue;
+        if (Math.abs(v) <= Math.abs(+loc[s] || 0)) continue; loc[s] = v;
+        const mm = state.missions.find(x => x.id === mid) || m;   // 畫面更新時任務物件可能被換新，每次重新找
+        const want = v > 0, on = mm.checked.includes(s); if (on === want) continue;
+        if (mm === state.missions[state.missionIdx]) { if (want) checkIn(s, { remote: true, silent: true }); else uncheck(s); syncMission(); }
+        else { const st = state.students[s - 1], f = mm.fish;
+          if (want) { mm.checked.push(s); if (st) st.records.push(Date.now()); state.totalFood++; if (f && !f.evolved) f.food = Math.min(f.target, f.food + 1); }
+          else { mm.checked = mm.checked.filter(x => x !== s); if (st) st.records.pop(); state.totalFood = Math.max(0, state.totalFood - 1); if (f && !f.evolved && f.food < f.target) f.food = Math.max(0, f.food - 1); }   /* 已經吃滿、等著進化的不扣 */ }
+        n++; }
+    }
+  } finally { syncMission(); ckLast = ckSnap(); ckApplying = false; }
+  if (n) { save(); renderRoster(); renderHwTank(); updateTimeViews(); }
+}
+function cdxSyncStart(cid) {
+  let rec = null; try { rec = JSON.parse(localStorage.getItem('cd-next-bcsync') || 'null'); } catch (e) {}
+  if (!rec || rec.cid !== cid || !rec.s) rec = { cid, s: {} };
+  const S = cdxSync = { cid, rec, ready: false, bcDoc: null, ckDoc: null };
+  ckLast = null; try { syncMission(); ckLast = ckSnap(); } catch (e) {}
+  try { cdxBcRoster(); } catch (e) {}
+  const u1 = cdx.api.onP(`classes/${cid}/bc/seats`, d => { if (cdxSync === S) cdxBcPull(d); }, () => {});
+  const u2 = cdx.api.onP(`classes/${cid}/cd/checks`, d => { if (cdxSync === S) ckFromCloud(d); }, () => {});
+  const iv = setInterval(() => { if (cdxSync !== S) return; try { cdxBcPush(); } catch (e) {} try { if (S.ckDoc) ckFromCloud(S.ckDoc); } catch (e) {} }, 2500);
+  return () => { try { u1(); } catch (e) {} try { u2(); } catch (e) {} clearInterval(iv); clearTimeout(S.retry); if (cdxSync === S) cdxSync = null; };
+}
 function cdxIsAdmin() { return !!(cdx.user && cdx.user.email === CDX_ADMIN && cdx.user.emailVerified); }
 function cdxApproved() { return cdxIsAdmin() || !!(cdx.profile && cdx.profile.approved); }
 function cdxMsg(e) { const c = (e && e.code) || ''; return ({ 'auth/invalid-credential': 'Email 或密碼不對', 'auth/wrong-password': 'Email 或密碼不對', 'auth/user-not-found': '找不到這個帳號，請先按「註冊新帳號」', 'auth/email-already-in-use': '這個 Email 已經註冊過了，直接登入就好', 'auth/weak-password': '密碼至少要 6 個字', 'auth/invalid-email': 'Email 格式不對', 'auth/popup-closed-by-user': '登入視窗被關掉了', 'auth/popup-blocked': '瀏覽器擋住了登入視窗，請允許彈出視窗', 'auth/network-request-failed': '網路連不上，請稍後再試', 'permission-denied': '沒有權限（帳號可能還沒開通）' })[c] || ('發生錯誤：' + (c || (e && e.message) || e)); }
@@ -8444,6 +8561,8 @@ async function cdxLoad() {
     newClass: async (uid, name) => (await f.addDoc(f.collection(db, 'classes'), { name, kind: 't', owner: uid, members: [uid], createdAt: f.serverTimestamp() })).id,
     pending: async () => (await f.getDocs(f.query(f.collection(db, 'users'), f.where('approved', '==', false)))).docs.map(d => ({ id: d.id, ...d.data() })),
     approve: id => f.updateDoc(f.doc(db, 'users', id), { approved: true, approvedAt: f.serverTimestamp() }),
+    setP: (path, d, merge) => f.setDoc(f.doc(db, ...path.split('/')), d, merge ? { merge: true } : {}),
+    onP: (path, next, err) => f.onSnapshot(f.doc(db, ...path.split('/')), s => next(s.exists() ? s.data() : null), err),
     pushRoster: (cid, d) => f.setDoc(f.doc(db, 'classes', cid, 'meta', 'roster'), d),
     listenRoster: (cid, next, err) => f.onSnapshot(f.doc(db, 'classes', cid, 'meta', 'roster'), s => next(s.exists() ? s.data() : null), err)
   };
@@ -8493,7 +8612,7 @@ function cdxRender() {
       <div class="flex gap-2"><input class="field" id="cdxEmail" type="email" placeholder="Email" autocomplete="username" style="flex:1"></div>
       <div class="flex gap-2 mt-2"><input class="field" id="cdxPw" type="password" placeholder="密碼（至少 6 個字）" autocomplete="current-password" style="flex:1"></div>
       <div class="flex gap-2 mt-2"><button class="btn" style="flex:1" data-act="cdxLogin" ${dis}>登入</button><button class="btn" style="flex:1" data-act="cdxSignup" ${dis}>註冊新帳號</button></div>${err}
-      <p class="note mt-2">測試中：登入只是建立帳號和班級，還不會同步任何資料，這台電腦的班級資料完全不動。</p>`;
+      <p class="note mt-2">測試中：選好班級後，人數空號、任務清單和打卡、訂正板的作業、課表、聯絡簿、公告會在登入同一班的電腦之間同步，不用邀請碼。金幣、魚和個人加點還是各台分開。</p>`;
   } else if (cdx.status === 'in') {
     const u = cdx.user, cur = cdxCur();
     h = `<div class="info-box">已登入：<b>${E(u.email || u.displayName || '')}</b>${cdxIsAdmin() ? '　<span class="tag ok">管理者</span>' : ''}</div>`;
