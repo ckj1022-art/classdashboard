@@ -3242,7 +3242,7 @@ function rosterSer() { return JSON.stringify(rosterObj()); }
 function rosterReady() { return !!(state.settings && state.settings.classSizeSet) && !state.rosterWait; }   // rosterWait：從雲端班級清單自動建立、還沒對過名單的班，先不對外公布自己的名單
 function rosterInUse() { try { return dataRich(state).some(v => v > 0) || state.coins > 0; } catch (e) { return true; } }
 function rosterDetect() { if (rosterApplying || rosterLast === null) return; const s = rosterSer(); if (s !== rosterLast) { rosterLast = s; state.rosterAt = Date.now(); state.rosterWait = false; rosterPush(); } }
-function rosterPush() { const api = bcCloud.api; if (!api || !api.pushRoster || !rosterReady()) return; clearTimeout(rosterPushT);
+function rosterPush() { if (typeof cdxPushRoster === 'function' && cdxPushRoster()) return; const api = bcCloud.api; if (!api || !api.pushRoster || !rosterReady()) return; clearTimeout(rosterPushT);
   rosterPushT = setTimeout(() => { try { if (bcCloud.api === api) api.pushRoster({ v: rosterSer(), at: state.rosterAt || Date.now() }); } catch (e) {} }, 600); }
 async function rosterFromCloud(d) {
   let locked = true; try { locked = saveLocked || !!LOAD_FAIL; } catch (e) {} if (locked) return;
@@ -7156,7 +7156,7 @@ async function bcConnect() {
     bcCloud.api = api;
     if (api.listenNotes) bcCloud.unsubNb = api.listenNotes(d => { if (bcCloud.code === code) nbFromCloud(d); }, () => {});
     if (api.listenSched) bcCloud.unsubSc = api.listenSched(d => { if (bcCloud.code === code) schedFromCloud(d); }, () => {});
-    if (api.listenRoster) bcCloud.unsubRo = api.listenRoster(d => { if (bcCloud.code === code) rosterFromCloud(d); }, () => {});
+    if (api.listenRoster) bcCloud.unsubRo = api.listenRoster(d => { if (bcCloud.code === code && !(typeof cdxActive === 'function' && cdxActive())) rosterFromCloud(d); }, () => {});
     if (api.listenKV) bcCloud.unsubPub = PUB_KEYS.map(k => api.listenKV(pubDoc(k), d => { if (bcCloud.code === code) pubFromCloud(k, d).catch(() => {}); }, () => {}));
     if (api.listenMissions) bcCloud.unsubMs = api.listenMissions(d => { if (bcCloud.code === code) msFromCloud(d); }, () => {});
     if (api.listenInbox) bcCloud.unsubIb = api.listenInbox(ids => { if (bcCloud.code !== code) return; bcCloud.inbox = new Set(ids); bcAfter(); }, () => {});
@@ -8351,6 +8351,36 @@ const CDX_ON = (() => { try { return /\/next\//.test(location.pathname) || local
 const cdx = { status: 'off', user: null, profile: null, classes: [], pending: [], err: '', busy: false, api: null };
 function cdxCur() { try { return JSON.parse(localStorage.getItem('cd-next-class') || 'null'); } catch (e) { return null; } }
 function cdxSetCur(c) { try { c ? localStorage.setItem('cd-next-class', JSON.stringify({ id: c.id, name: c.name })) : localStorage.removeItem('cd-next-class'); } catch (e) {} }
+function cdxActive() { return CDX_ON && cdx.status === 'in' && cdxApproved() && !!cdxCur() && !!(cdx.api && cdx.api.pushRoster); }
+/* 第 2 階段之一：班級名單（人數、空號、今天請假）放在雲端的班級裡，每台儀表板都跟它一致，再順便把人數、空號同步給這台的訂正板 */
+var cdxLink = { cid: null, unsub: null, pushT: 0 };
+function cdxLinkClass() {
+  const want = cdxActive() ? cdxCur().id : null; if (want === cdxLink.cid) return;
+  try { cdxLink.unsub && cdxLink.unsub(); } catch (e) {} cdxLink.unsub = null; cdxLink.cid = want; if (!want) return;
+  state.rosterAt = 0; rosterAsked = false;   // 換到新的雲端班級：用「第一次連上」的規則對名單（不一樣會先問老師）
+  cdxLink.unsub = cdx.api.listenRoster(want, d => { if (cdxLink.cid === want) { rosterFromCloud(d); cdxBcRosterSoon(); } }, e => { cdx.err = cdxMsg(e); cdxRender(); });
+}
+function cdxPushRoster() { if (!cdxActive()) return false; const cid = cdxCur().id; clearTimeout(cdxLink.pushT);
+  cdxLink.pushT = setTimeout(() => { try { cdx.api.pushRoster(cid, { v: rosterSer(), at: state.rosterAt || Date.now() }); } catch (e) {} cdxBcRosterSoon(); }, 600); return true; }
+var cdxBcT = 0; function cdxBcRosterSoon() { clearTimeout(cdxBcT); cdxBcT = setTimeout(cdxBcRoster, 400); }
+function cdxBcRoster() {   // 只調整這台訂正板的座號：補上缺的座號、拿掉空號和多出來的座號（那位還有作業就不拿掉）
+  if (!cdxActive() || !rosterReady()) return;
+  let d = null; try { d = JSON.parse(localStorage.getItem(BC_KEY) || 'null'); } catch (e) { return; }
+  if (!d || !Array.isArray(d.classes)) d = Object.assign(d || {}, { classes: [] });
+  const map = (() => { try { return JSON.parse(localStorage.getItem('cd-next-bcmap') || '{}'); } catch (e) { return {}; } })(), cur = cdxCur();
+  let cls = d.classes.find(c => c.id === map[cur.id]) || (d.classes.length === 1 ? d.classes[0] : d.classes.find(c => c.id === state.settings.bcClass) || d.classes.find(c => c.id === d.currentId));
+  if (!cls) { cls = { id: 'cd' + Date.now().toString(36), name: cur.name, students: [] }; d.classes.push(cls); if (!d.currentId) d.currentId = cls.id; }
+  if (map[cur.id] !== cls.id) { map[cur.id] = cls.id; try { localStorage.setItem('cd-next-bcmap', JSON.stringify(map)); } catch (e) {} }
+  const want = []; for (let i = 1; i <= N; i++) if (!isEmptySeat(i)) want.push(i);
+  const have = Array.isArray(cls.students) ? cls.students.filter(x => x && Number.isInteger(x.id)) : [], keep = [], blocked = [];
+  have.forEach(x => { if (want.includes(x.id) || (x.tasks || []).length) { keep.push(x); if (!want.includes(x.id)) blocked.push(x.id); } });
+  want.forEach(id => { if (!keep.some(x => x.id === id)) keep.push({ id, tasks: [] }); });
+  keep.sort((a, b) => a.id - b.id);
+  if (JSON.stringify(keep.map(x => x.id)) === JSON.stringify(have.map(x => x.id).sort((a, b) => a - b)) && have.length === keep.length) return;
+  cls.students = keep; try { localStorage.setItem(BC_KEY, JSON.stringify(d)); } catch (e) { return; }
+  if (blocked.length) toast(`訂正板的 ${blocked.join('、')} 號還有作業，先保留，訂正完再拿掉`);
+  try { bcAfter(); } catch (e) {}
+}
 function cdxIsAdmin() { return !!(cdx.user && cdx.user.email === CDX_ADMIN && cdx.user.emailVerified); }
 function cdxApproved() { return cdxIsAdmin() || !!(cdx.profile && cdx.profile.approved); }
 function cdxMsg(e) { const c = (e && e.code) || ''; return ({ 'auth/invalid-credential': 'Email 或密碼不對', 'auth/wrong-password': 'Email 或密碼不對', 'auth/user-not-found': '找不到這個帳號，請先按「註冊新帳號」', 'auth/email-already-in-use': '這個 Email 已經註冊過了，直接登入就好', 'auth/weak-password': '密碼至少要 6 個字', 'auth/invalid-email': 'Email 格式不對', 'auth/popup-closed-by-user': '登入視窗被關掉了', 'auth/popup-blocked': '瀏覽器擋住了登入視窗，請允許彈出視窗', 'auth/network-request-failed': '網路連不上，請稍後再試', 'permission-denied': '沒有權限（帳號可能還沒開通）' })[c] || ('發生錯誤：' + (c || (e && e.message) || e)); }
@@ -8371,7 +8401,9 @@ async function cdxLoad() {
     myClasses: async uid => (await f.getDocs(f.query(f.collection(db, 'classes'), f.where('members', 'array-contains', uid)))).docs.map(d => ({ id: d.id, ...d.data() })),
     newClass: async (uid, name) => (await f.addDoc(f.collection(db, 'classes'), { name, kind: 't', owner: uid, members: [uid], createdAt: f.serverTimestamp() })).id,
     pending: async () => (await f.getDocs(f.query(f.collection(db, 'users'), f.where('approved', '==', false)))).docs.map(d => ({ id: d.id, ...d.data() })),
-    approve: id => f.updateDoc(f.doc(db, 'users', id), { approved: true, approvedAt: f.serverTimestamp() })
+    approve: id => f.updateDoc(f.doc(db, 'users', id), { approved: true, approvedAt: f.serverTimestamp() }),
+    pushRoster: (cid, d) => f.setDoc(f.doc(db, 'classes', cid, 'meta', 'roster'), d),
+    listenRoster: (cid, next, err) => f.onSnapshot(f.doc(db, 'classes', cid, 'meta', 'roster'), s => next(s.exists() ? s.data() : null), err)
   };
   return cdx.api;
 }
@@ -8384,7 +8416,7 @@ async function cdxRefresh() {
     cdx.classes = cdxApproved() ? await cdx.api.myClasses(u.uid) : [];
     cdx.pending = cdxIsAdmin() ? (await cdx.api.pending()).filter(p => p.id !== u.uid) : [];
     const cur = cdxCur(); if (cur && !cdx.classes.some(c => c.id === cur.id)) cdxSetCur(null);
-    cdx.err = '';
+    cdx.err = ''; cdxLinkClass();
   } catch (e) { cdx.err = cdxMsg(e); }
   cdxRender();
 }
@@ -8392,7 +8424,7 @@ async function cdxStart() {
   if (!CDX_ON || cdx.status !== 'off') return;
   cdx.status = 'loading';
   try { await cdxLoad(); } catch (e) { cdx.status = 'fail'; cdx.err = '連不上帳號服務（' + ((e && e.message) || e) + '）'; cdxRender(); return; }
-  cdx.api.onUser(async u => { cdx.user = u || null; cdx.profile = null; cdx.classes = []; cdx.pending = []; cdx.status = u ? 'in' : 'out'; cdxRender(); if (u) await cdxRefresh(); });
+  cdx.api.onUser(async u => { cdx.user = u || null; cdx.profile = null; cdx.classes = []; cdx.pending = []; cdx.status = u ? 'in' : 'out'; cdxLinkClass(); cdxRender(); if (u) await cdxRefresh(); });
 }
 async function cdxDo(fn) { if (cdx.busy) return; cdx.busy = true; cdx.err = ''; cdxRender(); try { await fn(); } catch (e) { cdx.err = cdxMsg(e); } cdx.busy = false; cdxRender(); }
 function cdxAction(act, v) {
@@ -8402,10 +8434,11 @@ function cdxAction(act, v) {
   if (act === 'cdxOut') return cdxDo(async () => { await cdx.api.logout(); });
   if (act === 'cdxNew') { const n = val('cdxClassName'); if (!n) { cdx.err = '請輸入班級名稱'; return cdxRender(); } if (n.length > 20) { cdx.err = '班級名稱最多 20 個字'; return cdxRender(); }
     return cdxDo(async () => { const id = await cdx.api.newClass(cdx.user.uid, n); cdxSetCur({ id, name: n }); await cdxRefresh(); }); }
-  if (act === 'cdxUse') { const c = cdx.classes.find(x => x.id === v); if (c) { cdxSetCur(c); cdxRender(); } return; }
+  if (act === 'cdxUse') { const c = cdx.classes.find(x => x.id === v); if (c) { cdxSetCur(c); cdxLinkClass(); cdxRender(); } return; }
   if (act === 'cdxApprove') return cdxDo(async () => { await cdx.api.approve(v); await cdxRefresh(); });
   if (act === 'cdxReload') return cdxDo(() => cdxRefresh());
 }
+if (CDX_ON) setTimeout(() => { try { if (cdxCur()) cdxStart(); } catch (e) {} }, 1500);   // 這台已經選過雲端班級：開機就連上，不用先打開教師控制台
 function cdxRender() {
   const box = document.getElementById('cdxBox'); if (!box) return;
   const E = s => escapeHTML(String(s == null ? '' : s)), dis = cdx.busy ? 'disabled' : '', err = cdx.err ? `<p class="note mt-2" style="color:#ffb4a8">${E(cdx.err)}</p>` : '';
