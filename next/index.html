@@ -1152,6 +1152,13 @@ body.bpmf #nbbList.vt li span.upr,body.bpmf #nbbList.vt li span.tcy{font-family:
 #roster.bcmode .seat.gold{background:radial-gradient(circle at 34% 28%,#fff3c4,#F2CF5B 55%,#c99a2e);color:#4a3300;border-color:rgba(255,230,160,.9);box-shadow:0 0 0 3px rgba(242,207,91,.25),0 6px 14px rgba(0,0,0,.25)}
 #roster.bcmode .seat.gold .bc-n{display:block;background:#fff;color:#c99a2e;font-family:var(--sans)}
 #roster.bcmode .seat.owe .bc-n{font:700 12px/26px var(--sans)}
+/* 訂正分頁只看要訂正的人：不用訂正的座號淡掉（訂正好的仍顯示打勾） */
+.hw-tank.bc-simple [data-hw=fish]{opacity:.35;filter:saturate(.3)}
+#roster.bcmode .seat:not(.owe):not(.done):not(.empty):not(.absent){opacity:.28;filter:saturate(.4)}
+#bcCele{position:fixed;left:50%;top:18%;transform:translate(-50%,-30px) scale(.9);z-index:120;opacity:0;pointer-events:none;transition:opacity .45s,transform .6s cubic-bezier(.2,1.4,.4,1);
+  padding:22px 46px;border-radius:26px;background:linear-gradient(135deg,rgba(255,209,102,.96),rgba(255,154,139,.96));color:#3a1d00;font:800 46px/1.2 var(--sans);letter-spacing:.06em;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.35)}
+#bcCele small{display:block;font:600 22px/1.4 var(--sans);letter-spacing:.1em;opacity:.8;margin-top:6px}
+#bcCele.on{opacity:1;transform:translate(-50%,0) scale(1)}
 .bc-hw-bar{display:none;gap:10px;align-items:center;overflow-x:auto;padding:2px 2px 14px;margin-bottom:12px;scrollbar-width:thin;position:relative;z-index:3;touch-action:pan-x;cursor:grab;overscroll-behavior-x:contain}
 .bc-hw-bar.drag{cursor:grabbing;user-select:none}.bc-hw-bar.drag .bc-hw{pointer-events:none}
 #roster.bcmode .bc-hw-bar{display:flex}
@@ -4642,6 +4649,9 @@ function renderHwTank() {
   document.querySelectorAll('.hw-tank').forEach(tk => {
     const tw = TW();
     tk.querySelector('[data-hw=lbl]').textContent = rv ? `${sp.dino ? '恐龍' : isBcCur() ? '訂正魚' : '任務魚'}・${sp.name}` : isBcCur() && !isJungle() ? '訂正魚' : tw.pet;
+    const bh = isBcCur() && bcCur() ? bcSelHw() : null;
+    tk.classList.toggle('bc-simple', isBcCur());
+    if (isBcCur()) { const t = bh ? bcOweSeats(bh).length : 0, d = bh ? bcFixDone(bh) : 0; tk.querySelector('[data-hw=lbl]').textContent = bh ? '訂正・' + bh.label : '訂正'; tk.querySelector('[data-hw=st]').innerHTML = bh ? `訂正好 <b>${d}</b> / ${t} 人` : '沒有要訂正的'; tk.querySelector('[data-hw=bar]').style.width = (t ? d / t * 100 : 0) + '%'; return; }
     tk.querySelector('[data-hw=st]').innerHTML = rv ? `<b style="color:${RARITY[sp.rarity].hex}">${RARITY[sp.rarity].name}${sp.dino ? '恐龍・' + sizeName(sp) : '魚種'}</b>` : isJungle() ? `孵化 <b>${f.food}</b> / ${f.target} 份` : `已吃 <b>${f.food}</b> / ${f.target} 份`;
     tk.querySelector('[data-hw=bar]').style.width = (f.evolved ? 100 : f.food / f.target * 100) + '%';
     const fe = tk.querySelector('[data-hw=fish]');
@@ -4959,7 +4969,7 @@ function tubeUpdate() {
       label = t.kind === 'pomodoro' ? '番茄鐘' : '倒數'; color = rgb(B); html = '<span class="tp-w">時間到！</span>';
     } else {
       label = '今日任務'; let done = 0, tot = presentN();
-      if (isBcCur()) { const hw = bcCur() ? bcSelHw() : null; name = hw ? hw.label : '訂正'; if (hw) done = bcHwDone(hw); else tot = 0; }
+      if (isBcCur()) { const hw = bcCur() ? bcSelHw() : null; name = hw ? hw.label : '訂正'; if (hw) { const ow = Object.keys(hw.owe || {}).filter(k => bcCounted(+k)); tot = ow.length; done = ow.filter(k => hw.taps[k] && hw.taps[k].kind === 'fix').length; } else tot = 0; }   // 訂正：只算要訂正的人
       else { name = (state.homework && state.homework.title) || ((state.missions || [])[state.missionIdx] || {}).title || ''; done = doneCount(); }
       if (!tot) html = '<span class="tp-s">沒有要訂正的</span>';
       else { const f = clamp(done / tot, 0, 1), all = done >= tot; h = f * 100; color = rgb(all ? G : A);
@@ -5961,7 +5971,12 @@ class Fish {
   }
   gulp() { this.art.classList.remove('gulp'); void this.art.offsetWidth; this.art.classList.add('gulp'); }
   update(dt, t) {
-    if (this.mode === 'swim' && this.walker) { this.dinoUpdate(dt, t); } else if (this.mode === 'swim') {
+    if (this.mode === 'swim' && this.walker) { this.dinoUpdate(dt, t); } else if (this.mode === 'swim' && CDP.until > performance.now()) {
+      if (CDP.t0 == null) CDP.t0 = t;   // 全班訂正完成：魚群繞一圈
+      const n = Math.max(1, fishes.length), i = Math.max(0, fishes.indexOf(this)), a = (t - CDP.t0) * 1.15 + i * 2 * Math.PI / n;
+      const tx = W / 2 + Math.cos(a) * W * .27, ty = H * .52 + Math.sin(a) * H * .2, k = Math.min(1, dt * 2.2);
+      this.x = lerp(this.x, tx, k); this.y = lerp(this.y, ty, k); this.baseY = this.targetY = this.y; this.dir = -Math.sin(a) >= 0 ? 1 : -1; this.tilt = lerp(this.tilt || 0, Math.cos(a) * 18, k);
+    } else if (this.mode === 'swim') {
       this.turnT -= dt;
       this.x += this.dir * 62 * this.speed * this.speedMul * S * dt;
       if ((this.x < LY.xMin && this.dir < 0) || (this.x > LY.xMax && this.dir > 0) || this.turnT <= 0) {
@@ -6298,9 +6313,10 @@ function renderRoster() {
   });
   if (isBcCur()) bcRosterMarks(btns);
   else for (const b of btns) { b.classList.remove('owe', 'a0', 'a1', 'a2', 'a3'); }
-  renderBcBar(); $('#allTask').textContent = isBcCur() ? '全對一起餵' : '全選';
-  const c = isBcCur() ? bcDoneCount() : doneCount(), pct = Math.round(c / presentN() * 100), hw = state.mode === 'homework';
-  $('#countText').innerHTML = `${c} / ${presentN()}<small>人完成</small>`;
+  renderBcBar(); if (isBcCur()) renderHwTank(); $('#allTask').textContent = isBcCur() ? '全對一起餵' : '全選';
+  const bch = isBcCur() ? bcSelHw() : null, c = isBcCur() ? (bch ? bcFixDone(bch) : 0) : doneCount(), pct = Math.round(c / (isBcCur() ? Math.max(1, bch ? bcOweSeats(bch).length : 1) : presentN()) * 100), hw = state.mode === 'homework';
+  $('#countText').innerHTML = isBcCur() ? `${c} / ${bch ? bcOweSeats(bch).length : 0}<small>人訂正好</small>` : `${c} / ${presentN()}<small>人完成</small>`;
+  $('#allTask').style.display = isBcCur() ? 'none' : '';
   $('#countBar').style.width = pct + '%'; $('#pctText').textContent = pct + '%';
   renderMissionTabs();
   renderFeedHead(); renderStats(); refreshSheets();
@@ -7234,6 +7250,8 @@ function bcPendOf(raw, key) {   // 這份作業：座號 → 還沒訂正的那�
 const bcHwList = cid => Object.values(state.bcHw || {}).filter(h => h && h.c === cid && !h.done).sort((a, b) => (a.at || 0) - (b.at || 0));
 function bcSelHw() { const raw = bcCur(); if (!raw) return null; const list = bcHwList(raw.id); let h = list.find(x => x.key === state.bcSel); if (!h && list.length) { h = list[0]; state.bcSel = h.key; } return h || null; }
 const bcCounted = n => n <= N && !isEmptySeat(n) && !isAbsent(n);
+function bcOweSeats(h) { return Object.keys(h.owe || {}).map(Number).filter(n => bcCounted(n)); }   // 這份要訂正的人
+function bcFixDone(h) { return bcOweSeats(h).filter(n => h.taps[n] && h.taps[n].kind === 'fix').length; }
 function bcHwDone(h) { let k = 0; for (let n = 1; n <= N; n++) if (h.taps[n] && bcCounted(n)) k++; return k; }
 const bcDoneCount = () => { const h = bcSelHw(); return h ? bcHwDone(h) : 0; };
 function bcEnsureMission() {
@@ -7251,7 +7269,9 @@ function bcLink(force) {
   }
 }
 // 魚吃的份數＝這份作業點過的人數（請假、空號不算）
-function bcSyncFish(h) {
+function bcSyncFish(h) { return;   // 訂正不再餵任務魚（改成：訂正的人個人 +1、全部訂正完全班慶祝）
+}
+function bcSyncFishOld(h) {
   const f = h.fish, want = bcHwDone(h), cur = isBcCur() && state.homework.fish === f;
   if (f.evolved) { if (want >= presentN() && !hwRevealPending && !Shows.running) { h.done = true; h.doneAt = Date.now(); if (state.bcSel === h.key) { state.bcSel = null; setTimeout(() => { bcLink(true); renderRoster(); }, 0); } } return; }
   f.target = presentN();
@@ -7265,6 +7285,24 @@ function bcRoundDone() {
   const h = state.bcHw && state.bcHw[state.bcSel]; if (h) { h.done = true; h.doneAt = Date.now(); }
   hwRevealPending = false; state.students.forEach(s => s.checked = false); state.round.achieved = false; state.bcSel = null;
   bcLink(true); save(); renderHwTank(); renderRoster(); if (drawerOpen) renderDrawer();
+}
+/* 訂正的人：自己的小魚 +1（記在 students[].bonus，「個人」頁按「帶入儀表板加點」就會加到他的魚） */
+function bcBonus(seat, h, at) { const st = state.students[seat - 1], tap = h.taps[seat]; if (!st || !tap || tap.bid) return;
+  if (!Array.isArray(st.bonus)) st.bonus = []; st.bonus.push({ at, pts: 1, why: '訂正 ' + (h.label || '') }); tap.bid = at; }
+function bcBonusUndo(seat, tap) { const st = state.students[seat - 1]; if (!st || !tap || !tap.bid || !Array.isArray(st.bonus)) return;
+  const i = st.bonus.findIndex(r => r && r.at === tap.bid && /^訂正/.test(r.why || '')); if (i >= 0) st.bonus.splice(i, 1); }
+/* 全班訂正完成：魚群繞成一圈游、冒愛心泡泡，畫面中間跳出「XX 全班訂正完成！」 */
+var CDP = { until: 0, t0: null };
+function playBcCele(label) {
+  return new Promise(res => {
+    let el = document.getElementById('bcCele'); if (!el) { el = document.createElement('div'); el.id = 'bcCele'; document.body.appendChild(el); }
+    el.innerHTML = `${escapeHTML(label || '這份作業')} 全班訂正完成！<small>每個人都把錯的改好了 🎉</small>`;
+    CDP.until = performance.now() + 6000; CDP.t0 = null;
+    requestAnimationFrame(() => el.classList.add('on')); try { Sound.init(); Sound.pop(); setTimeout(() => Sound.pop(), 220); setTimeout(() => Sound.pop(), 440); } catch (e) {}
+    let k = 0; const iv = setInterval(() => { try { FX.bubbles(W * (.3 + Math.random() * .4), H * .82, 5, 60 * S, true); FX.sparkle(W * (.3 + Math.random() * .4), H * (.35 + Math.random() * .3), 4, ['#FF8FA3', '#FFD166', '#FFFFFF']); } catch (e) {} if (++k > 20) clearInterval(iv); }, 260);
+    setTimeout(() => { el.classList.remove('on'); }, 5200);
+    setTimeout(res, 5800);
+  });
 }
 const bcOkList = cls => (cls.log || []).filter(e => e && e.k === 'ok' && e.id);
 function bcTick() {
@@ -7315,7 +7353,7 @@ function bcTick() {
     }
   });
   const asPop = newOk > 0;
-  gone.forEach(([h, s]) => { if (asPop) h.taps[s] = { at: now, kind: 'fix', via: 'bc' }; else delete h.owe[s]; dirty = true; });
+  gone.forEach(([h, s]) => { if (asPop) { h.taps[s] = { at: now, kind: 'fix', via: 'bc' }; bcBonus(+s, h, now); } else delete h.owe[s]; dirty = true; });
   state.bcSeenOk[raw.id] = bcOkList(raw).map(e => e.id);
   bcHwList(raw.id).forEach(h => {
     const m = pend.get(h.key) || new Map();
@@ -7325,7 +7363,13 @@ function bcTick() {
       if (state.bcSel === h.key) state.bcSel = null;
       delete state.bcHw[h.key]; dirty = true; return;
     }
-    if (!m.size && now - (h.last || h.seen) > 3 * 864e5) { h.done = true; dirty = true; }   // 沒人欠、三天沒動：收起來
+    // 沒有人要訂正了（Bubble Check 那邊清空）：這份訂正結束；有人真的訂正過 → 全班慶祝
+    if (!m.size && !state.bcOut.some(x => x.c === raw.id && x.b === h.key && x.k === 'undo')) {
+      h.done = true; h.doneAt = now; h.closed = false; dirty = true;
+      if (!h.cele && Object.values(h.taps).some(t => t && t.kind === 'fix')) { h.cele = now; const lb = h.label; Shows.push(() => playBcCele(lb)); }
+      if (state.bcSel === h.key) { state.bcSel = null; setTimeout(() => { bcLink(true); renderRoster(); renderHwTank(); }, 0); }
+      return;
+    }
     bcSyncFish(h);
   });
   for (const k in state.bcHw) { const h = state.bcHw[k]; if (h.done && now - (h.doneAt || h.last || 0) > 14 * 864e5) { delete state.bcHw[k]; dirty = true; } }
@@ -7356,19 +7400,20 @@ function bcSeatClick(seat, btn) {
       state.bcOut = state.bcOut.filter(n => !mine.includes(n));
       needUndo.forEach(t => { const ref = sent.find(n => n.t === t.id), rid = ref ? ref.id : (tap.notes || {})[t.id] || null; bcPost({ id: bcNoteId(), k: 'undo', c: raw.id, s: seat, t: t.id, b: h.key, task: t, ref: rid, at: now }); });
     }
-    delete h.taps[seat]; h.last = now; bcSyncFish(h); save(); shake(); Sound.note && Sound.note(440, 0, .15, .06);
+    bcBonusUndo(seat, tap); delete h.taps[seat]; h.last = now; bcSyncFish(h); save(); shake(); Sound.note && Sound.note(440, 0, .15, .06);
     renderRoster(); renderBc(); toast(`已收回 ${pad(seat)} 號`); return;
   }
   if (ts && ts.length) {
     if (bcCloud.code && bcCloud.status !== 'live') { toast('Bubble Check 的雲端還沒連上，等一下再點'); return; }
     const ids = {}; ts.forEach(t => { const id = bcNoteId(); ids[t.id] = id; bcPost({ id, k: 'done', c: raw.id, s: seat, t: t.id, b: h.key, at: now }); });
     h.taps[seat] = { at: now, kind: 'fix', via: 'cd', notes: ids }; toast(`${pad(seat)} 號訂正好了 🐟`);
-  } else { h.taps[seat] = { at: now, kind: 'ok' }; toast(`${pad(seat)} 號全對 ⭐`); }
-  h.last = now; bcSyncFish(h); save(); Sound.pop();
+  } else { toast(`${pad(seat)} 號這份不用訂正 👍`); shake(); return; }
+  h.last = now; bcBonus(seat, h, now); bcSyncFish(h); save(); Sound.pop();
   btn.classList.remove('pulse'); void btn.offsetWidth; btn.classList.add('pulse');
   renderRoster(); renderBc();
 }
 async function bcAllGold() {
+  toast('訂正分頁只要點要訂正的同學；全部訂正好就會自動完成'); return;
   const raw = bcCur(), h = bcSelHw(); if (!raw || !h) { toast('目前沒有要訂正的作業'); return; }
   if (hwRevealPending || Shows.running) { toast('訂正魚正在進化，請稍候'); return; }
   const pm = bcPendOf(raw, h.key), list = []; for (let n = 1; n <= N; n++) if (bcCounted(n) && !h.taps[n] && !pm.has(n)) list.push(n);
@@ -7403,9 +7448,9 @@ function bcRosterMarks(btns) {
 function renderBcBar() {
   const bar = $('#bcHwBar'); if (!bar) return; if (!isBcCur()) { if (bar.innerHTML) bar.innerHTML = ''; bar._html = null; return; }
   const raw = bcCur(), list = raw ? bcHwList(raw.id) : [], sel = raw ? bcSelHw() : null;
-  const keepX = bar.scrollLeft, html = list.length ? list.map(h => { const left = presentN() - bcHwDone(h), a = bcAge(h.at);
+  const keepX = bar.scrollLeft, html = list.length ? list.map(h => { const left = bcOweSeats(h).length - bcFixDone(h), a = bcAge(h.at);
       return `<button class="bc-hw ${h === sel ? 'on' : ''}" data-hw="${escapeHTML(h.key)}" title="${h === sel ? '再點一次可以收起這份' : '切換到這份作業'}"><b>${escapeHTML(h.label)}</b><i class="bc-age ${bcAgeCls(a)}">${a ? a + ' 天' : '今天'}</i><em>${left > 0 ? `還有 ${left} 人` : '✓'}</em>${h === sel ? '<span class="bc-x">✕</span>' : ''}</button>`; }).join('')
-      + '<span class="bc-legend"><i class="lg g"></i>全對<i class="lg o"></i>要訂正<i class="lg d"></i>已完成</span>'
+      + '<span class="bc-legend"><i class="lg o"></i>要訂正<i class="lg d"></i>訂正好了</span>'
     : `<span class="bc-legend">${raw ? '目前沒有要訂正的作業 🎉 在 Bubble Check 登記後會出現在這裡' : bcCloud.code && bcCloud.status !== 'live' ? 'Bubble Check ' + (BC_ST[bcCloud.status] || '連線中…') : '還沒連上 Bubble Check'}</span>`;
   if (bar._html === html && bar.childElementCount) return;   // 內容沒變就不重畫（以前每次更新都會跳回最前面）
   bar._html = html; bar.innerHTML = html; bar.scrollLeft = keepX;
@@ -7433,9 +7478,9 @@ function bcSubLine(short) {
   const raw = bcCur(), h = raw ? bcSelHw() : null;
   if (!raw) return bcCloud.code && bcCloud.status !== 'live' ? `訂正　·　${BC_ST[bcCloud.status] || '連線中…'}` : '訂正　·　還沒連上 Bubble Check';
   if (!h) return '訂正　·　目前沒有要訂正的作業 🎉';
-  const done = bcHwDone(h), left = presentN() - done, out = (state.bcOut || []).length;
-  if (short) return `已完成 <b>${done}</b> 人　未完成 <b>${left}</b> 人`;
-  return `${escapeHTML(h.label)}　·　已完成 <b>${done}</b> 人　·　未完成 <b>${left}</b> 人　·　<span class="bc-mail">${out ? `📮 ${out} 張紙條等 Bubble Check 處理` : '✓ 都已記到 Bubble Check'}</span>`;
+  const done = bcFixDone(h), left = bcOweSeats(h).length - done, out = (state.bcOut || []).length;
+  if (short) return `訂正好 <b>${done}</b> 人　還要訂正 <b>${left}</b> 人`;
+  return `${escapeHTML(h.label)}　·　訂正好 <b>${done}</b> 人　·　還要訂正 <b>${left}</b> 人　·　<span class="bc-mail">${out ? `📮 ${out} 張紙條等 Bubble Check 處理` : '✓ 都已記到 Bubble Check'}</span>`;
 }
 function renderBc() {
   const P = $('#ambPanel'); if (!P) return; const on = !!state.settings.bcShow;
@@ -7885,7 +7930,7 @@ function renderShop() {
         <div class="shop-rw">${c.rewards.map((r, i) => `<div class="r"><span title="${escapeHTML(r.name)}">${escapeHTML(r.name)}</span><b>${r.cost}</b><button data-shop-act="rw" data-v="${i}" ${coins >= r.cost ? '' : 'disabled'}>兌換</button></div>`).join('') || '<p class="desc">還沒有兌換品，到教師控制台新增</p>'}</div></div>
     </div>
     ${logs ? `<div class="shop-log"><h5>最近紀錄</h5>${logs}</div>` : ''}
-    <div class="shop-ft"><span class="note">價錢和全班兌換品可以在「教師控制台 → 金幣商店」修改。金幣只在這台儀表板裡使用。</span><button class="btn" data-shop-act="close">關閉</button></div>`;
+    <div class="shop-ft"><span class="note">價錢可以在「教師控制台 → 學生 → 金幣商店」修改。金幣只在這台儀表板裡使用。</span><button class="btn" data-shop-act="close">關閉</button></div>`;
 }
 async function shopAct(act, v) {
   const c = shopCfg(), k = TW().kind;
@@ -7943,10 +7988,7 @@ function shopDrawerHTML() {
   const c = shopCfg();
   return `<div class="sec"><h3>COIN SHOP · 金幣商店</h3>
       <p class="note" style="margin-top:0">全班賣${TW().kind}得到的金幣，點左上角的金幣就能打開商店。抽${TW().kind}會優先補齊圖鑑。</p>
-      <div class="flex gap-2" style="align-items:center;flex-wrap:wrap"><span class="note" style="margin:0">抽一隻</span><input class="field" id="csDraw" type="number" min="1" max="99999" value="${c.draw}" style="width:100px"><span class="note" style="margin:0">畫魚券</span><input class="field" id="csTicket" type="number" min="1" max="99999" value="${c.ticket}" style="width:100px"><button class="btn" data-act="csPrice">儲存價錢</button><button class="btn gold" data-act="shopOpen">打開商店</button></div>
-      <label class="lbl">全班兌換品（花全班的金幣）</label>
-      <div class="rw-list">${c.rewards.map((r, i) => `<div class="rw-row"><span>${escapeHTML(r.name)}</span><b>${r.cost} 金幣</b><button class="rd-undo" data-act="csDel" data-v="${i}">刪除</button></div>`).join('') || '<p class="note">還沒有全班兌換品</p>'}</div>
-      <div class="flex gap-2 mt-2"><input class="field" id="csName" maxlength="20" placeholder="例如：看一部影片" style="flex:1"><input class="field" id="csCost" type="number" min="1" max="99999" placeholder="金幣" style="width:100px"><button class="btn primary" data-act="csAdd">新增</button></div></div>`;
+      <div class="flex gap-2" style="align-items:center;flex-wrap:wrap"><span class="note" style="margin:0">抽一隻</span><input class="field" id="csDraw" type="number" min="1" max="99999" value="${c.draw}" style="width:100px"><span class="note" style="margin:0">畫魚券</span><input class="field" id="csTicket" type="number" min="1" max="99999" value="${c.ticket}" style="width:100px"><button class="btn" data-act="csPrice">儲存價錢</button><button class="btn gold" data-act="shopOpen">打開商店</button></div></div>`;
 }
 function shopDrawerAct(act, v) {
   const c = shopCfg();
