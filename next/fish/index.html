@@ -3362,7 +3362,17 @@ function drawFarmBg(){
   q.strokeStyle = 'rgba(255,255,255,.55)'; q.lineWidth = 1.5; for (let i = 0; i < 26; i++){ const x = R() * W, y = R() * H * 0.85, r = 2 + R() * 6; q.beginPath(); q.arc(x, y, r, 0, 7); q.stroke(); }
 }
 addEventListener('resize', () => { if ($('#farm').classList.contains('on')) drawFarmBg(); });
-function openFarm(v){ fmWeek(); FM.view = v || 'grid'; const fm = $('#farm'); fm.classList.add('on'); if (ROOM.on){ fm.classList.remove('boot'); void fm.offsetWidth; fm.classList.add('boot'); setTimeout(() => fm.classList.remove('boot'), 700); } renderFarm(); drawDecor(); }
+function openFarm(v){ fmWeek(); FM.view = v || 'grid'; const fm = $('#farm'); fm.classList.add('on'); if (ROOM.on){ fm.classList.remove('boot'); void fm.offsetWidth; fm.classList.add('boot'); setTimeout(() => fm.classList.remove('boot'), 700); } renderFarm(); drawDecor();  setTimeout(fmAutoBonus, 600); }
+/* 儀表板的「個人加點」自動帶進來：不用再按「帶入儀表板加點」。只有已經有小魚的座號才帶入，還沒有小魚的等有了再帶 */
+function fmAutoBonus(){ try {
+  const d = dashState(); if (!d || !FARM || !FARM.kids) return; FARM.bsync = FARM.bsync || {};
+  const add = []; let tot = 0;
+  d.students.forEach((st, i) => { const s = i + 1; if (!FARM.kids[s]) return; const last = FARM.bsync[s] || 0, b = (st.bonus || []).filter(x => x && x.at > last); if (!b.length) return;
+    FARM.bsync[s] = Math.max(...b.map(x => x.at)); const p = b.reduce((a, x) => a + (+x.pts || 1), 0); if (p > 0){ add.push([s, p]); tot += p; } });
+  if (!add.length) return; fmSave(); add.forEach(([s, p]) => fmAdd([s], p, null, '儀表板加點'));
+  try { renderFarm(); } catch (e) {} fmToast(`已帶入儀表板加點：${add.length} 位同學、共 ${tot} 分`);
+} catch (e) {} }
+window.addEventListener('storage', e => { if (e.key === DASH_KEY && $('#farm') && $('#farm').classList.contains('on')) { clearTimeout(window.__fmAB); window.__fmAB = setTimeout(fmAutoBonus, 800); } });
 
 /* ---------- 點船艙的「班級魚群系統」螢幕：鏡頭先推近螢幕，再像打開老電視一樣（一條亮線 → 撐開 → 閃一下）進到培育場；關掉時反過來 ---------- */
 const TV = { busy:false, zoomed:false };

@@ -110,12 +110,26 @@ html.t-pastel .shop-it{background:rgba(255,255,255,.08)}
 #ui.portrait .aur-card{grid-template-columns:1fr}
 
 /* ---------- 個人分頁：個別加點・小魚培育・游泳比賽（另一個頁面 fish/，蓋在儀表板上面）---------- */
-#tabs{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+#tabs{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+#centerBody{position:relative}
+.tm-seg{position:absolute;top:10px;right:26px;z-index:3;display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(0,0,0,.28);border:1px solid rgba(170,220,230,.18)}
+.tm-seg button{all:unset;cursor:pointer;padding:7px 16px;border-radius:10px;font:600 17px var(--sans,inherit);color:var(--ink,#e8f4f4);opacity:.72;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tm-seg button:hover{opacity:1}
+.tm-seg button.on{background:#8fd9c4;color:#0e2a2c;opacity:1}
+.tm-seg button svg{width:18px;height:18px}
 .tab-me{color:#ffd9a0}
 html.t-pastel .tab.tab-me{--tc:#D98C7A;--te:#B86E5D}
 #meView{position:fixed;inset:0;z-index:300;display:none;background:#071B2C}
 /* 儀表板不再做個人加點（改到「個人」分頁）：打卡畫面的加點按鈕和加點模式藏起來，舊的點數資料保留不刪 */
-#addPt,#addBanner{display:none!important}
+#roster.bcmode #addPt{display:none}
+#tabGuard{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(6,18,26,.86);backdrop-filter:blur(6px)}
+#tabGuard .tg-box{width:min(640px,90vw);padding:36px 40px;border-radius:24px;background:#13303a;border:1px solid rgba(170,220,230,.25);color:#e8f4f4;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#tabGuard .tg-ic{font-size:44px;opacity:.8}
+#tabGuard h2{font-size:28px;margin:8px 0 14px}
+#tabGuard p{font-size:18px;line-height:1.7;opacity:.85;margin:0 0 22px}
+#tabGuard button{all:unset;cursor:pointer;padding:14px 34px;border-radius:16px;background:#F2B65D;color:#3a2204;font-size:20px;font-weight:700}
+#tabGuard small{display:block;margin-top:14px;font-size:14px;opacity:.65}
+
 html.lang-en .tube-vname{text-orientation:mixed;letter-spacing:.04em;white-space:nowrap}
 html.lang-en #tabs .tab{letter-spacing:0;font-size:.88em;gap:6px;padding-left:4px;padding-right:4px}
 #meView.on{display:block}
@@ -842,6 +856,7 @@ body.bpmf #nbbList.vt li span.upr,body.bpmf #nbbList.vt li span.tcy{font-family:
 .add-banner small{flex:1;font-size:17px;color:rgba(255,236,200,.85);letter-spacing:.06em}
 .add-banner button{height:40px;padding:0 18px;border-radius:12px;font:500 17px var(--sans);letter-spacing:.08em;border:1px solid rgba(255,226,168,.55);background:rgba(0,0,0,.18);color:#FFE2A8;cursor:pointer}
 .add-banner button:disabled{opacity:.35;cursor:default}
+#addPt.holding{box-shadow:0 0 0 3px #F2B65D inset;transform:scale(.97)}
 .add-banner #addDone{background:#F2B65D;color:#3a2204;border-color:#F2B65D;font-weight:700}
 #roster.add-mode{border-color:rgba(242,182,93,.65);box-shadow:0 0 0 2px rgba(242,182,93,.35),0 20px 50px rgba(0,0,0,.35)}
 #roster.add-mode .add-banner{display:flex}
@@ -2119,7 +2134,6 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
     <div id="tabs" class="pe">
       <button class="tab" data-tab="clock"><i data-ic="clock"></i>現在時間</button>
       <button class="tab" data-tab="focus"><i data-ic="hourglass"></i>倒數</button>
-      <button class="tab" data-tab="pomodoro"><span class="ic-o"><i data-ic="tomato"></i></span><span class="ic-p"><i data-ic="timer"></i></span>番茄鐘</button>
       <button class="tab" data-tab="homework"><span class="ic-o"><i data-ic="check"></i></span><span class="ic-p"><i data-ic="sqcheck"></i></span>全班</button>
       <button class="tab tab-me" id="tabMe" type="button" title="個人加點、小魚培育與游泳比賽"><i data-ic="fish"></i>個人</button>
       <button class="tab" data-tab="picker"><i data-ic="dice"></i>抽號</button>
@@ -2149,11 +2163,11 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
           <div id="countText">0<small>COMPLETED</small></div>
           <div class="pbar"><i id="countBar"></i></div>
           <div id="pctText">0%</div>
-          <button class="add-pt" id="addPt" title="幫同學加點：按下後點座號加 1 點">⭐ 加點</button><button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡">全選</button><button class="clear-task" id="clearTask" title="清除全部打卡，任務魚從 0 份重新餵食">清除任務</button>
+          <button class="add-pt" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點">⭐ 個人加點</button><button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡">全選</button><button class="clear-task" id="clearTask" title="清除全部打卡，任務魚從 0 份重新餵食">清除任務</button>
         </div>
       </div>
       <div class="bc-hw-bar" id="bcHwBar"></div>
-      <div class="add-banner" id="addBanner"><span>⭐ 加點模式</span><small>點座號，幫同學加 1 點</small><button id="addUndo" disabled>復原</button><button id="addDone">完成</button></div>
+      <div class="add-banner" id="addBanner"><span>⭐ 個人加點</span><small>老師點座號，幫同學加 1 點（加的點會讓學生自己的小魚長大）</small><button id="addUndo" disabled>復原</button><button id="addDone">完成</button></div>
       <div id="seatGrid"></div>
     </div>
   </section>
@@ -4516,15 +4530,16 @@ const POMO = [[25, 5], [45, 10], [15, 3], [50, 10]];
 const taskChipHTML = () => { const tk = curTask(); return `<div class="task-chip">${taskIcon(tk.icon, 46)}<span>${escapeHTML(tk.name)}</span></div>`; };
 const rewardsHTML = () => `<div class="rewards"><span class="lab">${ic('bolt')}獎勵 REWARDS</span>
   <span class="rw">${ic('bolt')}專注能量 <b>100%</b></span><span class="rw">${ic('food')}完成任務打卡 <b>+1 份飼料</b></span></div>`;
+const tmSegHTML = k => `<div class="tm-seg"><button type="button" data-tmk="focus" class="${k === 'focus' ? 'on' : ''}">${ic('hourglass')}倒數</button><button type="button" data-tmk="pomodoro" class="${k === 'pomodoro' ? 'on' : ''}">${ic('tomato')}番茄鐘</button></div>`;
 function focusIdleHTML() {
-  return `${taskChipHTML()}
+  return `${tmSegHTML('focus')}${taskChipHTML()}
     <div class="qchips">${QUICK.map(q => `<button class="qchip ${state.focusMin === q ? 'on' : ''}" data-min="${q}">${q === 60 ? '1 時' : q + ' 分'}</button>`).join('')}</div>
     <div class="picker-wrap"><div class="picker" id="picker"><span class="pk-sp"></span>${PICK.map(v => `<div class="pk" data-v="${v}">${v}</div>`).join('')}<span class="pk-sp"></span></div><span class="pk-unit">分鐘</span></div>
     ${rewardsHTML()}
     <button class="start-btn" data-act="cStart"><span class="pi">${ic('play')}</span><span id="startLbl">${fmtMS(state.focusMin * 60000)}</span></button>`;
 }
 function pomoIdleHTML() {
-  return `${taskChipHTML()}
+  return `${tmSegHTML('pomodoro')}${taskChipHTML()}
     <div class="qchips">${POMO.map(([w, b]) => `<button class="qchip wide ${state.pomo.work === w && state.pomo.brk === b ? 'on' : ''}" data-pomo="${w},${b}">${w} / ${b}</button>`).join('')}</div>
     <div class="pomo-flow"><span>${ic('bolt')}專注 <b>${state.pomo.work}</b> 分</span><i></i><span>${ic('tomato')}休息 <b>${state.pomo.brk}</b> 分</span><em>第 ${state.timer.round || 1} 輪</em></div>
     <div class="run-time sm" id="pomoIdle">${timeHTML(fmtMS(state.pomo.work * 60000))}</div>
@@ -4734,7 +4749,7 @@ function setAddMode(on) {
   addMode = on; $('#roster').classList.toggle('add-mode', on); addHist = []; $('#addUndo').disabled = true; clearTimeout(addTimer);
   if (on) { bumpAdd(); toast('加點模式：點座號幫同學加 1 點'); }
 }
-function bumpAdd() { clearTimeout(addTimer); addTimer = setTimeout(() => { if (addMode) { setAddMode(false); toast('已自動結束加點模式'); } }, 60000); }
+function bumpAdd() { clearTimeout(addTimer); addTimer = setTimeout(() => { if (addMode) { setAddMode(false); toast('已自動回到全班打卡'); } }, 60000); }
 function addPoint(seat, btn) {
   const st = state.students[seat - 1]; if (!st) return;
   if (!Array.isArray(st.bonus)) st.bonus = [];
@@ -5009,7 +5024,7 @@ function setMode(m) {
   cdUse('t_' + m);
   if (m !== 'noise') Noise.stop();
   state.mode = m; Timer.syncIdle(); save(); rememberView();
-  document.querySelectorAll('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === m));
+  document.querySelectorAll('#tabs .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === (m === 'pomodoro' ? 'focus' : m)));   /* 番茄鐘併在倒數分頁裡 */
   if (curScreen !== 'home' && !(curScreen === 'feed' && m === 'homework')) setScreen('home');
   renderCenter(true); renderRoster();
   if (drawerOpen) renderDrawer();
@@ -6868,17 +6883,22 @@ function renderDrawer() {
     const c = doneCount();
     h += `<div class="sec"><h3>SEATS · 最大座號</h3><div class="flex gap-2"><input class="field" id="classSizeIn" type="number" min="1" max="50" value="${N}" style="flex:1"><button class="btn primary" data-act="classSize">套用</button></div>
       <p class="note mt-2">座號 01～${pad(N)}，實際 ${activeN()} 人（最多 50 號）。有跳號的座號，在下方學生列表按「空號」。</p></div>
+      <div class="sec"><h3>REWARDS · 點數兌換品</h3>
+      <p class="note" style="margin-top:0">每完成一次任務得 1 點。在下方學生列表按「兌換」扣點；累計完成次數不會減少。按錯可以在「紀錄」裡撤銷。</p>
+      <div class="rw-list">${state.rewards.map((r, i) => `<div class="rw-row"><span>${escapeHTML(r.name)}</span><b>${r.cost} 點</b><button class="rd-undo" data-act="rwDel" data-v="${i}">刪除</button></div>`).join('') || '<p class="note">還沒有兌換品</p>'}</div>
+      <div class="flex gap-2 mt-2"><input class="field" id="rwName" maxlength="20" placeholder="兌換品，例如：換座位一天" style="flex:1"><input class="field" id="rwCost" type="number" min="1" max="999" placeholder="點數" style="width:90px"><button class="btn primary" data-act="rwAdd">新增</button></div></div>
       ${shopDrawerHTML()}
       <div class="sec"><h3>STUDENTS · 學生管理</h3><div class="info-box">本輪已完成 <b class="m">${c}</b> / ${activeN()}　·　未完成 <b class="m">${activeN() - c}</b>${state.emptySeats.length ? `　·　空號 ${state.emptySeats.filter(n => n <= N).map(pad).join('、')}` : ''}</div>
       <p class="note mt-2">在任務打卡畫面，已打卡的座號再點一次可以取消；右上角「清除任務」可以全部重來。<br>座號跳號（例如有人轉出）時，按該座號的「空號」：不列入人數、完成度、抽號和全選，過去的紀錄會保留。</p></div><div class="sec">`;
     state.students.forEach((s, i) => {
       const em = isEmptySeat(i + 1);
-      h += `<div class="row ${em ? 'is-empty' : ''}"><span class="no">${pad(i + 1)}</span><span class="st">${em ? '<span class="tag">空號</span>' : s.checked ? '<span class="tag ok">已完成</span>' : '<span class="tag">未完成</span>'}</span>
+      h += `<div class="row ${em ? 'is-empty' : ''}"><span class="no">${pad(i + 1)}</span><span class="st">${em ? '<span class="tag">空號</span>' : s.checked ? '<span class="tag ok">已完成</span>' : '<span class="tag">未完成</span>'}　完成 ${ptsTotal(s)}・<b class="pt">可用 ${ptsLeft(s)} 點</b></span>
         <button class="btn sm" data-act="check" data-v="${i + 1}" ${s.checked || em ? 'disabled' : ''}>打卡</button>
         <button class="btn sm" data-act="uncheck" data-v="${i + 1}" ${!s.checked || em ? 'disabled' : ''}>取消</button>
         <button class="btn sm ${em ? 'on' : ''}" data-act="emptySeat" data-v="${i + 1}" title="轉出或沒有人的座號設為空號">${em ? '恢復' : '空號'}</button>
-</div>`;
-      /* 個人加點紀錄、兌換紀錄已移到「個人」分頁；舊資料仍保留在 students[].bonus / redeems */
+        <button class="btn sm gold-sm" data-act="redeem" data-v="${i + 1}" ${em ? 'disabled' : ''}>兌換</button>
+        <button class="btn sm ${openRecords === i + 1 ? 'on' : ''}" data-act="records" data-v="${i + 1}">紀錄</button></div>`;
+      if (openRecords === i + 1) h += `<div class="records">${(s.bonus || []).length ? `<div class="rd-h">加點紀錄</div>${s.bonus.map((r, j) => ({ r, j })).reverse().slice(0, 30).map(({ r, j }) => `${fmtStamp(r.at)}　老師加點　+${r.pts} 點 <button class="rd-undo" data-act="bonusUndo" data-v="${i + 1}" data-i="${j}">撤銷</button>`).join('<br>')}` : ''}${s.redeems.length ? `<div class="rd-h">兌換紀錄</div>${s.redeems.map((r, j) => ({ r, j })).reverse().map(({ r, j }) => `${fmtStamp(r.at)}　${escapeHTML(r.item)}　−${r.pts} 點 <button class="rd-undo" data-act="rdUndo" data-v="${i + 1}" data-i="${j}">撤銷</button>`).join('<br>')}<div class="rd-h">完成紀錄</div>` : ''}${s.records.length ? s.records.slice().reverse().map((r, j) => `#${s.records.length - j}　${fmtStamp(r)}`).join('<br>') : '尚無完成紀錄'}</div>`;
     });
     h += '</div>';
   } else if (drawerTab === 'fish') {
@@ -7160,6 +7180,7 @@ async function bcConnect() {
   if (bcCloud.unsubMs) { try { bcCloud.unsubMs(); } catch (e) {} bcCloud.unsubMs = null; }
   if (bcCloud.unsubPub) { for (const u of bcCloud.unsubPub) { try { u(); } catch (e) {} } bcCloud.unsubPub = null; }
   if (bcCloud.unsubNb) { try { bcCloud.unsubNb(); } catch (e) {} bcCloud.unsubNb = null; }
+  if (tabPaused) return;
   const cx = typeof cdxActive === 'function' && cdxActive() ? cdxCur().id : null;
   const code = cx ? 'cdx:' + cx : state.settings.bcShow ? bcCode() : null; bcCloud.code = code; bcCloud.data = null;
   if (!code) { bcCloud.status = 'off'; bcAfter(); return; }
@@ -7657,6 +7678,7 @@ function onCenterClick(e) {
   if (b.dataset.act === 'pkReset') { if (!picking) { state.picker.drawn = []; pkLast = null; save(); updatePicker(); toast('已重新開始抽號'); } return; }
   if (b.dataset.act === 'pkRepeat') { state.picker.noRepeat = !state.picker.noRepeat; save(); updatePicker(); return; }
   if (b.dataset.act === 'tzMenu') { tzMenuOpen = !tzMenuOpen; document.querySelector('.tz-menu')?.classList.toggle('open', tzMenuOpen); return; }
+  if (b.dataset.tmk) { if (!Timer.active()) setMode(b.dataset.tmk); return; }
   if (b.dataset.pomo) { const [w, br] = b.dataset.pomo.split(',').map(Number); state.pomo = { work: w, brk: br }; Timer.syncIdle(); save(); renderCenter(); return; }
   switch (b.dataset.act) {
     case 'cStart': cdUse(state.timer && state.timer.kind === 'pomodoro' ? 'tm_pomo' : 'tm_focus'); Timer.start(); break;
@@ -7669,7 +7691,38 @@ function onCenterClick(e) {
   }
 }
 
+/* 同一台電腦只讓一個分頁使用儀表板：兩個分頁同時開會互相蓋掉資料（打卡、作業卡住），所以後開的分頁先暫停，讓老師選要用哪一個 */
+const TAB_LOCK = STORE_KEY + '-tab', TAB_NONCE = Math.random().toString(36).slice(2), TAB_FRESH = 7000;
+let tabPaused = false, tabBeat = 0;
+function tabLockGet() { try { return JSON.parse(localStorage.getItem(TAB_LOCK) || 'null'); } catch (e) { return null; } }
+function tabClaim() { try { localStorage.setItem(TAB_LOCK, JSON.stringify({ id: TAB_NONCE, t: Date.now() })); } catch (e) {} }
+function tabStartBeat() { clearInterval(tabBeat); tabClaim();
+  tabBeat = setInterval(() => { if (tabPaused) return; const l = tabLockGet(); if (l && l.id !== TAB_NONCE && Date.now() - (l.t || 0) < TAB_FRESH) { tabPause(); return; } tabClaim(); }, 2000); }
+function tabGuardEarly() {
+  let take = false; try { take = sessionStorage.getItem('cd-tab-take') === '1'; sessionStorage.removeItem('cd-tab-take'); } catch (e) {}
+  const l = tabLockGet();
+  if (!take && l && l.id !== TAB_NONCE && Date.now() - (l.t || 0) < TAB_FRESH) { tabPaused = true; saveLocked = true; return true; }
+  tabClaim(); return false;
+}
+function tabPause() {
+  tabPaused = true; saveLocked = true; clearTimeout(saveTimer); clearInterval(tabBeat);
+  try { Ambient.stop(); } catch (e) {} try { Noise.stop(); } catch (e) {}
+  try { if (bcCloud.unsub) bcCloud.unsub(); bcCloud.unsub = null; } catch (e) {}
+  tabShow();
+}
+function tabShow() {
+  if (document.getElementById('tabGuard')) return;
+  const d = document.createElement('div'); d.id = 'tabGuard';
+  d.innerHTML = `<div class="tg-box"><div class="tg-ic">⧉</div><h2>班級儀表板已經在另一個分頁開著</h2>
+    <p>同一台電腦一次只能在一個分頁使用，不然兩個分頁會互相蓋掉資料（打卡、作業會卡住）。<br>這個分頁已經暫停，不會存任何資料。</p>
+    <button type="button" id="tgTake">改在這個分頁使用</button><small>按下後，另一個分頁會自動暫停；資料會用最新的那份。</small></div>`;
+  document.body.appendChild(d);
+  d.querySelector('#tgTake').onclick = () => { tabClaim(); try { sessionStorage.setItem('cd-tab-take', '1'); } catch (e) {} location.reload(); };
+}
+window.addEventListener('storage', e => { if (e.key !== TAB_LOCK || tabPaused) return; const l = tabLockGet(); if (l && l.id !== TAB_NONCE) tabPause(); });
+window.addEventListener('pagehide', () => { if (tabPaused) return; const l = tabLockGet(); if (l && l.id === TAB_NONCE) { try { localStorage.removeItem(TAB_LOCK); } catch (e) {} } });
 function init() {
+  const tabBusy = tabGuardEarly();
   ensureMissions(); migrateWxPlace();
   document.querySelectorAll('i[data-ic]').forEach(e => e.outerHTML = ic(e.dataset.ic));
   buildScene(); layout(); buildRoster(); buildFish(); buildSchools();
@@ -7751,8 +7804,13 @@ function init() {
   $('#clearTask').addEventListener('click', () => { Sound.init(); clearTask(); });
   $('#allTask').addEventListener('click', () => { Sound.init(); checkAllTask(); });
   setInterval(() => { if (state.absent && state.absent.d !== absDay()) { absentList(); renderRoster(); renderHwTank(); updatePicker(); } }, 60000);
-  $('#addPt').addEventListener('click', () => { Sound.init(); toast('個人加點改到上方「個人」分頁'); });
-  $('#addDone').addEventListener('click', () => { setAddMode(false); toast('已結束加點模式'); });
+  /* 個人加點：要長按 0.5 秒才進入（避免學生以為是打卡、誤按幫自己加點）；1 分鐘沒動作自動回到全班打卡 */
+  (function () { const b = $('#addPt'); let t = 0, ok = false;
+    const go = () => { ok = true; b.classList.remove('holding'); Sound.init(); setAddMode(true); toast('個人加點：點座號 +1；1 分鐘沒動作會自動回到全班打卡'); };
+    b.addEventListener('pointerdown', e => { if (e.button) return; ok = false; b.classList.add('holding'); t = setTimeout(go, 500); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => b.addEventListener(k, () => { clearTimeout(t); b.classList.remove('holding'); }));
+    b.addEventListener('click', () => { if (!ok && !addMode) toast('長按「個人加點」0.5 秒進入'); }); })();
+  $('#addDone').addEventListener('click', () => { setAddMode(false); toast('已回到全班打卡'); });
   $('#addUndo').addEventListener('click', undoAdd);
   $('#mqEditBtn').addEventListener('click', () => editMarquee(true));
   $('#rpTabs').addEventListener('click', e => { const b = e.target.closest('.rp-tab'); if (b) setRightTab(b.dataset.rp); });
@@ -7884,7 +7942,7 @@ function init() {
   document.addEventListener('keydown', e => {
     if (e.target.matches('input,textarea') || $('#modal').classList.contains('show') || $('#schedEd').classList.contains('show') || $('#ttEd').classList.contains('show') || $('#pModal').classList.contains('show') || $('#rdModal').classList.contains('show') || $('#setup').classList.contains('show') || $('#news').classList.contains('show') || $('#paint').classList.contains('show')) return;
     const k = e.key.toLowerCase();
-    if (k >= '1' && k <= '6') setMode(TAB_IDS[+k - 1]);
+    if (k >= '1' && k <= '5') setMode(['clock', 'focus', 'homework', 'picker', 'noise'][+k - 1]);
     else if (k === ' ' && state.mode === 'picker') { e.preventDefault(); Sound.init(); drawNumber(); }
     else if (k === ' ') { e.preventDefault(); Sound.init(); const st = state.timer.status; st === 'running' ? Timer.pause() : st === 'paused' ? Timer.resume() : Timer.start(); }
     else if (k === 'f') toggleFullscreen(); else if (k === 't') openDrawer(); else if (k === 'h') setHidden(!uiHidden); else if (k === 'z') setZoom(!zoomed);
@@ -8191,6 +8249,7 @@ async function cdUseFlush() {
 setTimeout(cdUseFlush, 9000);
 
 try { init(); } finally { requestAnimationFrame(() => requestAnimationFrame(cdReveal)); }
+if (tabPaused) setTimeout(tabPause, 0); else tabStartBeat();
 </script>
 <script>
 /* 馬卡龍版左上角的任務魚：顯示目前全班正在養的那一隻（只讀資料，不改任何狀態） */
