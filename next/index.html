@@ -122,6 +122,42 @@ html.t-pastel .tab.tab-me{--tc:#D98C7A;--te:#B86E5D}
 #meView{position:fixed;inset:0;z-index:300;display:none;background:#071B2C}
 /* 儀表板不再做個人加點（改到「個人」分頁）：打卡畫面的加點按鈕和加點模式藏起來，舊的點數資料保留不刪 */
 #roster.bcmode #addPt{display:none}
+/* 任務切換：‹ 目前任務 › ＋ 全部（面板） */
+#roster .roster-head #rosterTitle{flex:0 1 auto;flex-basis:auto;overflow:visible;margin-right:12px;gap:8px;display:flex;align-items:center;min-width:0}
+#rosterTitle .ms-ar{width:44px;height:48px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid rgba(170,220,230,.22);color:#cfe9ea;font-size:26px;line-height:1;flex:0 0 auto}
+#rosterTitle .ms-cur{height:48px;max-width:420px;padding:0 18px;border-radius:14px;background:rgba(143,217,196,.16);border:1.5px solid #8fd9c4;color:#eafaf6;display:flex;align-items:center;gap:12px;min-width:0}
+#rosterTitle .ms-cur.bc{border-color:#F2B65D;background:rgba(242,182,93,.14)}
+#rosterTitle .ms-cur b{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rosterTitle .ms-cur span{font:600 17px var(--mono,monospace);opacity:.8;white-space:nowrap}
+#rosterTitle .ms-all{height:48px;padding:0 14px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(170,220,230,.22);color:#dff3f3;font-size:17px;white-space:nowrap;flex:0 0 auto}
+#rosterTitle .ms-all i{font-style:normal;background:#F2B65D;color:#3a2204;border-radius:10px;padding:0 8px;font-weight:700;font-size:15px;margin:0 2px}
+#rosterTitle .ms-all i.z{background:rgba(255,255,255,.18);color:#dff3f3}
+#bcHwBar{display:none!important}
+#msPanel{position:absolute;left:14px;right:14px;bottom:12px;min-height:calc(100% - 24px);max-height:680px;z-index:60;border-radius:22px;background:rgba(10,30,40,.97);border:1px solid rgba(170,220,230,.25);box-shadow:0 18px 50px rgba(0,0,0,.5);padding:16px 24px;color:#e8f4f4;overflow:auto}
+#msPanel h4{margin:0 0 8px;font-size:16px;letter-spacing:2px;color:#cfe9ea;display:flex;align-items:center;gap:12px}
+#msPanel h4 span{letter-spacing:0;font-size:14px;opacity:.6;font-weight:400}
+#msPanel .ms-x,#msPanel .ms-off,#msPanel .ms-ed{appearance:none;-webkit-appearance:none;font-family:inherit;cursor:pointer;box-shadow:none}
+#msPanel .ms-x{position:absolute;right:18px;top:12px;font-size:15px;color:#cfe9ea;background:rgba(255,255,255,.08);border:1px solid rgba(170,220,230,.2);border-radius:10px;padding:4px 12px}
+#msPanel .ms-off{margin-left:auto;font-size:14px;letter-spacing:0;color:#f2b65d;background:transparent;padding:3px 12px;border:1px solid rgba(242,182,93,.45);border-radius:10px}
+#msPanel .ms-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:12px}
+#msPanel .ms-c{position:relative;min-height:56px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(170,220,230,.16);padding:8px 12px;display:flex;flex-direction:column;justify-content:center;gap:6px;cursor:pointer}
+#msPanel .ms-c:hover{background:rgba(255,255,255,.1)}
+#msPanel .ms-c b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:44px}
+#msPanel .ms-c.bc b{padding-right:0}
+#msPanel .ms-c small{position:absolute;right:12px;top:9px;font:600 13px var(--mono,monospace);opacity:.75}
+#msPanel .ms-c em{font-style:normal;font-size:13px;opacity:.75}
+#msPanel .ms-c .pb{height:6px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+#msPanel .ms-c .pb i{display:block;height:100%;background:#8fd9c4}
+#msPanel .ms-c.on{border:2px solid #8fd9c4;background:rgba(143,217,196,.14)}
+#msPanel .ms-c.bc.on{border-color:#F2B65D;background:rgba(242,182,93,.12)}
+#msPanel .ms-c.done{opacity:.45}
+#msPanel .ms-c.done b::before{content:'✓ ';color:#8fd9c4}
+#msPanel .ms-c.add{border-style:dashed;align-items:center;font-size:17px;opacity:.85}
+#msPanel .ms-c .bc-age{font-size:12px;padding:3px 8px;margin-left:8px;vertical-align:2px}
+#msPanel .ms-ed{position:absolute;right:8px;bottom:6px;font-size:12px;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25);color:#eafaf6}
+#msPanel .ms-c.on:not(.bc) .pb{margin-right:96px}
+#msPanel .ms-none{grid-column:1/-1;opacity:.7;margin:4px 0}
+
 #tabGuard{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(6,18,26,.86);backdrop-filter:blur(6px)}
 #tabGuard .tg-box{width:min(640px,90vw);padding:36px 40px;border-radius:24px;background:#13303a;border:1px solid rgba(170,220,230,.25);color:#e8f4f4;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 #tabGuard .tg-ic{font-size:44px;opacity:.8}
@@ -6245,18 +6281,37 @@ async function editMission(k) {
   if (k === state.missionIdx) state.homework.title = r.value; m.title = r.value;
   save(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer();
 }
+/* 任務一多就擠成一排看不到：平常只顯示目前的任務（‹ › 切換），按「全部」打開面板，任務和訂正排成格子 */
+function msOrder() { const vis = state.missions.map((m, i) => i).filter(i => !state.missions[i].bc || bcTaskOn()); return [...vis.filter(i => !state.missions[i].bc), ...vis.filter(i => state.missions[i].bc)]; }
+function msDone(i) { const m = state.missions[i]; return i === state.missionIdx ? doneCount() : m.checked.filter(n => n <= N && !isEmptySeat(n) && !isAbsent(n)).length; }
 function renderMissionTabs() {
-  ensureMissions(); const A = presentN(), vis = state.missions.map((m, i) => i).filter(i => !state.missions[i].bc || bcTaskOn());
-  $('#roster').classList.toggle('multi', vis.length > 1); $('#roster').classList.toggle('bcmode', isBcCur());
-  const bcRaw = bcTaskOn() ? bcCur() : null, bcN = bcRaw ? bcHwList(bcRaw.id).length : -1;
-  const rt = $('#rosterTitle'), keepX = rt.scrollLeft; rt.classList.toggle('many', vis.length > 4);
-  rt.innerHTML = [...vis.filter(i => !state.missions[i].bc), ...vis.filter(i => state.missions[i].bc)].map(i => {
-    const m = state.missions[i], on = i === state.missionIdx;
-    if (m.bc) return `<button class="m-tab bc-tab ${on ? 'on' : ''} ${bcN === 0 ? 'all' : ''}" data-mi="${i}" title="${on ? '再點一次可以關掉訂正打卡' : '切換到訂正'}"><span class="mt-name">訂正</span><span class="mt-ct">${bcN < 0 ? '…' : bcN ? bcN + ' 份' : '✓'}</span>${on ? '<span class="mt-ed">✕</span>' : ''}</button>`;
-    const done = on ? doneCount() : m.checked.filter(n => n <= N && !isEmptySeat(n) && !isAbsent(n)).length, all = done >= A;
-    return `<button class="m-tab ${on ? 'on' : ''} ${all ? 'all' : ''}" data-mi="${i}" title="${on ? '再點一次可以改名或刪除' : '切換到這個任務'}"><span class="mt-name">${escapeHTML(on ? state.homework.title || m.title : m.title)}</span><span class="mt-ct">${done}/${A}</span>${on ? '<span class="mt-ed">✎</span>' : ''}</button>`;
-  }).join('') + (state.missions.filter(m => !m.bc).length < MISSION_MAX ? `<button class="m-add" data-madd="1" title="新增任務（最多 ${MISSION_MAX} 個）">＋ 任務</button>` : '') + (state.settings.bcShow && !bcTaskOn() ? '<button class="m-add bc-add" data-bcadd="1" title="打開 Bubble Check 的訂正打卡">＋ 訂正</button>' : '');
-  rt.scrollLeft = keepX; const on = rt.querySelector('.m-tab.on'); if (on && rt.classList.contains('many') && rt._on !== on.dataset.mi) { rt._on = on.dataset.mi; const x = on.offsetLeft - rt.offsetLeft; if (x < rt.scrollLeft || x + on.offsetWidth > rt.scrollLeft + rt.clientWidth - 120) rt.scrollLeft = Math.max(0, x - 40); }
+  ensureMissions(); const A = presentN(), ord = msOrder();
+  $('#roster').classList.toggle('multi', ord.length > 1); $('#roster').classList.toggle('bcmode', isBcCur());
+  const bcRaw = bcTaskOn() ? bcCur() : null, bcN = bcRaw ? bcHwList(bcRaw.id).length : -1, nT = state.missions.filter(m => !m.bc).length;
+  const cur = state.missions[state.missionIdx] || {}, sel = cur.bc && bcRaw ? bcSelHw() : null;
+  const name = cur.bc ? (sel ? '訂正・' + sel.label : '訂正') : (state.homework.title || cur.title || '任務');
+  const ct = cur.bc ? (sel ? `${bcFixDone(sel)}/${bcOweSeats(sel).length}` : bcN > 0 ? bcN + ' 份' : '') : `${msDone(state.missionIdx)}/${A}`;
+  const more = ord.length > 1 || bcN > 0;
+  $('#rosterTitle').innerHTML = `${more ? '<button type="button" class="ms-ar" data-msnav="-1" title="上一個">‹</button>' : ''}<button type="button" class="ms-cur ${cur.bc ? 'bc' : ''}" data-mspanel="1" title="看全部任務和訂正"><b>${escapeHTML(name)}</b><span>${ct}</span></button>${more ? '<button type="button" class="ms-ar" data-msnav="1" title="下一個">›</button>' : ''}`
+    + `<button type="button" class="ms-all" data-mspanel="1" title="看全部任務和訂正">全部任務 <i>${nT}</i>${bcN >= 0 ? `＋ 訂正 <i class="${bcN ? '' : 'z'}">${bcN}</i>` : ''} ▾</button>`;
+  if (document.getElementById('msPanel')) msPanelRender();
+}
+function msNav(d) { const ord = msOrder(); if (ord.length < 2) return; const k = ord.indexOf(state.missionIdx); const n = ord[(k + d + ord.length) % ord.length]; if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; } switchMission(n); }
+function msPanelOpen() { if (document.getElementById('msPanel')) { msPanelClose(); return; } const d = document.createElement('div'); d.id = 'msPanel'; $('#roster').appendChild(d); msPanelRender(); }
+function msPanelClose() { const d = document.getElementById('msPanel'); if (d) d.remove(); }
+function msPanelRender() {
+  const d = document.getElementById('msPanel'); if (!d) return; const A = presentN();
+  const tasks = state.missions.map((m, i) => i).filter(i => !state.missions[i].bc);
+  tasks.sort((a, b) => (msDone(a) >= A) - (msDone(b) >= A));
+  const card = i => { const m = state.missions[i], on = i === state.missionIdx, dn = msDone(i), all = dn >= A;
+    return `<div class="ms-c ${on ? 'on' : ''} ${all ? 'done' : ''}" data-mpick="${i}"><b>${escapeHTML(on ? state.homework.title || m.title : m.title)}</b><small>${dn}/${A}</small><div class="pb"><i style="width:${Math.min(100, dn / Math.max(1, A) * 100)}%"></i></div>${on ? `<button type="button" class="ms-ed" data-medit="${i}">✎ 改名／刪除</button>` : ''}</div>`; };
+  let h = `<button type="button" class="ms-x" data-msclose="1">✕ 關閉</button><h4>今日任務　${tasks.length} 項<span>未完成在前・完成的變淡</span></h4><div class="ms-grid">${tasks.map(card).join('')}${tasks.length < MISSION_MAX ? '<div class="ms-c add" data-madd="1">＋ 新增任務</div>' : ''}</div>`;
+  if (bcTaskOn()) {
+    const raw = bcCur(), list = raw ? bcHwList(raw.id) : [], sel = isBcCur() && raw ? bcSelHw() : null;
+    h += `<h4>訂正　${list.length} 份<span>放越久越紅</span><button type="button" class="ms-off" data-bcoff="1">關掉訂正</button></h4><div class="ms-grid">${list.map(x => { const left = bcOweSeats(x).length - bcFixDone(x), a = bcAge(x.at), on = x === sel;
+      return `<div class="ms-c bc ${on ? 'on' : ''}" data-mbc="${escapeHTML(x.key)}"><b>${escapeHTML(x.label)}<i class="age bc-age ${bcAgeCls(a)}">${a ? a + ' 天' : '今天'}</i></b><em>還有 ${left} 人</em>${on ? `<button type="button" class="ms-ed" data-mbcclose="${escapeHTML(x.key)}">收起</button>` : ''}</div>`; }).join('') || '<p class="ms-none">目前沒有要訂正的作業 🎉 在 Bubble Check 登記後會出現在這裡</p>'}</div>`;
+  } else if (state.settings.bcShow) h += `<h4>訂正</h4><div class="ms-grid"><div class="ms-c add" data-bcadd="1">＋ 打開訂正打卡</div></div>`;
+  d.innerHTML = h;
 }
 // 小視窗：輸入文字（可選刪除）
 /* ---------- 個人點數兌換：每完成一次任務 1 點；兌換扣「可用點數」，累計完成次數不變 ---------- */
@@ -7857,11 +7912,25 @@ function init() {
     bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end); bar.addEventListener('lostpointercapture', end);
   })($('#rosterTitle'));
   $('#rosterTitle').addEventListener('click', e => {
-    if (Date.now() - (e.currentTarget._dragEnd || 0) < 250) return;
-    const t = e.target.closest('[data-mi]'); if (t) { const k = +t.dataset.mi; if (k === state.missionIdx) editMission(k); else switchMission(k); return; }
-    if (e.target.closest('[data-madd]')) addMission();
-    if (e.target.closest('[data-bcadd]')) { Sound.init(); bcTaskSet(true); }
+    if (Date.now() - (e.currentTarget._dragEnd || 0) < 250) return; Sound.init();
+    const nv = e.target.closest('[data-msnav]'); if (nv) { msPanelClose(); msNav(+nv.dataset.msnav); return; }
+    if (e.target.closest('[data-mspanel]')) msPanelOpen();
   });
+  $('#roster').addEventListener('click', e => {
+    const d = e.target.closest('#msPanel'); if (!d) return; Sound.init();
+    if (e.target.closest('[data-msclose]')) { msPanelClose(); return; }
+    const ed = e.target.closest('[data-medit]'); if (ed) { msPanelClose(); editMission(+ed.dataset.medit); return; }
+    const bx = e.target.closest('[data-mbcclose]'); if (bx) { msPanelClose(); bcSelect(bx.dataset.mbcclose); return; }
+    if (e.target.closest('[data-bcoff]')) { msPanelClose(); bcTaskSet(false); return; }
+    if (e.target.closest('[data-bcadd]')) { msPanelClose(); bcTaskSet(true); return; }
+    if (e.target.closest('[data-madd]')) { msPanelClose(); addMission(); return; }
+    const pk = e.target.closest('[data-mpick]'); if (pk) { const k = +pk.dataset.mpick; msPanelClose(); if (k !== state.missionIdx) { if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; } switchMission(k); } return; }
+    const bc = e.target.closest('[data-mbc]'); if (bc) { const key = bc.dataset.mbc; msPanelClose();
+      const k = state.missions.findIndex(m => m.bc); if (k >= 0 && k !== state.missionIdx) { if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; } switchMission(k); }
+      if (key !== state.bcSel) bcSelect(key); return; }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') msPanelClose(); });
+  document.addEventListener('pointerdown', e => { const d = document.getElementById('msPanel'); if (d && !d.contains(e.target) && !e.target.closest('[data-mspanel]')) msPanelClose(); }, true);
   $('#schedList').addEventListener('click', e => { const r = e.target.closest('.srow'); if (r) { Sound.init(); focusFromSchedule(+r.dataset.i); } });
   $('#ambList').addEventListener('click', e => { const a = e.target.closest('[data-amb]'); if (!a) return; cdUse('amb'); Sound.init(); state.ambient.id = a.dataset.amb; save(); if (Noise.on) { Noise.ambWas = a.dataset.amb !== 'none'; if (Noise.ambWas) toast('音量偵測中，停止偵測後才會播放環境音'); } else Ambient.play(a.dataset.amb); renderAmbient(); });
   $('#layBtn').addEventListener('click', () => { state.settings.wide = !state.settings.wide; save(); applyWide(true); });
