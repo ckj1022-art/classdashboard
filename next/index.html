@@ -1680,6 +1680,9 @@ html.t-jungle .panel{background:linear-gradient(155deg,rgba(22,46,35,.44),rgba(5
   -webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(0,0,0,.25),0 24px 60px rgba(0,0,0,.42)}
 html.t-jungle body.bg-paused .panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(155deg,rgba(18,38,29,.90),rgba(5,14,10,.94))}
+/* 侏羅紀＋省電（舊電腦）：毛玻璃模糊每一格都要重算，很吃顯示卡 → 改成不透明的面板 */
+html.t-jungle body.perf-eco .panel,html.t-jungle body.perf-min .panel{background:linear-gradient(155deg,rgba(18,38,29,.92),rgba(5,14,10,.95))}
+html.t-jungle body.perf-eco *,html.t-jungle body.perf-min *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html.t-jungle .modal-card{background:linear-gradient(160deg,rgba(18,40,30,.90),rgba(5,14,10,.95));border:1px solid rgba(190,255,220,.2);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 html.t-jungle #drawer{background:linear-gradient(180deg,rgba(10,24,18,.86),rgba(4,11,8,.92));-webkit-backdrop-filter:blur(22px) saturate(1.2);backdrop-filter:blur(22px) saturate(1.2);border-left:1px solid rgba(190,255,220,.16)}
 html.t-jungle .nav-btn.on{background:linear-gradient(180deg,#8dfbb4,#63e794);color:#04180d;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 26px rgba(110,245,160,.32)}
@@ -3158,9 +3161,9 @@ function createHerd(cv,opt){opt=Object.assign({detail:'low',size:.075,max:30,swa
     
     // 哪裡可以走（x、y 是插畫上的比例位置）：整片草地，扣掉右下的小河、左下的石頭蕨葉、右上的樹叢
     walk:(x,y)=>y>.49&&y<.845&&x>.11&&x<.955&&!(y>.63+(1-x)*.5)&&!(x<.46&&y>.7)&&!(x<.2&&y>.6)&&!(x>.88&&y<.56)},opt.photo);
-  let paused=false,inited=false;let roster=[],queue=[],alive=true,t=0,last=performance.now(),size=opt.size,detail=opt.detail,max=opt.max,swap=opt.swap,auto=opt.auto,fps=60,fAcc=0,fN=0,swapT=swap,wakeT=0,slow=0,fast=0,cavePx=[0,0];
+  let paused=false,inited=false;let roster=[],queue=[],alive=true,t=0,last=performance.now(),size=opt.size,detail=opt.detail,max=opt.max,swap=opt.swap,auto=opt.auto,fps=60,fAcc=0,fN=0,swapT=swap,wakeT=0,slow=0,fast=0,cavePx=[0,0],rs=opt.scale||1,lastR=0;   // rs＝畫布解析度比例（舊電腦會自動調低）
   const sl=Math.hypot(...PH.sun),sun=PH.sun.map(x=>x/sl),rnd=Math.random,CU=(PH.cave[0]-PH.cx)/PH.rx,CW=(PH.cave[1]-PH.cy)/PH.ry,caveBuf=R.buf(caveVox().mesh()),CK=3.25,CH=16;   // CK＝山洞大小（原本 6.5，縮小一半放在遠方當示意）
-  const resize=()=>{const dpr=Math.min(window.devicePixelRatio||1,2),w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight;if(cv.width!=Math.round(w*dpr)||cv.height!=Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}};
+  const resize=()=>{const dpr=Math.min(window.devicePixelRatio||1,1.5)*rs,w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight;if(cv.width!=Math.round(w*dpr)||cv.height!=Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}};
   // 傳說恐龍：用金色加上牠自己的發光色，做成光環和光點的顏色
   const legendOf=it=>{if(it.spec.rar!=='傳說')return null;if(!it.lg){const g=it.spec.P.glow||[255,210,90],m=Math.max(1,g[0],g[1],g[2]),c=[(1+g[0]/m)/2,(.84+g[1]/m)/2,(.42+g[2]/m)/2];it.lg={c,ph:rnd()*TAU,n:it.spec.no}}return it.lg};
   const free=it=>{if(it.d&&it.d.sk)gl.deleteBuffer(it.d.sk.b);it.d=null;const q=queue.indexOf(it);if(q>=0)queue.splice(q,1)};
@@ -3184,10 +3187,13 @@ function createHerd(cv,opt){opt=Object.assign({detail:'low',size:.075,max:30,swa
     setSize(s){size=s},setPaused(p){paused=!!p},
     stats(){const f=field(),o=own().length;return{flyers:roster.filter(x=>isFly(x)&&x.st!='cave').map(x=>x.st+' w'+x.w.toFixed(2)+' k'+x.k.toFixed(2)+' y'+Math.round(x.sy||0)),leaving:roster.filter(x=>x.leave).length,ids:f.map(x=>x.spec.id+(x.st=='field'?'':'('+x.st+')')),owned:o,onField:f.length,sleeping:o-f.length,max,ready:f.filter(x=>x.d).length,tris:f.reduce((a,x)=>a+(x.d?x.d.tris:0),0),fps:Math.round(fps),detail,cave:{x:cavePx[0],y:cavePx[1]}}},
     destroy(){alive=false;roster.forEach(free);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}};
-  (function loop(now){if(!alive)return;requestAnimationFrame(loop);const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;if(paused||document.hidden){fAcc=0;fN=0;return}t+=dt;resize();fAcc+=raw;fN++;if(fAcc>.5){fps=fN/fAcc;fAcc=0;fN=0}
+  (function loop(now){if(!alive)return;requestAnimationFrame(loop);const gp=opt.gap?opt.gap():0;if(gp&&now-lastR<gp-2)return;lastR=now;   // 省電模式：恐龍每秒畫 25～30 格就夠
+    const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;if(paused||document.hidden){fAcc=0;fN=0;return}t+=dt;resize();fAcc+=raw;fN++;if(fAcc>.5){fps=fN/fAcc;fAcc=0;fN=0}
     if(queue.length){const it=queue.shift();if(it.st!='cave'){it.d=herdModel(R,it.spec,detail=='high'?false:detail)}}   // 一格只建一隻，畫面不會卡住
     // 自動調整：電腦跑不動時，先把模型降一級（精細→中等→簡化），都降完了才少放幾隻；跑得順再慢慢把數量加回來
-    if(auto&&!queue.length){if(fps<27){slow+=dt;fast=0;if(slow>3){if(opt.autoDetail!==false&&detail!='low')H.setDetail(detail=='high'?'mid':'low');else if(max>opt.floor)max=Math.max(opt.floor,max-2);slow=0}}else if(fps>50){fast+=dt;slow=0;if(fast>6&&max<opt.limit){max++;fast=0}}else{slow=fast=0}}
+    const lo=gp?1000/gp*.8:27,hi=gp?1000/gp*.95:50;
+    // 跑不動時：先降畫布解析度（1 → 0.8 → 0.6，看起來差不多但省很多），再降模型精細度，最後才少放幾隻
+    if(auto&&!queue.length){if(fps<lo){slow+=dt;fast=0;if(slow>3){if(rs>.65)rs=rs>.85?.8:.6;else if(opt.autoDetail!==false&&detail!='low')H.setDetail(detail=='high'?'mid':'low');else if(max>opt.floor)max=Math.max(opt.floor,max-2);slow=0}}else if(fps>hi){fast+=dt;slow=0;if(fast>6&&max<opt.limit){max++;fast=0}}else{slow=fast=0}}
     // 輪替：場上太多 → 最早出來的那隻回洞穴；場上有空位 → 叫醒睡最久的那隻
     const want=Math.min(max,roster.length),act=active(),caveN=own().length-field().length;swapT-=dt;wakeT-=dt;
     if(act.length>want||(swapT<=0&&caveN>0&&act.length>=want)){const old=act.filter(x=>x.st=='field').sort((a,b)=>a.since-b.since)[0];if(old)sleep(old);swapT=swap}
@@ -4895,12 +4901,16 @@ const pickerHTML = () => `<div class="kicker mt"><span class="dot"></span>隨機
   <div class="pk-hist" id="pkHist"></div>
   <div class="ctrl-row"><button class="start-btn txt sm" data-act="pkDraw" id="pkBtn"><span class="pi">${ic('dice')}</span><span>抽號</span></button><button class="cbtn" data-act="pkReset">${ic('reset')}重新開始</button></div>`;
 const pkPool = () => { const d = new Set(state.picker.drawn); return Array.from({ length: N }, (_, i) => i + 1).filter(n => !isEmptySeat(n) && !isAbsent(n) && (!state.picker.noRepeat || !d.has(n))); };
+/* 抽號不重複以「一節課」為單位：換到下一節課（或隔天）就自動重新開始；一節課裡全班都抽過，自動開始新的一輪 */
+function pkSlotKey() { const { cur, next } = schedNow(), d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}|${cur >= 0 ? cur : 'b' + next}`; }
+function pkSlotCheck(say) { const k = pkSlotKey(); if (state.picker.slot === k) return false; const had = state.picker.drawn.length; state.picker.slot = k; if (state.picker.noRepeat && had) { state.picker.drawn = []; pkLast = null; if (say) toast('新的一節課，抽號重新開始'); } save(); return true; }
 function updatePicker() {
   const el = id => document.getElementById(id); if (!el('pkNum')) return;
+  if (!picking) pkSlotCheck(false);
   state.picker.drawn = state.picker.drawn.filter(n => n >= 1 && n <= N);
   const left = pkPool().length, d = state.picker.drawn;
   el('pkSize').textContent = presentN();
-  el('pkRepeat').textContent = state.picker.noRepeat ? '✓ 不重複抽號' : '可重複抽號';
+  el('pkRepeat').textContent = state.picker.noRepeat ? '✓ 這節課不重複' : '可重複抽號';
   el('pkRepeat').classList.toggle('on', state.picker.noRepeat);
   el('pkLeft').innerHTML = state.picker.noRepeat ? `還有 <b>${left}</b> 位沒被抽到` : `已抽 <b>${d.length}</b> 次`;
   el('pkHist').innerHTML = d.length ? d.slice(-10).map((n, i, a) => `<span class="${i === a.length - 1 ? 'last' : ''}">${pad(n)}</span>`).join('') + (d.length > 10 ? `<em>共 ${d.length} 次</em>` : '') : '<em>抽到的座號會依序列在這裡</em>';
@@ -4908,8 +4918,10 @@ function updatePicker() {
 }
 async function drawNumber() {
   if (picking) return;
-  const pool = pkPool();
-  if (!pool.length) { toast('全班都抽過了，按「重新開始」再抽一輪'); return; }
+  pkSlotCheck(true);
+  let pool = pkPool();
+  if (!pool.length && state.picker.noRepeat && state.picker.drawn.length) { state.picker.drawn = []; save(); toast('全班都抽過一輪了，開始新的一輪'); pool = pkPool(); }
+  if (!pool.length) { toast('目前沒有可以抽的座號'); return; }
   picking = true; Sound.init();
   const num = $('#pkNum'), lbl = $('#pkLbl'), btn = $('#pkBtn');
   const pick = pool[Math.floor(secureRandom() * pool.length)];
@@ -6070,13 +6082,13 @@ function buildFish() {
 /* 侏羅紀：3D 恐龍群。孵出來的恐龍都放進草原，放不下的進洞穴睡覺、輪流出來 */
 let dinoHerd = null, herdSig = null, herdFail = false;
 const herdOn = () => isJungle() && !!window.VoxelDino && !herdFail;
-function herdPause() { if (dinoHerd) dinoHerd.setPaused(['fish', 'dex', 'stats'].includes(curScreen) || !$('#dinoZoom').hidden); }
+function herdPause() { if (dinoHerd) dinoHerd.setPaused(['fish', 'dex', 'stats'].includes(curScreen) || !$('#dinoZoom').hidden || !!(window.OV && OV.cur)); }
 function syncHerd() {
   const tag = $('#caveTag');
   // 開機時魚群可能在版面套用之前就建好了：發現和現在的版面不一致就重建一次（侏羅紀不該有魚、海洋不該有恐龍）
   if (buildFish.j !== undefined && buildFish.j !== isJungle() && !(hwRevealPending || classPending || Shows.running)) buildFish();
   if (!herdOn()) { if (dinoHerd) { dinoHerd.destroy(); dinoHerd = null; herdSig = null; } tag.hidden = true; return; }
-  if (!dinoHerd) { dinoHerd = VoxelDino.createHerd($('#dinoCanvas'), { detail: 'high', size: .12, max: 30, swap: 25, auto: true }); if (!dinoHerd) { herdFail = true; buildFish(); return; } }
+  if (!dinoHerd) { dinoHerd = VoxelDino.createHerd($('#dinoCanvas'), { detail: PERF === 'high' ? 'high' : 'mid', size: .12, max: 30, swap: 25, auto: true, scale: PERF === 'high' ? 1 : .75, gap: () => PERF === 'min' ? 66 : PERF === 'eco' ? 40 : 0 }); if (!dinoHerd) { herdFail = true; buildFish(); return; } }
   herdPause();
   // 孵化演出結束後，把演出用的平面恐龍換成 3D 的
   if (!(hwRevealPending || classPending || Shows.running)) for (let i = fishes.length - 1; i >= 0; i--) { const f = fishes[i], c = typeof f.key === "number" ? state.collection[f.key] : null; if (c && isDinoId(c.species)) { f.el.remove(); fishes.splice(i, 1); } }
@@ -7707,6 +7719,7 @@ function frame(now) {
   if (pm === 'eco' && now - perfSkip < 40) { requestAnimationFrame(frame); return; }   // 約每秒 24 格
   perfSkip = now;
   nextFrame();
+  if (window.OV && OV.cur) { lastT = now; return; }   // 「個人」或訂正板蓋滿畫面時：後面的魚群先停，把效能留給前面
   let dt = (now - lastT) / 1000;
   if (document.hidden) { hiddenAcc += dt; if (hiddenAcc < .25) return; dt = hiddenAcc; hiddenAcc = 0; }  // 背景分頁降頻
   lastT = now; dt = Math.min(dt, pm === 'high' ? .05 : .1);
@@ -7929,7 +7942,7 @@ function init() {
       const k = state.missions.findIndex(m => m.bc); if (k >= 0 && k !== state.missionIdx) { if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; } switchMission(k); }
       if (key !== state.bcSel) bcSelect(key); return; }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') msPanelClose(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('msPanel')) { e.stopImmediatePropagation(); e.preventDefault(); msPanelClose(); } }, true);   /* 只關面板，不要順便跳回首頁 */
   document.addEventListener('pointerdown', e => { const d = document.getElementById('msPanel'); if (d && !d.contains(e.target) && !e.target.closest('[data-mspanel]')) msPanelClose(); }, true);
   $('#schedList').addEventListener('click', e => { const r = e.target.closest('.srow'); if (r) { Sound.init(); focusFromSchedule(+r.dataset.i); } });
   $('#ambList').addEventListener('click', e => { const a = e.target.closest('[data-amb]'); if (!a) return; cdUse('amb'); Sound.init(); state.ambient.id = a.dataset.amb; save(); if (Noise.on) { Noise.ambWas = a.dataset.amb !== 'none'; if (Noise.ambWas) toast('音量偵測中，停止偵測後才會播放環境音'); } else Ambient.play(a.dataset.amb); renderAmbient(); });
@@ -8371,7 +8384,7 @@ var XMAS = (function () {
   const SP = n => XMAS_IMG[n] || '', root = document.documentElement;
   let back = null, front = null, snow = null, ctx = null, raf = 0, timer = 0, mo = null, flakes = [], W = 0, H = 0, dpr = 1, lastF = '', lastB = '', K = { s: 1, ox: 0, oy: 0, w: 1920, h: 1080, port: false };
   const still = () => { try { return matchMedia('(prefers-reduced-motion:reduce)').matches; } catch (e) { return false; } };
-  const home = () => { try { return curScreen === 'home'; } catch (e) { return true; } };
+  const home = () => { try { return curScreen === 'home' && !(window.OV && OV.cur); } catch (e) { return true; } };
   const img = (n, x, y, w, cls, st) => `<img class="xs ${cls || ''}" src="${SP(n)}" alt="" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${typeof w === 'number' ? w.toFixed(1) + 'px' : w};${st || ''}">`;
   function syncStage() { const u = document.getElementById('ui'); if (!u) return; const r = u.getBoundingClientRect(), w = u.offsetWidth || 1920, h = u.offsetHeight || 1080, s = r.width / w || 1;
     K = { s, ox: r.left, oy: r.top, w, h, port: u.classList.contains('portrait') };
@@ -8911,7 +8924,7 @@ function cdxRender() {
     '全班魚群': 'Fish', '魚種圖鑑': 'Fish Book', '班級統計': 'Stats', '首頁': 'Home', '任務打卡': 'Check-in', '教師控制台': 'Teacher',
     '國語習作': 'Chinese workbook', '數學習作': 'Math workbook', '聯絡簿簽名': 'Parent signature',
     '專注': 'Focus', '分': 'min', '休息': 'Break', '獎勵 REWARDS': 'REWARDS', '專注能量': 'Focus energy', '完成任務打卡': 'Task check-in', '+1 份飼料': '+1 food', '開始番茄鐘': 'Start Pomodoro',
-    '按下「抽號」開始': 'Press “Pick” to start', '✓ 不重複抽號': '✓ No repeats', '還有': '', '位沒被抽到': 'not picked yet', '抽到的座號會依序列在這裡': 'Picked numbers appear here', '重新開始': 'Restart',
+    '按下「抽號」開始': 'Press “Pick” to start', '✓ 不重複抽號': '✓ No repeats', '✓ 這節課不重複': '✓ No repeats this lesson', '還有': '', '位沒被抽到': 'not picked yet', '抽到的座號會依序列在這裡': 'Picked numbers appear here', '重新開始': 'Restart',
     '音量偵測　·　只看音量，不錄音': 'Noise meter · level only, nothing recorded', '未開啟': 'Off', '按「開始偵測」後，瀏覽器會詢問是否允許使用麥克風': 'Press “Start” and allow the microphone when asked',
     '自習': 'Study', '上課': 'Class', '討論': 'Discuss', '音量過大的界線': 'Too-loud line', '開始偵測': 'Start',
     '今日作息': "Today's schedule", '上課日': 'School day', '課表': 'Timetable', '編輯': 'Edit', '今日進度': 'Progress', '上午': 'Morning', '中午': 'Noon', '下午': 'Afternoon',
@@ -8996,7 +9009,7 @@ function ovOpen(k) {
   if (!f) { v.classList.remove('ready'); f = document.createElement('iframe'); f.dataset.ov = k; f.title = OV_TITLE[k]; f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write');
     f.addEventListener('load', function () { if (k === 'bc') ovHideGacha(f); ovWaitReady(f, k); }); f.src = OV_SRC[k]; v.appendChild(f); }
   else if (f.dataset.ready) v.classList.add('ready'); else v.classList.remove('ready');
-  OV.cur = k; v.classList.add('on'); v.setAttribute('aria-hidden', 'false'); try { cdUse(k === 'me' ? 'me' : 'bcfull'); } catch (e) {}
+  OV.cur = k; v.classList.add('on'); v.setAttribute('aria-hidden', 'false'); try { cdUse(k === 'me' ? 'me' : 'bcfull'); } catch (e) {} try { herdPause(); } catch (e) {}
   setTimeout(function () { try { f.focus(); } catch (e) {} }, 50);
 }
 function ovWaitReady(f, k) {   // 個人頁：等魚群管理畫面打開才顯示，不會先閃過甲板或船艙
@@ -9007,7 +9020,7 @@ function ovWaitReady(f, k) {   // 個人頁：等魚群管理畫面打開才顯�
     setTimeout(chk, 50); })();
 }
 function meOpen() { ovOpen('me'); }
-function meClose() { var v = document.getElementById('meView'), was = OV.cur; v.classList.remove('on'); v.setAttribute('aria-hidden', 'true'); OV.cur = ''; if (was === 'bc') { try { bcAfter(); } catch (e) {} } }
+function meClose() { var v = document.getElementById('meView'), was = OV.cur; v.classList.remove('on'); v.setAttribute('aria-hidden', 'true'); OV.cur = ''; try { herdPause(); } catch (e) {} if (was === 'bc') { try { bcAfter(); } catch (e) {} } }
 document.getElementById('meX').addEventListener('click', meClose);
 document.getElementById('bcOpen').addEventListener('click', function (e) { e.preventDefault(); ovOpen('bc'); });
 </script>

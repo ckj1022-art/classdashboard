@@ -450,8 +450,11 @@ body.inroom #room{background:#f2a24e!important;border-color:#7a4a1c!important;co
 .fmK .grad{font-size:11px;font-weight:800;color:#a0308a}
 .gradBtn{display:block;margin:8px auto 0;padding:8px 18px;border-radius:999px;border:none;background:linear-gradient(90deg,#ff7ab0,#ffd36a,#7ae0ff);color:#3a1a4a;font:800 14px "Noto Sans TC",sans-serif;cursor:pointer;max-width:340px}
 .fmK.empty{border-style:dashed;color:#a08a68;background:#f8f0dc}
-.fmPlus{position:absolute;left:50%;top:34%;transform:translateX(-50%);font-weight:900;color:#e0306a;font-size:26px;pointer-events:none;animation:fmUp .9s forwards;text-shadow:0 2px 0 #fff,0 0 6px #fff;white-space:nowrap}
-.fmPlus.g{top:55%;font-size:13px;color:#2a7a4a;animation-delay:.1s}
+.fmPlus{position:absolute;left:50%;top:30%;z-index:5;transform:translateX(-50%);font-weight:900;color:#ff3d7f;font-size:44px;line-height:1;pointer-events:none;animation:fmPop 1.2s cubic-bezier(.2,.9,.3,1.2) forwards;text-shadow:0 3px 0 #fff,0 0 10px #fff,0 0 18px rgba(255,210,80,.9);white-space:nowrap}
+@keyframes fmPop{0%{transform:translate(-50%,0) scale(.3);opacity:0}18%{transform:translate(-50%,-6px) scale(1.25);opacity:1}35%{transform:translate(-50%,-10px) scale(1)}75%{opacity:1}100%{transform:translate(-50%,-56px) scale(.95);opacity:0}}
+.fmHit{animation:fmHit .45s ease-out}
+@keyframes fmHit{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,200,60,.0)}30%{transform:scale(1.06);box-shadow:0 0 0 6px rgba(255,200,60,.75)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,200,60,0)}}
+.fmPlus.g{top:58%;font-size:15px;color:#1f7a45;animation:fmUp 1.3s .15s forwards}
 @keyframes fmUp{to{transform:translate(-50%,-42px);opacity:0}}
 .fmToast{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:rgba(30,24,16,.88);color:#ffe9b0;padding:7px 18px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:2}
 #fmStage{position:absolute;inset:0;border-radius:8px;overflow:hidden;background:#0a1030}#fmStage canvas{width:100%;height:100%;display:block}
@@ -3809,10 +3812,13 @@ function fmAdd(seats, n, el, reason){
     for (let a = aw0 + 1; a <= (k.aw || 0); a++){ const g = fmAwaken(k, a); evos.push({ s:+s, k, aw:a, sk:g && g.sk, kind:g && g.kind, nup:g && g.n }); }
     if (seats.length === 1) msg = `${fmName(s)} +${n}${gs ? '・' + gs : '（這次能力沒長，再加油）'}`;
     const card = (seats.length === 1 && el) || document.querySelector(`#fmBody [data-seat="${s}"]`);
-    if (card){ const p = document.createElement('span'); p.className = 'fmPlus'; p.textContent = `+${n}`; card.appendChild(p); if (gs){ const p2 = document.createElement('span'); p2.className = 'fmPlus g'; p2.textContent = gs; card.appendChild(p2); } }
+    if (card){ const p = document.createElement('span'); p.className = 'fmPlus'; p.textContent = `+${n}`; card.appendChild(p); setTimeout(() => p.remove(), 1300); if (gs){ const p2 = document.createElement('span'); p2.className = 'fmPlus g'; p2.textContent = gs; card.appendChild(p2); setTimeout(() => p2.remove(), 1400); }
+      const sc = card.querySelector('.nm span'); if (sc) sc.textContent = `⭐ ${k.pts}`;   // 分數馬上改，不用等整頁重畫
+      card.classList.remove('fmHit'); void card.offsetWidth; card.classList.add('fmHit'); }
   }
   fmSave(); if (seats.length > 1) msg = `${seats.length} 位同學各 +${n}（${reason || '加點'}）`;
-  fmToast(msg); fmUndoBar(); clearTimeout(FM.rt); const rr = () => { if (FM.dragging) FM.rt = setTimeout(rr, 300); else if (FM.view === 'grid') renderFarm(); }; FM.rt = setTimeout(rr, 650);
+  try { const ac = sndInit(); if (ac){ if (ac.state === 'suspended') ac.resume(); const t0 = ac.currentTime + .01; tone(SND.nodes.master, 988, t0, .12, .09, 'triangle'); tone(SND.nodes.master, 1480, t0 + .07, .18, .08, 'triangle'); } } catch (e) {}   // 加點的「叮」
+  fmToast(msg); fmUndoBar(); clearTimeout(FM.rt); const rr = () => { if (FM.dragging) FM.rt = setTimeout(rr, 300); else if (FM.view === 'grid') renderFarm(); }; FM.rt = setTimeout(rr, 1500);   // 連續點的時候等停下來才重畫，不會把 +1 動畫切掉
   if (evos.length && !document.body.classList.contains('mini') && !MINI.pip) setTimeout(() => playEvolve(evos, () => renderFarm()), 500);
 }
 function fmCard(s){                               // 卡牌：沿用釣魚卡的版型，換成培育場的資訊
