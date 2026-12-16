@@ -452,6 +452,15 @@ body.inroom #room{background:#f2a24e!important;border-color:#7a4a1c!important;co
 .fmK.empty{border-style:dashed;color:#a08a68;background:#f8f0dc}
 .fmPlus{position:absolute;left:50%;top:30%;z-index:5;transform:translateX(-50%);font-weight:900;color:#ff3d7f;font-size:44px;line-height:1;pointer-events:none;animation:fmPop 1.2s cubic-bezier(.2,.9,.3,1.2) forwards;text-shadow:0 3px 0 #fff,0 0 10px #fff,0 0 18px rgba(255,210,80,.9);white-space:nowrap}
 @keyframes fmPop{0%{transform:translate(-50%,0) scale(.3);opacity:0}18%{transform:translate(-50%,-6px) scale(1.25);opacity:1}35%{transform:translate(-50%,-10px) scale(1)}75%{opacity:1}100%{transform:translate(-50%,-56px) scale(.95);opacity:0}}
+.fmPlus.sub{color:#3a7bd5;text-shadow:0 3px 0 #fff,0 0 10px #fff,0 0 16px rgba(120,170,255,.8)}
+.fmShake{animation:fmShake .42s ease-in-out}
+@keyframes fmShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.fmPlus.g.sub2{color:#c0392b}
+.fmMeter.sub i{background:linear-gradient(0deg,#5b8fe0,#a9c8ff)}
+.fmMeter.sub b{color:#a9c8ff}
+button.fmSubBtn.fmSubBtn{width:100%;margin-top:6px;padding:8px 10px;border-radius:12px;border:1.5px solid rgba(120,170,245,.6)!important;background:rgba(70,120,210,.18)!important;color:#b8d2ff!important;font:700 14px inherit;font-family:inherit;cursor:pointer;box-shadow:none!important}
+.fmSubBtn:disabled{opacity:.4;cursor:default}
+.fmSubBtn b{font-size:16px}
 .fmHit{animation:fmHit .45s ease-out}
 @keyframes fmHit{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,200,60,.0)}30%{transform:scale(1.06);box-shadow:0 0 0 6px rgba(255,200,60,.75)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,200,60,0)}}
 .fmPlus.g{top:58%;font-size:15px;color:#1f7a45;animation:fmUp 1.3s .15s forwards}
@@ -3545,17 +3554,17 @@ function renderFarm(){
 function fmGesture(el, s, pick, tog){
   let st = null;
   const meter = n => { let m = el.querySelector('.fmMeter'); if (!m){ m = document.createElement('div'); m.className = 'fmMeter'; m.innerHTML = '<i></i><b></b>'; el.appendChild(m); }
-    m.querySelector('b').textContent = `+${n}`; m.querySelector('i').style.height = `${n / 5 * 100}%`; m.dataset.n = n; };
+    m.classList.toggle('sub', n < 0); m.querySelector('b').textContent = n < 0 ? `−${-n}` : `+${n}`; m.querySelector('i').style.height = `${Math.abs(n) / 5 * 100}%`; m.dataset.n = n; };
   el.addEventListener('pointerdown', e => { if (e.button > 0 || e.target.closest('.fcInfo')) return; if (e.target.closest('.ck') || FM.sel.size || FM.multi){ e.stopPropagation(); return tog(s); }   // 已經在多選時，點卡片＝勾選／取消
     FM.dragging = true; st = { y:e.clientY, x:e.clientX, n:1, show:false, id:e.pointerId }; try { el.setPointerCapture(e.pointerId); } catch (_) {}
     el.classList.add('press');
     st.tm = setTimeout(() => { if (st && !st.show){ const id = st.id; st = null; FM.dragging = false; el.classList.remove('press'); try { el.releasePointerCapture(id); } catch (_) {} pick(s); fmCard(s); } }, 650); });   // 按住不動 0.65 秒：看卡片（不加點）
   el.addEventListener('pointermove', e => { if (!st || e.pointerId !== st.id) return; const dy = st.y - e.clientY;
-    if (dy > 8 && !st.show){ st.show = true; clearTimeout(st.tm); el.classList.remove('press'); el.classList.add('drag'); }
+    if (Math.abs(dy) > 8 && !st.show){ st.show = true; clearTimeout(st.tm); el.classList.remove('press'); el.classList.add('drag'); }
     if (!st.show && Math.abs(e.clientX - st.x) + Math.abs(dy) > 14) clearTimeout(st.tm);
-    if (st.show){ st.n = Math.max(1, Math.min(5, 1 + Math.floor(Math.max(0, dy) / 26))); meter(st.n); } });
+    if (st.show){ st.n = dy >= 0 ? Math.max(1, Math.min(5, 1 + Math.floor(dy / 26))) : -Math.max(1, Math.min(5, Math.floor((-dy - 8) / 26) + 1)); meter(st.n); } });   // 往上拉＝加 1～5；往下拉＝扣 1～5
   const end = e => { FM.dragging = false; el.classList.remove('press'); if (!st) return; clearTimeout(st.tm); const n = st.n; st = null; el.classList.remove('drag'); const m = el.querySelector('.fmMeter'); if (m) m.remove();
-    if (e.type === 'pointercancel') return; pick(s); fmAdd([s], n, el, fmReason()); };
+    if (e.type === 'pointercancel') return; pick(s); if (n < 0) fmSub([s], -n, el, fmSubReason()); else fmAdd([s], n, el, fmReason()); };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
 /* 全班塞進一個畫面、不用往下捲：依學生區的寬高算出最大的格子（幾欄幾列），字和魚跟著格子縮放 */
@@ -3612,8 +3621,9 @@ function renderSide(){                               // 右側快速加點
     ${FM.reason === '自訂' ? `<input id="sdCus" value="${FM.custom.replace(/"/g, '&quot;')}" placeholder="例如：午餐幫忙" class="qpCus">` : ''}
     <div class="fmLab">點數</div><div class="fmAm qpAm">${[1, 2, 3, 5, 10].map(n => `<button data-fs="${n}" class="${FM.step === n ? 'on' : ''}">+${n}</button>`).join('')}</div>
     <button class="fmGo" id="sdGo" ${k || selT.length ? '' : 'disabled'}>${selT.length ? `勾選的 ${selT.length} 位各` : k ? fmName(s) : '先選同學'} <b>+${FM.step}</b></button>
+    <button class="fmSubBtn" id="sdSub" ${k || selT.length ? '' : 'disabled'}>${selT.length ? `勾選的 ${selT.length} 位各` : k ? fmName(s) : '先選同學'} 扣 <b>${FM.step}</b> 點</button>
     <button class="qpAll" id="qpAll" ${nAll ? '' : 'disabled'}>🎉 全班 ${nAll} 位各 +${FM.step}</button>
-    ${k && !selT.length ? '' : '<div class="qpTip">小技巧：點學生卡＝+1・往上拉＝+1～5・按住不動＝看卡片・「☑ 複選」打開後點卡片＝勾選</div>'}</div>`;
+    ${k && !selT.length ? '' : '<div class="qpTip">小技巧：點學生卡＝+1・往上拉＝+1～5・往下拉＝扣 1～5・按住不動＝看卡片・「☑ 複選」打開後點卡片＝勾選</div>'}</div>`;
   const one = k && !selT.length, LA = FARM.log || [], L = one ? LA.filter(x => x.s === s).slice(0, 8) : LA.slice(0, 4);
   if (one){ const mine = LA.filter(x => x.s === s), now = Date.now(), td = mine.filter(x => sameDay(x.t, now)).reduce((a, x) => a + x.n, 0), wk = mine.filter(x => x.t > now - 7 * 864e5).reduce((a, x) => a + x.n, 0), rs = {};   // 這位同學自己的加分說明
     mine.forEach(x => rs[x.r] = (rs[x.r] || 0) + x.n); const rsE = Object.entries(rs).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -3637,6 +3647,9 @@ function renderSide(){                               // 右側快速加點
   side.querySelector('#sdGo').onclick = () => {
     if (selT.length){ FM.sel.clear(); fmAdd(selT, FM.step, null, fmReason()); renderSelBar(); renderSide(); return; }
     if (!FARM.kids[FM.cur]) return; fmAdd([FM.cur], FM.step, $('#fmBody').querySelector(`[data-seat="${FM.cur}"]`), fmReason()); setTimeout(renderSide, 700); };
+  side.querySelector('#sdSub').onclick = () => {
+    if (selT.length){ FM.sel.clear(); fmSub(selT, FM.step, null, fmSubReason()); renderSelBar(); renderSide(); return; }
+    if (!FARM.kids[FM.cur]) return; fmSub([FM.cur], FM.step, $('#fmBody').querySelector(`[data-seat="${FM.cur}"]`), fmSubReason()); setTimeout(renderSide, 700); };
   side.querySelector('#qpAll').onclick = () => { const t = fmKids(); if (!t.length) return; FM.sel.clear(); fmAdd(t, FM.step, null, fmReason()); fmToast(`全班 ${t.length} 位各 +${FM.step}（${fmReason()}）・弄錯可以按「↶ 復原」`); setTimeout(renderSide, 700); };
   if (side.querySelector('#sdNext')) side.querySelector('#sdNext').onclick = () => { const ks = fmKids(), i = ks.indexOf(FM.cur); FM.cur = ks[(i + 1) % ks.length]; $('#fmBody').querySelectorAll('[data-seat]').forEach(x => x.classList.toggle('cur', +x.dataset.seat === FM.cur)); const el = $('#fmBody').querySelector(`[data-seat="${FM.cur}"]`); if (el) el.scrollIntoView({ block:'nearest' }); renderSide(); };
   side.querySelector('#fmUndo').onclick = fmUndo; side.querySelector('#sdMore').onclick = () => { FM.view = 'log'; renderFarm(); };
@@ -3820,6 +3833,24 @@ function fmAdd(seats, n, el, reason){
   try { const ac = sndInit(); if (ac){ if (ac.state === 'suspended') ac.resume(); const t0 = ac.currentTime + .01; tone(SND.nodes.master, 988, t0, .12, .09, 'triangle'); tone(SND.nodes.master, 1480, t0 + .07, .18, .08, 'triangle'); } } catch (e) {}   // 加點的「叮」
   fmToast(msg); fmUndoBar(); clearTimeout(FM.rt); const rr = () => { if (FM.dragging) FM.rt = setTimeout(rr, 300); else if (FM.view === 'grid') renderFarm(); }; FM.rt = setTimeout(rr, 1500);   // 連續點的時候等停下來才重畫，不會把 +1 動畫切掉
   if (evos.length && !document.body.classList.contains('mini') && !MINI.pip) setTimeout(() => playEvolve(evos, () => renderFarm()), 500);
+}
+/* 扣點：點數和能力都會降（每扣 1 分，有機會讓某項能力 −1，跟加分時能力成長的機率一樣），但進化階段不會退；能力最低到 1，點數最低到 0；一樣可以「↶ 復原」 */
+function fmShrink(k, n){ const loss = {}; for (let i = 0; i < n; i++){ const r = Math.random(); if (r < 0.75){ const ks = STATS.map(t => t[0]).filter(x => (k.st[x] || 0) > 1); if (ks.length){ const x = ks[Math.floor(Math.random() * ks.length)], g = Math.min(r < 0.1 ? 2 : 1, k.st[x] - 1); k.st[x] -= g; loss[x] = (loss[x] || 0) + g; } } } return loss; }
+function fmSubReason(){ return FM.reason === '自訂' && (FM.custom || '').trim() ? (FM.custom || '').trim() : '扣點'; }
+function fmSub(seats, n, el, reason){
+  const snap = {}, now = Date.now(); let tot = 0, lsOne = ''; seats.forEach(s => { const k = FARM.kids[s]; if (k && k.pts > 0) snap[s] = JSON.stringify(k); });
+  if (!Object.keys(snap).length) return fmToast(seats.length > 1 ? '勾選的同學都是 0 點，沒有可以扣的' : `${fmName(seats[0])} 已經是 0 點了`);
+  FARM.log = FARM.log || [];
+  for (const s in snap){ const k = FARM.kids[s], d = Math.min(n, k.pts); k.pts -= d; tot += d; FARM.log.unshift({ t:now, s:+s, n:-d, r:reason || '扣點' });
+    const ls = Object.entries(fmShrink(k, d)).map(([x, g]) => `${STATS.find(t => t[0] === x)[1]}−${g}`).join(' '); if (seats.length === 1) lsOne = ls;
+    const card = (seats.length === 1 && el) || document.querySelector(`#fmBody [data-seat="${s}"]`);
+    if (card){ const p = document.createElement('span'); p.className = 'fmPlus sub'; p.textContent = `−${d}`; card.appendChild(p); setTimeout(() => p.remove(), 1300); if (ls){ const p2 = document.createElement('span'); p2.className = 'fmPlus g sub2'; p2.textContent = ls; card.appendChild(p2); setTimeout(() => p2.remove(), 1500); }
+      const sc = card.querySelector('.nm span'); if (sc) sc.textContent = `⭐ ${k.pts}`; card.classList.remove('fmHit', 'fmShake'); void card.offsetWidth; card.classList.add('fmShake'); } }
+  snap._log = Object.keys(snap).length; snap._t = now; snap._m = seats.length > 1 ? `${Object.keys(snap).length} 位各扣 ${n}` : `${fmName(seats[0])} −${tot}`;
+  FM.undo.push(snap); if (FM.undo.length > 20) FM.undo.shift(); fmSave(); fmUndoSave();
+  try { const ac = sndInit(); if (ac){ if (ac.state === 'suspended') ac.resume(); const t0 = ac.currentTime + .01; tone(SND.nodes.master, 330, t0, .16, .09, 'triangle'); tone(SND.nodes.master, 247, t0 + .09, .22, .08, 'triangle'); } } catch (e) {}
+  fmToast(seats.length > 1 ? `${Object.keys(snap).length} 位同學各扣 ${n} 點（${reason || '扣點'}）` : `${fmName(seats[0])} 扣 ${tot} 點（${reason || '扣點'}）${lsOne ? '・' + lsOne : ''}・進化不會退`); fmUndoBar();
+  clearTimeout(FM.rt); const rr = () => { if (FM.dragging) FM.rt = setTimeout(rr, 300); else if (FM.view === 'grid') renderFarm(); }; FM.rt = setTimeout(rr, 1500);
 }
 function fmCard(s){                               // 卡牌：沿用釣魚卡的版型，換成培育場的資訊
   const k = FARM.kids[s], sp = FISH_BY_ID(k.sid);
