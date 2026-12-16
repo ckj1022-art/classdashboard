@@ -108,6 +108,11 @@ html.t-pastel .shop-it{background:rgba(255,255,255,.08)}
 .aur-prog{height:8px;margin-top:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
 .aur-prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7aa2ff,#ffd678)}
 #ui.portrait .aur-card{grid-template-columns:1fr}
+.dc.mine{position:relative}
+.dc.mine .dc-del{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:13px;line-height:26px;padding:0;cursor:pointer;opacity:0;transition:opacity .15s;z-index:2}
+.dc.mine:hover .dc-del,.dc.mine .dc-del:focus{opacity:1}
+@media (hover:none){.dc.mine .dc-del{opacity:.75}}
+.dc.mine .dc-del:hover{background:#d9534f}
 </style>
 <script>/* 開機時先把畫面藏起來，等版面縮放、場景主題都設定好再淡入，避免一開始看到歪掉的畫面；最多 8 秒一定會顯示 */
 document.documentElement.classList.add('cd-boot');
@@ -3633,6 +3638,7 @@ function sanitize(d) {
   // 自己畫的魚：{ id:'c001', name, src(PNG), w, h, at }
   s.customSp = Array.isArray(d.customSp) ? d.customSp.filter(c => c && isCustomSp(c.id) && typeof c.src === 'string' && /^data:image\/png;base64,/.test(c.src) && c.src.length < 20000 && c.w > 0 && c.h > 0)
     .slice(0, 60).map(c => ({ id: c.id, name: String(c.name || '我們的魚').slice(0, 12), src: c.src, w: +c.w, h: +c.h, at: +c.at || Date.now() })) : [];
+  s.customDel = Array.isArray(d.customDel) ? d.customDel.filter(x => typeof x === 'string' && isCustomSp(x)).slice(-200) : [];   // 刪掉的自畫魚編號（不再重複使用）
   s.drawTickets = clamp(Math.floor(+d.drawTickets || 0), 0, 99);
   s.collection = s.collection.filter(c => isNewSp(c.species) || isDinoSp(c.species) || isGiftSp(c.species) || (isCustomSp(c.species) && s.customSp.some(x => x.id === c.species)));
   s.coins = Math.max(0, +d.coins || 0);
@@ -4355,6 +4361,18 @@ const isGiftId = id => typeof id === 'string' && (id[0] === 'g' || id[0] === 'c'
 // 自己畫的魚 → 轉成跟禮物角色一樣的資料格式
 const customToSp = c => ({ id: c.id, no: 0, name: c.name, desc: '用畫魚券親手畫出來的魚，全世界只有這一隻。', gift: true, custom: true, rarity: 'epic', size: 'M', hab: 'sky', w: c.w, h: c.h, vb: [c.w * 3.6, c.h * 3.6], sc: 1, spd: .6, src: c.src });
 const regCustom = () => state.customSp.forEach(c => SPECIES_BY_ID[c.id] = customToSp(c));
+/* 刪除自己畫的魚：魚種和魚缸裡這種魚都拿掉；畫魚券不退（避免一直畫、一直刪） */
+async function delCustomSp(id) {
+  const c = state.customSp.find(x => x.id === id); if (!c) return;
+  const n = state.collection.filter(x => x.species === id).length;
+  const ok = await confirmBox(`刪除「${c.name}」？`, `這個魚種會從圖鑑拿掉${n ? `，魚缸裡的 ${n} 隻也會一起刪除` : ''}。畫魚券不會退回，刪了也不能復原。`, '刪除');
+  if (!ok) return;
+  state.customSp = state.customSp.filter(x => x.id !== id); state.collection = state.collection.filter(x => x.species !== id);
+  state.collection.forEach((x, i) => x.no = i + 1);
+  state.customDel = (state.customDel || []).concat([id]).slice(-200); delete SPECIES_BY_ID[id];
+  save(); try { buildFish(); } catch (e) {} renderDex(); renderRoster(); toast(`已刪除「${c.name}」`);
+}
+
 regCustom();
 const isJungle = () => state.settings.theme === 'jungle';
 const isDinoId = id => typeof id === 'string' && id[0] === 'd';
@@ -5705,7 +5723,7 @@ function renderDex() {
   const cs = state.customSp, tk = state.drawTickets;
   if (!jg && (cs.length || tk > 0)) {
     h += `<div class="dgroup"><div class="dg-label mine"><b>我們畫的魚</b><span>${cs.length} 隻${tk > 0 ? `・畫魚券 ${tk} 張` : ''}</span></div><div class="dg-cards">`;
-    cs.forEach(c => { h += `<div class="dc found mine" title="${escapeHTML(c.name)}"><i style="background:#ffd98a"></i><div class="pic">${speciesSVG(SPECIES_BY_ID[c.id])}</div><div class="nm">${escapeHTML(c.name)}</div></div>`; });
+    cs.forEach(c => { h += `<div class="dc found mine" title="${escapeHTML(c.name)}"><i style="background:#ffd98a"></i><button type="button" class="dc-del" data-delsp="${c.id}" title="刪除這隻自畫魚">✕</button><div class="pic">${speciesSVG(SPECIES_BY_ID[c.id])}</div><div class="nm">${escapeHTML(c.name)}</div></div>`; });
     if (tk > 0) h += `<button type="button" class="dc draw-add" data-act="drawFish" title="使用 1 張畫魚券">${ic('pencil')}<div class="nm">畫一隻魚</div></button>`;
     h += '</div></div>';
   }
@@ -6622,7 +6640,7 @@ async function finishPaint() {
   const name = ($('#ptName').value.trim() || `我們的魚 ${state.customSp.length + 1}`).slice(0, 12);
   if (!await confirmBox(`完成「${name}」？`, '完成後會用掉 1 張畫魚券，這隻魚不能再修改。', '完成')) return;
   cdUse('paint');
-  let k = 1; while (state.customSp.some(c => c.id === 'c' + String(k).padStart(3, '0'))) k++;
+  let k = 1; while (state.customSp.some(c => c.id === 'c' + String(k).padStart(3, '0')) || (state.customDel || []).includes('c' + String(k).padStart(3, '0'))) k++;   // 刪掉過的編號不再用
   const c = { id: 'c' + String(k).padStart(3, '0'), name, src: e.src, w: e.w, h: e.h, at: Date.now() };
   state.customSp.push(c); state.drawTickets = Math.max(0, state.drawTickets - 1); regCustom();
   state.collection.push({ no: state.collection.length + 1, species: c.id, rarity: 'epic', at: c.at, title: '畫魚券' });
@@ -7895,7 +7913,7 @@ function init() {
   $('#nbDay').addEventListener('click', () => { nbView = null; renderNotes(); });
   $('#nbMulti').addEventListener('click', openNbBatch);
   initPaint();
-  $('#dexSheet').addEventListener('click', e => { if (e.target.closest('[data-act=drawFish]')) openPaint(); });
+  $('#dexSheet').addEventListener('click', e => { if (e.target.closest('[data-act=drawFish]')) openPaint(); const d = e.target.closest('[data-delsp]'); if (d) { e.stopPropagation(); delCustomSp(d.dataset.delsp); } });
   $('#newsOk').addEventListener('click', () => closeNews(false));
   $('#newsTry').addEventListener('click', () => closeNews(true));
   document.addEventListener('keydown', e => { if ((e.key === 'Escape' || e.key === 'Enter') && $('#news').classList.contains('show')) { e.preventDefault(); closeNews(false); } });
@@ -8530,7 +8548,7 @@ try { renderAmbient(); } catch (e) {}   // 聖誕模組載入後，環境音清�
 /* ---------- 版本檢查＋匿名計數：每天第一次打開時，檢查有沒有新版本，並讓雲端「當天總數」加 1。
    雲端只有每天的總數（依版本、導師／科任、有無串聯碼分開計），沒有任何一台電腦、班級、學生或老師的資料。
    不寫進班級存檔；失敗就安靜跳過，不影響任何功能；教師控制台可以關閉計數。 ---------- */
-var CD_VER = '20261212', CD_KIND = 's';   // 版本日期、t＝導師版／s＝科任版
+var CD_VER = '20261216', CD_KIND = 's';   // 版本日期、t＝導師版／s＝科任版
 var CD_STAT_URL = 'https://firestore.googleapis.com/v1/projects/bubblecheck-test/databases/(default)/documents:commit?key=AIzaSyCVX7j9z8B4H5xCz7uvxDlomm2skS_8ink';
 function cdStatOn() { try { return localStorage.getItem('cd-stat-off') !== '1'; } catch (e) { return false; } }
 function cdToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
