@@ -933,12 +933,18 @@ body.bpmf #nbbList.vt li span.upr,body.bpmf #nbbList.vt li span.tcy{font-family:
 #roster .roster-count > button svg{width:19px;height:19px;opacity:.85;flex:none}
 #roster .roster-count > button:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28)}
 #roster .roster-count > button:active{transform:translateY(1px)}
-#roster .roster-count > .mini-pt{margin-left:6px}
+
 #roster .roster-count > .add-pt{border-color:rgba(242,182,93,.5);background:rgba(242,182,93,.1);color:#FFD9A0}
 #roster .roster-count > .add-pt:hover{background:rgba(242,182,93,.2)}
 #roster .roster-count > .clear-task{color:#ffb3a3}
 #roster .roster-count > .clear-task:hover{background:rgba(232,115,90,.16);border-color:rgba(232,115,90,.45)}
 #roster .roster-count > button + button{margin-left:-4px}
+/* 左邊兩顆是「全班任務打卡」，分隔線右邊兩顆是「個人加點」（金色），避免搞混 */
+#roster .roster-count .rh-sep{width:1px;height:30px;background:rgba(255,255,255,.18);margin:0 4px;flex:none}
+#roster .roster-count > .mini-pt{margin-left:-4px;border-color:rgba(242,182,93,.5);background:rgba(242,182,93,.1);color:#FFD9A0}
+#roster .roster-count > .mini-pt:hover{background:rgba(242,182,93,.2)}
+#roster.bcmode .rh-sep{display:none}
+
 
 /* 加點模式：打卡區變金色，按鈕換成「復原／完成」 */
 .add-banner{display:none;position:absolute;left:40px;right:40px;top:20px;height:52px;align-items:center;gap:14px;padding:0 10px 0 20px;border-radius:16px;background:linear-gradient(90deg,rgba(242,182,93,.28),rgba(242,182,93,.12));border:1px solid rgba(242,182,93,.6);z-index:2}
@@ -2256,7 +2262,7 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
           <div id="countText">0<small>COMPLETED</small></div>
           <div class="pbar"><i id="countBar"></i></div>
           <div id="pctText">0%</div>
-          <button class="mini-pt" id="miniPt" title="開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>小視窗</button><button class="add-pt" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task" id="clearTask" title="清除全部打卡，任務魚從 0 份重新餵食"><i data-ic="broom"></i>清除任務</button>
+          <button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task" id="clearTask" title="清除全部打卡，任務魚從 0 份重新餵食"><i data-ic="broom"></i>清除任務</button><span class="rh-sep" aria-hidden="true"></span><button class="add-pt" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="mini-pt" id="miniPt" title="個人加點用：開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>加點小視窗</button>
         </div>
       </div>
       <div class="bc-hw-bar" id="bcHwBar"></div>
@@ -3365,19 +3371,24 @@ function rosterPush() { if (typeof cdxPushRoster === 'function' && cdxPushRoster
   rosterPushT = setTimeout(() => { try { if (bcCloud.api === api) api.pushRoster({ v: rosterSer(), at: state.rosterAt || Date.now() }); } catch (e) {} }, 600); }
 async function rosterFromCloud(d) {
   let locked = true; try { locked = saveLocked || !!LOAD_FAIL; } catch (e) {} if (locked) return;
+  const ro = typeof cdxRole === 'function' && typeof cdxActive === 'function' && cdxActive() && cdxRole() === 'subj';   // 科任：名單一律跟導師的
+  if (ro) { if (!d) return; let r = null; try { r = JSON.parse(d.v || 'null'); } catch (e) {} if (!r || !(r.n >= 1 && r.n <= 50)) return;
+    r.e = (Array.isArray(r.e) ? r.e : []).filter(x => Number.isInteger(x) && x >= 1 && x <= r.n); const cur = rosterObj();
+    if (cur.n === r.n && JSON.stringify(cur.e) === JSON.stringify(r.e) && JSON.stringify(cur.a || null) === JSON.stringify(r.a || null)) { state.rosterAt = +d.at || state.rosterAt; return; }
+    d = Object.assign({}, d, { at: Math.max(+d.at || 0, (state.rosterAt || 0) + 1) }); state.rosterAt = 0; }
   if (!d) { if (rosterReady()) { if (!state.rosterAt) { state.rosterAt = Date.now(); save(); } rosterPush(); } return; }   // 雲端還沒有：把這台的放上去
   const at = +d.at || 0, mine = state.rosterAt || 0; if (at === mine) return; if (at < mine) { rosterPush(); return; }
   let r = null; try { r = JSON.parse(d.v || 'null'); } catch (e) {} if (!r || !(r.n >= 1 && r.n <= 50)) return;
   r.e = (Array.isArray(r.e) ? r.e : []).filter(x => Number.isInteger(x) && x >= 1 && x <= r.n);
   const cur = rosterObj(), same = cur.n === r.n && JSON.stringify(cur.e) === JSON.stringify(r.e);
   // 第一次連上、這台已經在用、而且兩邊名單不一樣：不要自己決定，問老師
-  if (!mine && rosterReady() && rosterInUse() && !same) {
+  if (!ro && !mine && rosterReady() && rosterInUse() && !same) {
     if (rosterAsked) return; rosterAsked = true;
     const desc = o => `座號到 ${o.n} 號${o.e.length ? `、空號 ${o.e.join('、')}` : ''}`;
     const useCloud = await confirmBox('名單和雲端的不一樣', `雲端：${desc(r)}。這台：${desc(cur)}。要改用雲端的名單嗎？按「取消」會保留這台的，並同步給其他電腦。`, '用雲端的');
     if (!useCloud) { state.rosterAt = Date.now(); save(); rosterPush(); return; }
   }
-  if (!mine) r.keepAbs = true;   // 第一次連上：今天的請假先各管各的，不用雲端的蓋掉
+  if (!mine && !ro) r.keepAbs = true;   // 第一次連上：今天的請假先各管各的，不用雲端的蓋掉
   rosterApply(r, at, 0);
 }
 function rosterApply(r, at, tries) {
@@ -4389,7 +4400,7 @@ async function delCustomSp(id) {
   save(); try { buildFish(); } catch (e) {} renderDex(); renderRoster(); toast(`已刪除「${c.name}」`);
   try { if (cdxSync) spDelCloud(id); } catch (e) {}
 }
-function spDelCloud(id) { Promise.resolve(cdx.api.txP(`classes/${cdxSync.cid}/cd/bank_sp`, cur => { let a = [], del = []; try { a = JSON.parse((cur && cur.v) || '[]'); del = JSON.parse((cur && cur.del) || '[]'); } catch (e) {} if (!a.some(x => x.id === id) && del.includes(id)) return null; return { v: JSON.stringify(a.filter(x => x.id !== id)), del: JSON.stringify(del.concat([id]).slice(-200)), at: Date.now() }; })).catch(() => {}); }
+function spDelCloud(id) { Promise.resolve(cdx.api.txP(`${cdxBase(cdxSync.cid)}/cd/bank_sp`, cur => { let a = [], del = []; try { a = JSON.parse((cur && cur.v) || '[]'); del = JSON.parse((cur && cur.del) || '[]'); } catch (e) {} if (!a.some(x => x.id === id) && del.includes(id)) return null; return { v: JSON.stringify(a.filter(x => x.id !== id)), del: JSON.stringify(del.concat([id]).slice(-200)), at: Date.now() }; })).catch(() => {}); }
 
 regCustom();
 const isJungle = () => state.settings.theme === 'jungle';
@@ -7780,7 +7791,15 @@ let lastT = performance.now(), lastSec = -1, hiddenAcc = 0, frameNo = 0, bgAcc =
    極省電：畫面靜止，只有時鐘每秒更新；點畫面或打卡時，動畫暫時恢復 12 秒。 */
 const PERF_LABEL = { high: '流暢', eco: '省電', min: '極省電' };
 const PERF_TIP = { high: '流暢模式：完整動畫', eco: '省電模式：動畫降速，適合舊電腦', min: '極省電模式：畫面靜止，只更新時鐘（點畫面時動畫暫時恢復）' };
-function autoPerf() { const c = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 8; return (c <= 4 || m <= 4) ? 'eco' : 'high'; }
+function autoPerf() { const c = navigator.hardwareConcurrency || 4, m = navigator.deviceMemory || 8; let slow = false; try { slow = localStorage.getItem('cd-perf-slow') === '1'; } catch (e) {} return (c <= 4 || m <= 4 || slow) ? 'eco' : 'high'; }
+/* 自動模式：開機後量 6 秒的實際畫面速度，跑不到每秒 30 格就自動改成省電，並記住這台電腦 */
+const perfProbe = { t0: 0, n: 0, slowN: 0, done: false };
+function perfProbeTick(now, gap) {
+  if (perfProbe.done || state.settings.perf !== 'auto' || PERF !== 'high' || document.hidden) return;
+  if (!perfProbe.t0) { perfProbe.t0 = now + 8000; return; } if (now < perfProbe.t0) return;
+  perfProbe.n++; if (gap > 34) perfProbe.slowN++;
+  if (now - perfProbe.t0 > 6000) { perfProbe.done = true;
+    if (perfProbe.n > 20 && perfProbe.slowN / perfProbe.n > .5) { try { localStorage.setItem('cd-perf-slow', '1'); } catch (e) {} applyPerf(false); toast('這台電腦跑動畫有點吃力，已自動改成「省電」模式，畫面會比較順（右上角可以切回流暢）'); } } }
 let PERF = 'high', perfBoost = 0;
 const perfNow = () => (PERF === 'min' && performance.now() < perfBoost) ? 'eco' : PERF;
 function applyPerf(announce) {
@@ -7791,7 +7810,7 @@ function applyPerf(announce) {
   if (PERF === 'min') { schools.forEach(sc => { sc.active = false; sc.members.forEach(m => m.el.style.opacity = 0); }); bubbles.length = 0; drawBg(0, 0); }
   if (announce) toast(PERF_TIP[PERF]);
 }
-function cyclePerf() { const order = ['high', 'eco', 'min']; state.settings.perf = order[(order.indexOf(PERF) + 1) % 3]; save(); applyPerf(true); }
+function cyclePerf() { try { localStorage.removeItem('cd-perf-slow'); } catch (e) {} const order = ['high', 'eco', 'min']; state.settings.perf = order[(order.indexOf(PERF) + 1) % 3]; save(); applyPerf(true); }
 let perfIdleTimer = 0, perfIdle = false;
 function nextFrame() {
   if (perfNow() === 'min' && !FX.busy()) { perfIdle = true; perfIdleTimer = setTimeout(() => { perfIdle = false; requestAnimationFrame(frame); }, 1000); }
@@ -7801,7 +7820,7 @@ let perfSkip = 0;
 function frame(now) {
   const pm = perfNow();
   if (pm === 'eco' && now - perfSkip < 40) { requestAnimationFrame(frame); return; }   // 約每秒 24 格
-  perfSkip = now;
+  perfProbeTick(now, now - perfSkip); perfSkip = now;
   nextFrame();
   if (window.OV && OV.cur) { lastT = now; return; }   // 「個人」或訂正板蓋滿畫面時：後面的魚群先停，把效能留給前面
   let dt = (now - lastT) / 1000;
@@ -8545,7 +8564,7 @@ var XMAS = (function () {
     } catch (e) {}
   }
   function nf(any) { const z = Math.random(); return { x: Math.random() * W, y: any ? Math.random() * H : -20, r: 1.3 + z * 2.6, six: Math.random() < .22, v: .35 + z * .6, a: Math.random() * 6.28, s: .004 + Math.random() * .008, o: .4 + z * .45 }; }
-  function resize() { if (!snow) return; dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; snow.width = W * dpr; snow.height = H * dpr; snow.style.width = W + 'px'; snow.style.height = H + 'px';
+  function resize() { if (!snow) return; let pm = 'high'; try { pm = perfNow(); } catch (e) {} dpr = pm === 'high' ? Math.min(2, devicePixelRatio || 1) : 1;   /* 省電／靜止：雪用一般解析度 */ W = innerWidth; H = innerHeight; snow.width = W * dpr; snow.height = H * dpr; snow.style.width = W + 'px'; snow.style.height = H + 'px';
     flakes = Array.from({ length: Math.min(110, Math.round(W * H / 21000)) }, () => nf(true)); lastF = lastB = ''; layout(); if (still()) paint(false); }   // 緩緩飄落的雪花（上限 110 片）
   function paint(move) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.strokeStyle = ctx.fillStyle = '#EAF6FF'; ctx.lineWidth = 1.2;
     for (const q of flakes) { if (move) { q.a += q.s; q.y += q.v; q.x += Math.sin(q.a) * .45; if (q.y > H + 20) Object.assign(q, nf(false)); }
@@ -8553,7 +8572,12 @@ var XMAS = (function () {
       if (q.six) { const R = q.r * 2.6; ctx.beginPath(); for (let k = 0; k < 3; k++) { const an = q.a * .2 + k * Math.PI / 3, dx = Math.cos(an) * R, dy = Math.sin(an) * R; ctx.moveTo(q.x - dx, q.y - dy); ctx.lineTo(q.x + dx, q.y + dy); } ctx.stroke(); }
       else { ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.283); ctx.fill(); } }
     ctx.globalAlpha = 1; }
-  function draw() { raf = requestAnimationFrame(draw); if (document.hidden || !ctx || still() || snow.style.display === 'none') return; paint(true); }
+  let lastSnow = 0, snowDpr = 0;
+  function draw(now) { raf = requestAnimationFrame(draw); if (document.hidden || !ctx || still() || snow.style.display === 'none') return;
+    let pm = 'high'; try { pm = perfNow(); } catch (e) {} if (pm === 'min' || (window.OV && OV.cur)) return;   /* 靜止模式、或「個人」頁蓋滿畫面時：雪先停 */
+    if (pm === 'eco' && now - lastSnow < 40) return; lastSnow = now;   /* 省電：約每秒 24 格 */
+    const want = pm === 'high' ? Math.min(2, devicePixelRatio || 1) : 1; if (want !== snowDpr) { snowDpr = want; resize(); }
+    paint(true); }
   function mk(tag, id, cls) { const e = document.createElement(tag); e.id = id; if (cls) e.className = cls; document.body.appendChild(e); return e; }
   function start() {
     if (back) return;
@@ -8629,8 +8653,11 @@ const CDX_FB = { apiKey: 'AIzaSyASHVXOoiGzcmmRjuaiQNQIO0oOyYMwSbE', authDomain: 
 const CDX_ADMIN = 'ckj1022@gmail.com';
 const CDX_ON = (() => { try { return /\/next\//.test(location.pathname) || localStorage.getItem('cd-next') === '1' || !!window.__CDX_MOCK__; } catch (e) { return false; } })();
 const cdx = { status: 'off', user: null, profile: null, classes: [], pending: [], err: '', busy: false, api: null };
-function cdxCur() { try { return JSON.parse(localStorage.getItem('cd-next-class') || 'null'); } catch (e) { return null; } }
-function cdxSetCur(c) { try { c ? localStorage.setItem('cd-next-class', JSON.stringify({ id: c.id, name: c.name })) : localStorage.removeItem('cd-next-class'); } catch (e) {} }
+function cdxNs() { try { if (CD_KIND === 's' && typeof curClass === 'function' && curClass()) return 'cd-s-' + curClass().id + '-'; } catch (e) {} return 'cd-next-'; }   // 科任版：每個班各自記連到哪個雲端班級
+function cdxRole() { const c = cdxCur(); return c && c.role === 'subj' ? 'subj' : 'own'; }   // subj＝以科任身分加入導師的班
+function cdxBase(cid) { return cdxRole() === 'subj' && cdx.user ? `classes/${cid}/subj/${cdx.user.uid}` : `classes/${cid}`; }   // 科任自己的任務、打卡、金幣放在自己的資料夾；名單和個人小魚跟導師共用
+function cdxCur() { try { return JSON.parse(localStorage.getItem((cdxNs() + 'class')) || 'null'); } catch (e) { return null; } }
+function cdxSetCur(c) { try { c ? localStorage.setItem((cdxNs() + 'class'), JSON.stringify({ id: c.id, name: c.name, role: (c.role || (c.subj && cdx.user && c.subj[cdx.user.uid] ? 'subj' : 'own')) })) : localStorage.removeItem((cdxNs() + 'class')); } catch (e) {} }
 function cdxActive() { return CDX_ON && cdx.status === 'in' && cdxApproved() && !!cdxCur() && !!(cdx.api && cdx.api.pushRoster); }
 /* 第 2 階段之一：班級名單（人數、空號、今天請假）放在雲端的班級裡，每台儀表板都跟它一致，再順便把人數、空號同步給這台的訂正板 */
 var cdxLink = { cid: null, unsub: null, pushT: 0 };
@@ -8640,19 +8667,20 @@ function cdxLinkClass() {
   if (!want) { setTimeout(() => { try { bcConnect(); } catch (e) {} }, 0); return; }
   state.rosterAt = 0; rosterAsked = false;   // 換到新的雲端班級：用「第一次連上」的規則對名單（不一樣會先問老師）
   setTimeout(() => { try { bcConnect(); } catch (e) {} }, 0);
-  cdxLink.unsub = cdx.api.listenRoster(want, d => { if (cdxLink.cid === want) { rosterFromCloud(d); cdxBcRosterSoon(); } }, e => { cdx.err = cdxMsg(e); cdxRender(); });
+  cdxLink.unsub = cdx.api.listenRoster(want, d => { if (cdxLink.cid === want) { cdxLink.last = d; rosterFromCloud(d); cdxBcRosterSoon(); } }, e => { cdx.err = cdxMsg(e); cdxRender(); });
 }
 function cdxPushRoster() { if (!cdxActive()) return false; const cid = cdxCur().id; clearTimeout(cdxLink.pushT);
+  if (cdxRole() === 'subj') { cdxLink.pushT = setTimeout(() => { toast('名單（人數、空號、請假）由導師管理，已改回導師的名單'); if (cdxLink.last) rosterFromCloud(cdxLink.last); }, 300); return true; }
   cdxLink.pushT = setTimeout(() => { try { cdx.api.pushRoster(cid, { v: rosterSer(), at: state.rosterAt || Date.now() }); } catch (e) {} cdxBcRosterSoon(); }, 600); return true; }
 var cdxBcT = 0; function cdxBcRosterSoon() { clearTimeout(cdxBcT); cdxBcT = setTimeout(cdxBcRoster, 400); }
 function cdxBcRoster() {   // 只調整這台訂正板的座號：補上缺的座號、拿掉空號和多出來的座號（那位還有作業就不拿掉）
   if (!cdxActive() || !rosterReady()) return;
   let d = null; try { d = JSON.parse(localStorage.getItem(BC_KEY) || 'null'); } catch (e) { return; }
   if (!d || !Array.isArray(d.classes)) d = Object.assign(d || {}, { classes: [] });
-  const map = (() => { try { return JSON.parse(localStorage.getItem('cd-next-bcmap') || '{}'); } catch (e) { return {}; } })(), cur = cdxCur();
+  const map = (() => { try { return JSON.parse(localStorage.getItem((cdxNs() + 'bcmap')) || '{}'); } catch (e) { return {}; } })(), cur = cdxCur();
   let cls = d.classes.find(c => c.id === map[cur.id]) || (d.classes.length === 1 ? d.classes[0] : d.classes.find(c => c.id === state.settings.bcClass) || d.classes.find(c => c.id === d.currentId));
   if (!cls) { cls = { id: 'cd' + Date.now().toString(36), name: cur.name, students: [] }; d.classes.push(cls); if (!d.currentId) d.currentId = cls.id; }
-  if (map[cur.id] !== cls.id) { map[cur.id] = cls.id; try { localStorage.setItem('cd-next-bcmap', JSON.stringify(map)); } catch (e) {} }
+  if (map[cur.id] !== cls.id) { map[cur.id] = cls.id; try { localStorage.setItem((cdxNs() + 'bcmap'), JSON.stringify(map)); } catch (e) {} }
   const want = []; for (let i = 1; i <= N; i++) if (!isEmptySeat(i)) want.push(i);
   const have = Array.isArray(cls.students) ? cls.students.filter(x => x && Number.isInteger(x.id)) : [], keep = [], blocked = [];
   have.forEach(x => { if (want.includes(x.id) || (x.tasks || []).length) { keep.push(x); if (!want.includes(x.id)) blocked.push(x.id); } });
@@ -8665,7 +8693,7 @@ function cdxBcRoster() {   // 只調整這台訂正板的座號：補上缺的�
 }
 /* 第 2b 階段：登入雲端班級後，課表、聯絡簿、公告、任務清單、每個座號的打卡、訂正板的作業，都放在這個班級的雲端空間（不用邀請碼） */
 function cdxSpaceApi(cid) {
-  const A = cdx.api, P = n => `classes/${cid}/cd/${n}`, put = n => d => A.setP(P(n), d), on = n => (next, err) => A.onP(P(n), next, err);
+  const A = cdx.api, P = n => `${cdxBase(cid)}/cd/${n}`, put = n => d => A.setP(P(n), d), on = n => (next, err) => A.onP(P(n), next, err);
   return { cdx: true,
     pushSched: put('sched'), listenSched: on('sched'), pushNotes: put('notes'), listenNotes: on('notes'),
     pushMissions: put('missions'), listenMissions: on('missions'),
@@ -8678,15 +8706,15 @@ const cdxTH = ts => JSON.stringify((Array.isArray(ts) ? ts : []).slice().sort((a
 function cdxBcLocal() {   // 這台訂正板裡、對應到這個雲端班級的那一班
   let d = null; try { d = JSON.parse(localStorage.getItem(BC_KEY) || 'null'); } catch (e) { return null; }
   if (!d || !Array.isArray(d.classes) || !cdxSync) return null;
-  let map = {}; try { map = JSON.parse(localStorage.getItem('cd-next-bcmap') || '{}'); } catch (e) {}
+  let map = {}; try { map = JSON.parse(localStorage.getItem((cdxNs() + 'bcmap')) || '{}'); } catch (e) {}
   const cls = d.classes.find(c => c.id === map[cdxSync.cid]); if (!cls) return null;
   if (!Array.isArray(cls.students)) cls.students = [];
   return { d, cls };
 }
 function cdxBcWrite(d) { try { localStorage.setItem(BC_KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
-function cdxRecSave() { try { localStorage.setItem('cd-next-bcsync', JSON.stringify(cdxSync.rec)); } catch (e) {} }
+function cdxRecSave() { try { localStorage.setItem((cdxNs() + 'bcsync'), JSON.stringify(cdxSync.rec)); } catch (e) {} }
 function cdxBcSend(out) { const S = cdxSync; if (!S || !Object.keys(out).length) return;
-  Promise.resolve(cdx.api.setP(`classes/${S.cid}/bc/seats`, { s: out }, true)).catch(() => { S.fail = Date.now(); }); }
+  Promise.resolve(cdx.api.setP(`${cdxBase(S.cid)}/bc/seats`, { s: out }, true)).catch(() => { S.fail = Date.now(); }); }
 function cdxBcPush() {   // 這台的訂正板有改：只把改過的座號送上雲端
   const S = cdxSync; if (!S || !S.ready) return; const L = cdxBcLocal(); if (!L) return;
   const out = {}, now = Date.now();
@@ -8733,7 +8761,7 @@ function cdxBcApplyNote(o) {   // 和 Bubble Check 處理紙條的方式一樣�
 function cdxEvKey() { if (!cdxSync || isBcCur()) return null; const m = state.missions[state.missionIdx]; if (!m || m.bc) return null; return cdxSync.cid + ':' + m.id + ':' + cdxRound(); }
 function cdxRound() { if (!cdxSync) return null; const m = state.missions[state.missionIdx], f = state.homework.fish; if (!m || m.bc) return null;
   if (f.ri === undefined) { const r = cdxSync.ckDoc && cdxSync.ckDoc.r; f.ri = (r && +r[m.id]) || 0; } return +f.ri || 0; }
-function cdxRoundPush(n) { const m = state.missions[state.missionIdx]; if (!cdxSync || !m || m.bc) return; Promise.resolve(cdx.api.setP(`classes/${cdxSync.cid}/cd/checks`, { r: { [m.id]: n } }, true)).catch(() => {}); }
+function cdxRoundPush(n) { const m = state.missions[state.missionIdx]; if (!cdxSync || !m || m.bc) return; Promise.resolve(cdx.api.setP(`${cdxBase(cdxSync.cid)}/cd/checks`, { r: { [m.id]: n } }, true)).catch(() => {}); }
 function cdxRng(key) { let h = 1779033703 ^ key.length; for (let i = 0; i < key.length; i++) { h = Math.imul(h ^ key.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
   let a = h >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const BANK_N = ['coins', 'totalFood', 'drawTickets'], BANK_O = ['classFish', 'aurelion', 'shop'], BANK_A = ['giftUsed', 'unlocked'];
@@ -8779,11 +8807,11 @@ function bankEmpty(o) { return !o.collection.length && !o.coins && !o.totalFood 
 var bank = { cid: null, base: null, baseAt: 0, last: null, ready: false, t: 0, wait: null, asking: false, force: false, applying: false };
 const BANK_DEV = (() => { try { let d = localStorage.getItem('cd-dev'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('cd-dev', d); } return d; } catch (e) { return 'x'; } })();
 function bankReset(cid) {
-  let sv = null; try { sv = JSON.parse(localStorage.getItem('cd-next-bank') || 'null'); } catch (e) {}
+  let sv = null; try { sv = JSON.parse(localStorage.getItem((cdxNs() + 'bank')) || 'null'); } catch (e) {}
   bank = { cid, base: sv && sv.cid === cid ? sv.v : null, baseAt: sv && sv.cid === cid ? sv.at : 0, last: null, ready: false, t: 0, wait: null, asking: false, force: false, applying: false };
   try { bank.last = bankJ(bankGet()); } catch (e) {}
 }
-function bankBaseSave() { try { localStorage.setItem('cd-next-bank', JSON.stringify({ cid: bank.cid, at: bank.baseAt, v: bank.base })); } catch (e) {} }
+function bankBaseSave() { try { localStorage.setItem((cdxNs() + 'bank'), JSON.stringify({ cid: bank.cid, at: bank.baseAt, v: bank.base })); } catch (e) {} }
 const bankBusy = () => hwRevealPending || Shows.running || classPending || pubLocked();
 function bankDetect() { if (!cdxSync || bank.cid !== cdxSync.cid || bank.applying) return; const cur = bankJ(bankGet()); if (cur === bank.last) return; bank.last = cur; if (bank.ready) bankPushSoon(); }
 function bankPushSoon() { clearTimeout(bank.t); bank.t = setTimeout(bankPush, 1500); }
@@ -8791,7 +8819,7 @@ async function bankPush() {
   if (!cdxSync || !bank.ready) return; if (bankBusy()) { bankPushSoon(); return; }
   const cid = bank.cid, loc = bankGet(); let next = loc;
   try {
-    const w = await cdx.api.txP(`classes/${cid}/cd/bank`, cloud => {
+    const w = await cdx.api.txP(`${cdxBase(cid)}/cd/bank`, cloud => {
       next = loc;
       if (cloud && !bank.force && cloud.at !== bank.baseAt) { let r = null; try { r = JSON.parse(cloud.v); } catch (e) {} if (r) next = bankMerge(bank.base, loc, r); }
       if (cloud && cloud.v === bankJ(next)) { next.__at = cloud.at; return null; }
@@ -8831,7 +8859,7 @@ async function bankFromCloud(doc) {
     const cnt = o => `${o.collection.length} 隻魚、${o.coins} 金幣`;
     const useCloud = await confirmBox('魚和金幣要用哪一份？', `雲端（別台電腦）：${cnt(r)}。這台：${cnt(loc)}。選一份給這個班級共用，另一份會在這台留一個備份。`, '用雲端的');
     bank.asking = false;
-    try { localStorage.setItem('cd-next-bank-bak', JSON.stringify({ at: Date.now(), v: useCloud ? loc : r })); } catch (e) {}
+    try { localStorage.setItem((cdxNs() + 'bank-bak'), JSON.stringify({ at: Date.now(), v: useCloud ? loc : r })); } catch (e) {}
     if (useCloud) { bank.base = r; bank.baseAt = doc.at; bankBaseSave(); bank.ready = true; bankApply(r); toast('已改用雲端的魚和金幣'); }
     else { bank.ready = true; bank.force = true; bankPush(); toast('已用這台的魚和金幣，其他電腦會跟著更新'); }
     return;
@@ -8864,9 +8892,9 @@ function farmMerge(b, l, r) {
 /* 「個人」頁小魚培育場的資料（localStorage fishFarm1）也放進雲端班級：每位學生的魚、點數、能力、比賽紀錄。合併方式和金幣一樣 */
 const FARM_LS = 'fishFarm1';
 var farmS = { cid: null, base: null, baseAt: 0, last: null, ready: false, t: 0, wait: null, asking: false, force: false };
-function farmReset(cid) { let sv = null; try { sv = JSON.parse(localStorage.getItem('cd-next-farm') || 'null'); } catch (e) {}
+function farmReset(cid) { let sv = null; try { sv = JSON.parse(localStorage.getItem((cdxNs() + 'farm')) || 'null'); } catch (e) {}
   farmS = { cid, base: sv && sv.cid === cid ? sv.v : null, baseAt: sv && sv.cid === cid ? sv.at : 0, last: localStorage.getItem(FARM_LS), ready: false, t: 0, wait: null, asking: false, force: false }; }
-function farmBaseSave() { try { localStorage.setItem('cd-next-farm', JSON.stringify({ cid: farmS.cid, at: farmS.baseAt, v: farmS.base })); } catch (e) {} }
+function farmBaseSave() { try { localStorage.setItem((cdxNs() + 'farm'), JSON.stringify({ cid: farmS.cid, at: farmS.baseAt, v: farmS.base })); } catch (e) {} }
 function farmLocal() { try { return JSON.parse(localStorage.getItem(FARM_LS) || 'null'); } catch (e) { return null; } }
 function farmWrite(o) { const raw = JSON.stringify(o); try { localStorage.setItem(FARM_LS, raw); } catch (e) {} farmS.last = raw; }
 function farmEmpty(o) { return !o || !o.kids || !Object.keys(o.kids).length; }
@@ -8899,7 +8927,7 @@ async function farmFromCloud(doc) {
     const cnt = o => { const ks = Object.values(o.kids || {}); return `${ks.length} 位同學有魚、共 ${ks.reduce((a, k) => a + (+k.pts || 0), 0)} 分`; };
     const useCloud = await confirmBox('「個人」小魚要用哪一份？', `雲端（別台電腦）：${cnt(r)}。這台：${cnt(loc)}。選一份給這個班級共用，另一份會在這台留一個備份。`, '用雲端的');
     farmS.asking = false;
-    try { localStorage.setItem('cd-next-farm-bak', JSON.stringify({ at: Date.now(), v: useCloud ? loc : r })); } catch (e) {}
+    try { localStorage.setItem((cdxNs() + 'farm-bak'), JSON.stringify({ at: Date.now(), v: useCloud ? loc : r })); } catch (e) {}
     if (useCloud) { farmS.base = r; farmS.baseAt = doc.at; farmBaseSave(); farmS.ready = true; farmWrite(r); toast('「個人」小魚已改用雲端的'); }
     else { farmS.ready = true; farmS.force = true; farmPush(); toast('「個人」小魚用這台的，其他電腦會跟著更新'); }
     return;
@@ -8918,7 +8946,7 @@ function spFromCloud(doc) {
   r = r.filter(c => c && !gone.has(c.id));
   const mine = state.customSp || [], add = r.filter(c => c && c.id && !mine.some(x => x.id === c.id)), miss = mine.filter(c => !r.some(x => x.id === c.id));
   if (add.length) { state.customSp = mine.concat(add); regCustom(); save(); try { buildFish(); renderRoster(); } catch (e) {} }
-  if (miss.length) Promise.resolve(cdx.api.txP(`classes/${cdxSync.cid}/cd/bank_sp`, cur => { let a = []; try { a = JSON.parse((cur && cur.v) || '[]'); } catch (e) {} const n = a.concat(miss.filter(c => !a.some(x => x.id === c.id))); return n.length === a.length ? null : { v: JSON.stringify(n), del: (cur && cur.del) || '[]', at: Date.now() }; })).catch(() => {});
+  if (miss.length) Promise.resolve(cdx.api.txP(`${cdxBase(cdxSync.cid)}/cd/bank_sp`, cur => { let a = []; try { a = JSON.parse((cur && cur.v) || '[]'); } catch (e) {} const n = a.concat(miss.filter(c => !a.some(x => x.id === c.id))); return n.length === a.length ? null : { v: JSON.stringify(n), del: (cur && cur.del) || '[]', at: Date.now() }; })).catch(() => {});
 }
 /* 每個座號的打卡：誰打卡（或取消）、什麼時候，各座號分開存，兩台同時點不同座號也不會互相蓋掉 */
 var ckLast = null, ckApplying = false;
@@ -8931,7 +8959,7 @@ function ckDetect() {
     for (const n of b) if (!a.has(n)) ch[n] = t; for (const n of a) if (!b.has(n)) ch[n] = -t;
     if (Object.keys(ch).length) { out[mid] = ch; state.ckAt[mid] = Object.assign(state.ckAt[mid] || {}, ch); } }
   ckLast = cur;
-  if (Object.keys(out).length) Promise.resolve(cdx.api.setP(`classes/${cdxSync.cid}/cd/checks`, { c: out }, true)).catch(() => {});
+  if (Object.keys(out).length) Promise.resolve(cdx.api.setP(`${cdxBase(cdxSync.cid)}/cd/checks`, { c: out }, true)).catch(() => {});
 }
 function ckFromCloud(doc) {
   const S = cdxSync; if (!S) return; S.ckDoc = doc; if (!doc || !doc.c) return;
@@ -8958,23 +8986,23 @@ function ckFromCloud(doc) {
   if (n) { save(); renderRoster(); renderHwTank(); updateTimeViews(); }
 }
 function cdxSyncStart(cid) {
-  let rec = null; try { rec = JSON.parse(localStorage.getItem('cd-next-bcsync') || 'null'); } catch (e) {}
+  let rec = null; try { rec = JSON.parse(localStorage.getItem((cdxNs() + 'bcsync')) || 'null'); } catch (e) {}
   if (!rec || rec.cid !== cid || !rec.s) rec = { cid, s: {} };
   const S = cdxSync = { cid, rec, ready: false, bcDoc: null, ckDoc: null };
   ckLast = null; try { syncMission(); ckLast = ckSnap(); } catch (e) {}
   try { cdxBcRoster(); } catch (e) {}
-  const u1 = cdx.api.onP(`classes/${cid}/bc/seats`, d => { if (cdxSync === S) cdxBcPull(d); }, () => {});
-  const u2 = cdx.api.onP(`classes/${cid}/cd/checks`, d => { if (cdxSync === S) ckFromCloud(d); }, () => {});
+  const u1 = cdx.api.onP(`${cdxBase(cid)}/bc/seats`, d => { if (cdxSync === S) cdxBcPull(d); }, () => {});
+  const u2 = cdx.api.onP(`${cdxBase(cid)}/cd/checks`, d => { if (cdxSync === S) ckFromCloud(d); }, () => {});
   bankReset(cid); farmReset(cid);
   const u5 = cdx.api.onP(`classes/${cid}/cd/farm`, d => { if (cdxSync === S) farmFromCloud(d); }, () => {});
-  const u3 = cdx.api.onP(`classes/${cid}/cd/bank`, d => { if (cdxSync === S) bankFromCloud(d); }, () => {});
-  const u4 = cdx.api.onP(`classes/${cid}/cd/bank_sp`, d => { if (cdxSync === S) { S.spDoc = d || null; S.spSeen = true; spFromCloud(d); } }, () => {});
+  const u3 = cdx.api.onP(`${cdxBase(cid)}/cd/bank`, d => { if (cdxSync === S) bankFromCloud(d); }, () => {});
+  const u4 = cdx.api.onP(`${cdxBase(cid)}/cd/bank_sp`, d => { if (cdxSync === S) { S.spDoc = d || null; S.spSeen = true; spFromCloud(d); } }, () => {});
   const iv = setInterval(() => { if (cdxSync !== S) return; try { cdxBcPush(); } catch (e) {} try { if (S.ckDoc) ckFromCloud(S.ckDoc); } catch (e) {} try { if (bank.wait) bankFromCloud(bank.wait); } catch (e) {} try { farmDetect(); if (farmS.wait && !bank.asking) farmFromCloud(farmS.wait); } catch (e) {} try { if (S.spSeen && (state.customSp || []).length) spFromCloud(S.spDoc); } catch (e) {} }, 2500);
   return () => { try { u5(); } catch (e) {} try { u3(); } catch (e) {} try { u4(); } catch (e) {} try { u1(); } catch (e) {} try { u2(); } catch (e) {} clearInterval(iv); clearTimeout(S.retry); if (cdxSync === S) cdxSync = null; };
 }
 function cdxIsAdmin() { return !!(cdx.user && cdx.user.email === CDX_ADMIN && cdx.user.emailVerified); }
 function cdxApproved() { return cdxIsAdmin() || !!(cdx.profile && cdx.profile.approved); }
-function cdxMsg(e) { const c = (e && e.code) || ''; return ({ 'auth/invalid-credential': 'Email 或密碼不對', 'auth/wrong-password': 'Email 或密碼不對', 'auth/user-not-found': '找不到這個帳號，請先按「註冊新帳號」', 'auth/email-already-in-use': '這個 Email 已經註冊過了，直接登入就好', 'auth/weak-password': '密碼至少要 6 個字', 'auth/invalid-email': 'Email 格式不對', 'auth/popup-closed-by-user': '登入視窗被關掉了', 'auth/popup-blocked': '瀏覽器擋住了登入視窗，請允許彈出視窗', 'auth/network-request-failed': '網路連不上，請稍後再試', 'permission-denied': '沒有權限（帳號可能還沒開通）' })[c] || ('發生錯誤：' + (c || (e && e.message) || e)); }
+function cdxMsg(e) { const c = (e && e.code) || ''; return ({ 'cd/no-invite': '找不到這個邀請碼，請再確認一次', 'cd/expired': '這個邀請碼已經過期，請導師重新產生', 'permission-denied': '沒有權限（邀請碼可能過期，或帳號還沒開通）', 'auth/invalid-credential': 'Email 或密碼不對', 'auth/wrong-password': 'Email 或密碼不對', 'auth/user-not-found': '找不到這個帳號，請先按「註冊新帳號」', 'auth/email-already-in-use': '這個 Email 已經註冊過了，直接登入就好', 'auth/weak-password': '密碼至少要 6 個字', 'auth/invalid-email': 'Email 格式不對', 'auth/popup-closed-by-user': '登入視窗被關掉了', 'auth/popup-blocked': '瀏覽器擋住了登入視窗，請允許彈出視窗', 'auth/network-request-failed': '網路連不上，請稍後再試', 'permission-denied': '沒有權限（帳號可能還沒開通）' })[c] || ('發生錯誤：' + (c || (e && e.message) || e)); }
 async function cdxLoad() {
   if (cdx.api) return cdx.api;
   if (window.__CDX_MOCK__) return (cdx.api = await window.__CDX_MOCK__());
@@ -8996,6 +9024,11 @@ async function cdxLoad() {
     setP: (path, d, merge) => f.setDoc(f.doc(db, ...path.split('/')), d, merge ? { merge: true } : {}),
     txP: (path, fn) => f.runTransaction(db, async tx => { const ref = f.doc(db, ...path.split('/')), sn = await tx.get(ref), n = fn(sn.exists() ? sn.data() : null); if (n) tx.set(ref, n); return n; }),
     onP: (path, next, err) => f.onSnapshot(f.doc(db, ...path.split('/')), s => next(s.exists() ? s.data() : null), err),
+    makeInvite: async (cid, name, uid) => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code = ''; for (let i = 0; i < 6; i++) code += A[Math.floor(Math.random() * A.length)];
+      const exp = Date.now() + 7 * 864e5; await f.setDoc(f.doc(db, 'invites', code), { cid, n: name, by: uid, exp }); return { code, exp }; },
+    joinClass: async (code, uid, label) => { const s = await f.getDoc(f.doc(db, 'invites', code)); if (!s.exists()) throw { code: 'cd/no-invite' }; const v = s.data(); if (!(v.exp > Date.now())) throw { code: 'cd/expired' };
+      await f.updateDoc(f.doc(db, 'classes', v.cid), { members: f.arrayUnion(uid), ['subj.' + uid]: { code, n: label || '' } }); return { id: v.cid, name: v.n || '' }; },
+    removeSubj: (cid, uid) => f.updateDoc(f.doc(db, 'classes', cid), { members: f.arrayRemove(uid), ['subj.' + uid]: f.deleteField() }),
     pushRoster: (cid, d) => f.setDoc(f.doc(db, 'classes', cid, 'meta', 'roster'), d),
     listenRoster: (cid, next, err) => f.onSnapshot(f.doc(db, 'classes', cid, 'meta', 'roster'), s => next(s.exists() ? s.data() : null), err)
   };
@@ -9009,7 +9042,7 @@ async function cdxRefresh() {
     cdx.profile = p;
     cdx.classes = cdxApproved() ? await cdx.api.myClasses(u.uid) : [];
     cdx.pending = cdxIsAdmin() ? (await cdx.api.pending()).filter(p => p.id !== u.uid) : [];
-    const cur = cdxCur(); if (cur && !cdx.classes.some(c => c.id === cur.id)) cdxSetCur(null);
+    const cur = cdxCur(), hit = cur && cdx.classes.find(c => c.id === cur.id); if (cur && !hit) cdxSetCur(null); else if (hit) cdxSetCur(hit);
     cdx.err = ''; cdxLinkClass();
   } catch (e) { cdx.err = cdxMsg(e); }
   cdxRender();
@@ -9029,6 +9062,11 @@ function cdxAction(act, v) {
   if (act === 'cdxNew') { const n = val('cdxClassName'); if (!n) { cdx.err = '請輸入班級名稱'; return cdxRender(); } if (n.length > 20) { cdx.err = '班級名稱最多 20 個字'; return cdxRender(); }
     return cdxDo(async () => { const id = await cdx.api.newClass(cdx.user.uid, n); cdxSetCur({ id, name: n }); await cdxRefresh(); }); }
   if (act === 'cdxUse') { const c = cdx.classes.find(x => x.id === v); if (c) { cdxSetCur(c); cdxLinkClass(); cdxRender(); } return; }
+  if (act === 'cdxInvite') { const c = cdxCur(); if (!c) return; return cdxDo(async () => { cdx.invite = await cdx.api.makeInvite(c.id, c.name, cdx.user.uid); }); }
+  if (act === 'cdxJoin') { const code = val('cdxCode').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) { cdx.err = '邀請碼是 6 個英文字母或數字'; return cdxRender(); }
+    const label = (typeof curClass === 'function' && curClass()) ? curClass().name : '';
+    return cdxDo(async () => { const c = await cdx.api.joinClass(code, cdx.user.uid, label); cdxSetCur(Object.assign(c, { role: 'subj' })); await cdxRefresh(); toast(`已加入「${c.name}」：名單和個人小魚會跟導師同步`); }); }
+  if (act === 'cdxKick') { const c = cdxCur(); if (!c) return; return cdxDo(async () => { await cdx.api.removeSubj(c.id, v); await cdxRefresh(); }); }
   if (act === 'cdxApprove') return cdxDo(async () => { await cdx.api.approve(v); await cdxRefresh(); });
   if (act === 'cdxReload') return cdxDo(() => cdxRefresh());
 }
@@ -9052,7 +9090,20 @@ function cdxRender() {
     if (!cdx.profile) h += '<p class="note mt-2">讀取帳號資料中…</p>';
     else if (!cdxApproved()) h += `<p class="note mt-2">帳號<b>等待開通</b>中。管理者（陳老師）開通後，按「重新整理」就能建立班級。</p><button class="btn mt-2" data-act="cdxReload" ${dis}>重新整理</button>`;
     else {
-      h += cdx.classes.length ? `<div class="mt-2">${cdx.classes.map(c => `<div class="row"><span class="st">${E(c.name)}${cur && cur.id === c.id ? '　<span class="tag ok">這台電腦使用中</span>' : ''}</span><button class="btn sm ${cur && cur.id === c.id ? 'on' : ''}" data-act="cdxUse" data-v="${E(c.id)}" ${dis}>使用這個班</button></div>`).join('')}</div>` : '<p class="note mt-2">還沒有班級，先建立一個。</p>';
+      const SUBJ = CD_KIND === 's', lc = SUBJ && typeof curClass === 'function' && curClass();
+      if (SUBJ && lc) h += `<p class="note mt-2">每個班各自連線。現在設定的是：<b>${E(lc.name)}</b>（換班級後，這裡會換成那一班）</p>`;
+      if (SUBJ && cur && cdxRole() === 'subj') h += `<div class="info-box mt-2">這一班已用<b>科任</b>身分連到導師的「${E(cur.name)}」：名單、請假和個人小魚跟導師同步。</div>`;
+      else if (SUBJ) h += `<div class="info-box mt-2"><b>用導師的邀請碼加入</b><p class="note" style="margin:4px 0 8px">導師在他的儀表板「教師控制台 → 特殊 → 帳號」按「產生科任邀請碼」，把 6 碼給你。加入後，名單、請假和「個人」頁的小魚會跟導師同步；你自己的任務、打卡、金幣不會跑到導師那邊。</p>
+        <div class="flex gap-2"><input class="field" id="cdxCode" maxlength="7" placeholder="例如：K7P2QX" style="flex:1;text-transform:uppercase;letter-spacing:.2em"><button class="btn primary" data-act="cdxJoin" ${dis}>加入</button></div></div>`;
+      const roleTag = c => c.subj && c.subj[u.uid] ? '　<span class="tag">科任</span>' : '';
+      h += cdx.classes.length ? `<div class="mt-2">${cdx.classes.map(c => `<div class="row"><span class="st">${E(c.name)}${roleTag(c)}${cur && cur.id === c.id ? '　<span class="tag ok">這台電腦使用中</span>' : ''}</span><button class="btn sm ${cur && cur.id === c.id ? 'on' : ''}" data-act="cdxUse" data-v="${E(c.id)}" ${dis}>使用這個班</button></div>`).join('')}</div>` : '<p class="note mt-2">還沒有班級，先建立一個。</p>';
+      const curC = cur && cdx.classes.find(c => c.id === cur.id);
+      if (curC && curC.owner === u.uid) {   // 導師：產生科任邀請碼、看有哪些科任加入
+        const sj = Object.entries(curC.subj || {}), iv = cdx.invite && cdx.invite.exp > Date.now() ? cdx.invite : null;
+        h += `<div class="info-box mt-2"><div style="display:flex;align-items:center"><b style="flex:1">科任老師</b><button class="btn sm" data-act="cdxReload" ${dis}>重新整理</button></div>${sj.length ? sj.map(([id, v]) => `<div class="row"><span class="st">${E((v && v.n) || '科任')}</span><button class="btn sm" data-act="cdxKick" data-v="${E(id)}" ${dis}>移除</button></div>`).join('') : '<p class="note" style="margin:4px 0">還沒有科任老師加入這一班。</p>'}
+          ${iv ? `<div style="margin:10px 0;text-align:center"><div style="font:700 40px var(--mono);letter-spacing:.3em;color:#ffe2a0">${E(iv.code)}</div><p class="note" style="margin:2px 0 0">把這 6 碼給科任老師，${new Date(iv.exp).getMonth() + 1}/${new Date(iv.exp).getDate()} 前有效。科任只會共用名單和個人小魚，不能改名單和設定。</p></div>` : ''}
+          <button class="btn mt-2" style="width:100%" data-act="cdxInvite" ${dis}>${iv ? '再產生一組' : '產生科任邀請碼'}</button></div>`;
+      }
       h += `<div class="flex gap-2 mt-2"><input class="field" id="cdxClassName" maxlength="20" placeholder="班級名稱，例如：五年甲班" style="flex:1"><button class="btn primary" data-act="cdxNew" ${dis}>建立班級</button></div>`;
       if (cdxIsAdmin()) h += `<h3 class="mt-2" style="margin-top:18px">PENDING · 待開通老師</h3>${cdx.pending.length ? cdx.pending.map(p => `<div class="row"><span class="st">${E(p.email || p.name || p.id)}</span><button class="btn sm gold-sm" data-act="cdxApprove" data-v="${E(p.id)}" ${dis}>開通</button></div>`).join('') : '<p class="note">目前沒有待開通的帳號。</p>'}<button class="btn sm mt-2" data-act="cdxReload" ${dis}>重新整理</button>`;
     }
@@ -9181,6 +9232,12 @@ function meOpen() { ovOpen('me'); }
 function meClose() { var v = document.getElementById('meView'), was = OV.cur; v.classList.remove('on'); v.setAttribute('aria-hidden', 'true'); OV.cur = ''; try { herdPause(); } catch (e) {} if (was === 'bc') { try { bcAfter(); } catch (e) {} } }
 document.getElementById('meX').addEventListener('click', meClose);
 /* ⧉ 小視窗：Chrome／Edge 開一個永遠在最上層的小視窗，只有座號泡泡。老師全螢幕開電子書時，點座號就能幫同學加點（加到「個人」頁的小魚） */
+function ovPreloadMe() {   // 儀表板開好、閒下來之後，先在背景載入「個人」頁，第一次點開就不用等
+  try { if (perfNow() === 'min') return; } catch (e) {}
+  const v = document.getElementById('meView'); if (!v || v.querySelector('iframe[data-ov="me"]')) return;
+  const f = document.createElement('iframe'); f.dataset.ov = 'me'; f.title = OV_TITLE.me; f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write'); f.style.display = 'none';
+  f.addEventListener('load', function () { ovWaitReady(f, 'me'); }); f.src = OV_SRC.me; v.appendChild(f); }
+window.addEventListener('load', () => setTimeout(() => { (window.requestIdleCallback || (fn => setTimeout(fn, 1))) (ovPreloadMe, { timeout: 8000 }); }, 6000));
 async function miniPipOpen() {
   const P = window.documentPictureInPicture;
   if (!P) { toast('這台電腦的瀏覽器不能開小視窗，請用電腦版 Chrome 或 Edge'); return; }
