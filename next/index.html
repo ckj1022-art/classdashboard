@@ -947,6 +947,9 @@ html.t-pastel #bottomNav .nav-me svg{color:#D98A1E}
 #roster .roster-count > .mini-pt{margin-left:-4px;border-color:rgba(242,182,93,.5);background:rgba(242,182,93,.1);color:#FFD9A0}
 #roster .roster-count > .mini-pt:hover{background:rgba(242,182,93,.2)}
 #roster.bcmode .rh-sep{display:none}
+#roster.bcmode .ck-pt{display:none}
+#roster .roster-head #rosterTitle{min-width:330px}
+#roster .roster-count .pbar,#roster #pctText{display:none!important}   /* 「0 / 23 人完成」已經夠清楚，按鈕多了就把進度條收起來 */
 
 
 /* 加點模式：打卡區變金色，按鈕換成「復原／完成」 */
@@ -2265,7 +2268,7 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
           <div id="countText">0<small>COMPLETED</small></div>
           <div class="pbar"><i id="countBar"></i></div>
           <div id="pctText">0%</div>
-          <button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task" id="clearTask" title="清除全部打卡，任務魚從 0 份重新餵食"><i data-ic="broom"></i>清除任務</button><span class="rh-sep" aria-hidden="true"></span><button class="add-pt" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="mini-pt" id="miniPt" title="個人加點用：開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>加點小視窗</button>
+          <button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task" id="clearTask" title="清除全部打卡，任務魚從 0 份重新餵食"><i data-ic="broom"></i>清除任務</button><button class="ck-pt" id="ckPt" title="開一個永遠在最上層的小視窗：開著電子書，學生也能上台點座號打卡"><i data-ic="pip"></i>小視窗</button><span class="rh-sep" aria-hidden="true"></span><button class="add-pt" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="mini-pt" id="miniPt" title="個人加點用：開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>小視窗</button>
         </div>
       </div>
       <div class="bc-hw-bar" id="bcHwBar"></div>
@@ -4894,13 +4897,13 @@ function undoAdd() {
   const st = state.students[seat - 1]; if (st && st.bonus.length) st.bonus.pop();
   save(); $('#addUndo').disabled = !addHist.length; bumpAdd(); toast(`已復原 ${pad(seat)} 號的加點`); if (drawerOpen) renderDrawer();
 }
-async function checkAllTask() {
+async function checkAllTask(opts = {}) {
   if (isBcCur()) { bcAllGold(); return; }
 
   if (hwRevealPending || state.homework.fish.evolved) { toast('任務魚正在進化，請稍候'); return; }
   const list = state.students.map((s, i) => (!s.checked && !isEmptySeat(i + 1) && !isAbsent(i + 1)) ? i + 1 : 0).filter(Boolean);
   if (!list.length) { toast('全班都已完成任務'); return; }
-  if (!(await confirmBox('全部打卡？', `把還沒打卡的 ${list.length} 位同學全部標示完成。按錯的話，點座號可以個別取消。`, '全部打卡'))) return;
+  if (!opts.skip && !(await confirmBox('全部打卡？', `把還沒打卡的 ${list.length} 位同學全部標示完成。按錯的話，點座號可以個別取消。`, '全部打卡'))) return;
   if (hwRevealPending || state.homework.fish.evolved) return;
   // 一次完成：資料只寫一次、名單只畫一次，座號依序亮起只是 CSS 動畫
   const now = Date.now();
@@ -6511,6 +6514,7 @@ function renderRoster() {
   renderMissionTabs();
   renderFeedHead(); renderStats(); refreshSheets();
   const cd = document.getElementById('cDone'); if (cd) cd.textContent = c;
+  try { ckmRender(); } catch (e) {}
 }
 function renderStats() {
   $('#foodTotal').textContent = state.totalFood; $('#coinTotal').textContent = state.coins;
@@ -9243,22 +9247,93 @@ function ovPreloadMe() {   // 儀表板開好、閒下來之後，先在背景�
   const f = document.createElement('iframe'); f.dataset.ov = 'me'; f.title = OV_TITLE.me; f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write'); f.style.display = 'none';
   f.addEventListener('load', function () { ovWaitReady(f, 'me'); }); f.src = OV_SRC.me; v.appendChild(f); }
 window.addEventListener('load', () => setTimeout(() => { (window.requestIdleCallback || (fn => setTimeout(fn, 1))) (ovPreloadMe, { timeout: 8000 }); }, 6000));
-async function miniPipOpen() {
+/* ⧉ 小視窗：Chrome／Edge 開一個永遠在最上層的小視窗。上方切換「任務打卡」（學生上台點座號打卡）和「個人加點」（加到「個人」頁的小魚）
+   瀏覽器一次只能開一個浮動小視窗，所以兩種合在同一個視窗；從哪一區按，就先停在哪一種 */
+const CKM = { w: null, mode: 'pt', undo: [], armAll: 0, msg: '' };
+const CKM_CSS = `html,body{margin:0;height:100%;overflow:hidden;background:#123a50;color:#dbe9f2;font-family:'PingFang TC','Microsoft JhengHei','Noto Sans TC',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+.ckTop{position:fixed;left:0;right:0;top:0;height:44px;display:flex;align-items:center;gap:6px;padding:0 8px;box-sizing:border-box;background:#0e2f42;z-index:9100}
+.ckTop button{all:unset;cursor:pointer;height:30px;padding:0 12px;border-radius:9px;font-size:14px;font-weight:700;letter-spacing:.06em;color:#b9cfdb;background:rgba(255,255,255,.06)}
+.ckTop button.on[data-m="ck"]{background:#5fd3b0;color:#08352b}.ckTop button.on[data-m="pt"]{background:#ffce6e;color:#3a2a10}
+.ckTop .x{margin-left:auto;padding:0 10px;background:transparent;font-size:16px}
+body.m-pt #ckWrap{display:none} body.m-ck #miniBub{display:none!important}
+#ckWrap{position:fixed;left:0;right:0;top:44px;bottom:0;display:flex;flex-direction:column;gap:8px;padding:10px 10px 8px;box-sizing:border-box}
+.ckHead{display:flex;align-items:center;gap:6px}
+.ckHead .nv{all:unset;cursor:pointer;width:28px;height:30px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.07);font-size:16px}
+.ckHead .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:800;color:#fff}
+.ckHead .n{font:700 15px ui-monospace,Consolas,monospace;color:#8fe6c8;white-space:nowrap}
+.ckGrid{flex:1;min-height:0;display:grid;gap:var(--g,6px);align-content:center;justify-content:center}
+.ckb{all:unset;box-sizing:border-box;cursor:pointer;width:var(--b,44px);height:var(--b,44px);border-radius:50%;display:grid;place-items:center;font:700 calc(var(--b,44px)*.4) ui-monospace,Consolas,monospace;color:#d4e3ec;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);transition:transform .12s,background .2s}
+.ckb.done{background:#5fd3b0;color:#08352b;box-shadow:none}
+.ckb.abs{opacity:.35;text-decoration:line-through}
+.ckb.hit{animation:ckHit .5s}
+@keyframes ckHit{40%{transform:scale(1.25)}}
+.ckBot{display:flex;gap:8px;align-items:center}
+.ckBot button{all:unset;cursor:pointer;padding:6px 12px;border-radius:9px;font-size:13px;font-weight:700;background:rgba(255,255,255,.08);color:#dbe9f2}
+.ckBot button.arm{background:#5fd3b0;color:#08352b}
+.ckBot .m{flex:1;font-size:12px;color:#c2d8e3;text-align:right;min-height:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ckBc{flex:1;display:grid;place-items:center;text-align:center;font-size:14px;color:#c2d8e3;padding:20px}`;
+function ckmSay(t) { CKM.msg = t; const w = CKM.w; if (w && !w.closed) { const m = w.document.querySelector('.ckBot .m'); if (m) m.textContent = t; } }
+function ckmApply() {
+  const w = CKM.w; if (!w || w.closed) return; const d = w.document;
+  d.body.classList.toggle('m-ck', CKM.mode === 'ck'); d.body.classList.toggle('m-pt', CKM.mode === 'pt');
+  d.querySelectorAll('.ckTop [data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === CKM.mode));
+  d.title = CKM.mode === 'ck' ? '任務打卡' : '個人加點';
+  if (CKM.mode === 'pt') { const f = document.querySelector('#meView iframe[data-ov="me"]'); w.requestAnimationFrame(() => { try { f.contentWindow.miniAll(true); } catch (e) {} }); }
+  if (CKM.mode === 'ck' && isBcCur()) { const k = state.missions.findIndex(m => !m.bc); if (k >= 0 && !missionBusy()) switchMission(k); }
+  ckmRender();
+}
+function ckmRender() {
+  const w = CKM.w; if (!w || w.closed || CKM.mode !== 'ck') return; const d = w.document, box = d.getElementById('ckWrap'); if (!box) return;
+  if (isBcCur()) { box.innerHTML = '<div class="ckBc">現在是「訂正」。小視窗只放全班任務，請在大螢幕切回全班任務。</div>'; return; }
+  const m = state.missions[state.missionIdx] || {}, title = (state.homework && state.homework.title) || m.title || '今日任務';
+  const seats = []; for (let n = 1; n <= N; n++) if (!isEmptySeat(n)) seats.push(n);
+  const W = w.innerWidth - 20, H = w.innerHeight - 44 - 18 - 38 - 40 - 16;   // 扣掉上方切換、標題列、下方按鈕
+  let best = { b: 20, c: 1 };
+  for (let c = 1; c <= seats.length; c++) { const r = Math.ceil(seats.length / c), g = 6, b = Math.min((W - g * (c - 1)) / c, (H - g * (r - 1)) / r); if (b > best.b) best = { b, c }; }
+  const b = Math.max(22, Math.min(80, Math.floor(best.b)));
+  const ts = state.missions.filter(x => !x.bc).length;
+  box.innerHTML = `<div class="ckHead">${ts > 1 ? '<button class="nv" data-nv="-1" title="上一個任務">‹</button>' : ''}<span class="t">${escapeHTML(title)}</span><span class="n">${doneCount()} / ${presentN()}</span>${ts > 1 ? '<button class="nv" data-nv="1" title="下一個任務">›</button>' : ''}</div>
+    <div class="ckGrid" style="--b:${b}px;grid-template-columns:repeat(${best.c},${b}px)">${seats.map(n => { const s = state.students[n - 1], ab = isAbsent(n); return `<button class="ckb${s && s.checked ? ' done' : ''}${ab ? ' abs' : ''}" data-s="${n}" title="${ab ? '今天請假' : ''}">${n}</button>`; }).join('')}</div>
+    <div class="ckBot"><button data-all class="${CKM.armAll > Date.now() ? 'arm' : ''}">${CKM.armAll > Date.now() ? '再按一次＝全部打卡' : '全選'}</button><button data-u ${CKM.undo.length ? '' : 'style="opacity:.4"'}>↶ 復原</button><span class="m">${escapeHTML(CKM.msg || '點座號打卡，再點一次取消')}</span></div>`;
+}
+function ckmSeat(n, el) {
+  if (isBcCur()) return; if (isAbsent(n)) { ckmSay(`${pad(n)} 號今天請假`); return; }
+  const s = state.students[n - 1]; if (!s) return; Sound.init();
+  if (s.checked) { if (hwRevealPending || state.homework.fish.evolved) { ckmSay('任務魚正在進化，請稍候'); return; } uncheck(n); CKM.undo = CKM.undo.filter(x => x !== n); ckmSay(`已取消 ${pad(n)} 號`); Sound.note(440, 0, .15, .06); return; }
+  if (checkIn(n)) { CKM.undo.push(n); ckmSay(hwRevealPending ? '任務魚吃飽了！看大螢幕的進化' : `${pad(n)} 號打卡完成`); const b = CKM.w.document.querySelector(`.ckb[data-s="${n}"]`); if (b) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } }
+}
+async function miniPipOpen(mode) {
+  mode = mode === 'ck' ? 'ck' : 'pt';
   const P = window.documentPictureInPicture;
   if (!P) { toast('這台電腦的瀏覽器不能開小視窗，請用電腦版 Chrome 或 Edge'); return; }
-  if (P.window) { toast('小視窗已經開著了'); return; }
-  let w; try { w = await P.requestWindow({ width: 320, height: 440 }); } catch (e) { toast('小視窗開不起來，請再按一次'); return; }
-  w.document.body.style.cssText = 'margin:0;background:#123a50;color:#cfe2ec;font:15px system-ui,sans-serif;display:grid;place-items:center;height:100vh';
-  w.document.body.textContent = '載入中…'; w.document.title = '個人加點'; try { cdUse('mini'); } catch (e) {}
+  if (P.window && CKM.w === P.window && !P.window.closed) { CKM.mode = mode; ckmApply(); return; }   // 已經開著：只切換模式
+  let w; try { w = await P.requestWindow({ width: 340, height: 480 }); } catch (e) { toast('小視窗開不起來，請再按一次'); return; }
+  CKM.w = w; CKM.mode = mode; CKM.undo = []; CKM.msg = ''; try { cdUse(mode === 'ck' ? 'minick' : 'mini'); } catch (e) {}
+  const d = w.document, st = d.createElement('style'); st.textContent = CKM_CSS; d.head.appendChild(st);
+  d.body.className = 'hosted';
+  d.body.innerHTML = `<div class="ckTop"><button data-m="ck">任務打卡</button><button data-m="pt">個人加點</button><button class="x" title="關閉小視窗">✕</button></div><div id="ckWrap"></div>`;
+  d.querySelector('.ckTop').addEventListener('click', e => { const t = e.target.closest('button'); if (!t) return; if (t.classList.contains('x')) { w.close(); return; } CKM.mode = t.dataset.m; ckmApply(); });
+  d.getElementById('ckWrap').addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.s) { ckmSeat(+t.dataset.s, t); return; }
+    if (t.dataset.nv) { if (missionBusy()) { ckmSay('任務魚正在進化，請稍候'); return; } msNav(+t.dataset.nv); CKM.undo = []; ckmRender(); return; }
+    if (t.hasAttribute('data-all')) { if (CKM.armAll > Date.now()) { CKM.armAll = 0; checkAllTask({ skip: true }); ckmSay('全部打卡完成'); } else { CKM.armAll = Date.now() + 3000; ckmRender(); setTimeout(ckmRender, 3100); } return; }
+    if (t.hasAttribute('data-u')) { const n = CKM.undo.pop(); if (n && state.students[n - 1].checked && !(hwRevealPending || state.homework.fish.evolved)) { uncheck(n); ckmSay(`已復原 ${pad(n)} 號`); } else ckmRender(); }
+  });
+  w.addEventListener('resize', () => ckmRender());
+  w.addEventListener('pagehide', () => { if (CKM.w === w) CKM.w = null; });
+  ckmApply();
+  // 個人加點那一塊由「個人」頁負責畫（同一份小魚資料）
   const v = document.getElementById('meView'); let f = v.querySelector('iframe[data-ov="me"]');
   if (!f) { f = document.createElement('iframe'); f.dataset.ov = 'me'; f.title = OV_TITLE.me; f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write'); f.style.display = 'none';
     f.addEventListener('load', function () { ovWaitReady(f, 'me'); }); f.src = OV_SRC.me; v.appendChild(f); }
   const t0 = Date.now();
   (function go() { if (w.closed) return;
-    let ok = false; try { const fw = f.contentWindow; if (fw && typeof fw.miniAttach === 'function' && fw.document.readyState === 'complete') ok = fw.miniAttach(w); } catch (e) {}
-    if (ok) return; if (Date.now() - t0 > 15000) { w.document.body.textContent = '載入失敗，請關掉再開一次'; return; } setTimeout(go, 150); })();
+    let ok = false; try { const fw = f.contentWindow; if (fw && typeof fw.miniAttach === 'function' && fw.document.readyState === 'complete') ok = fw.miniAttach(w, { hosted: true }); } catch (e) {}
+    if (ok) return; if (Date.now() - t0 > 15000) return; setTimeout(go, 150); })();
 }
-document.getElementById('miniPt').addEventListener('click', function () { try { Sound.init(); } catch (e) {} miniPipOpen(); });
+document.getElementById('miniPt').addEventListener('click', function () { try { Sound.init(); } catch (e) {} miniPipOpen('pt'); });
+document.getElementById('ckPt').addEventListener('click', function () { try { Sound.init(); } catch (e) {} miniPipOpen('ck'); });
 
 document.getElementById('bcOpen').addEventListener('click', function (e) { e.preventDefault(); ovOpen('bc'); });
 </script>

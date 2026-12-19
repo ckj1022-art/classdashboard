@@ -3826,9 +3826,10 @@ function miniAll(force){ const a = document.getElementById('miniBub'); if (a && 
 function miniCheck(){ const on = MINI.force || miniShouldAuto(); document.body.classList.toggle('mini', on); let a = document.getElementById('miniBub');
   if (on){ if (!a){ a = document.createElement('div'); a.id = 'miniBub'; a.className = 'mbWrap'; document.body.appendChild(a); } miniRender(a, true); } else if (a) a.remove(); }
 function miniExit(){ if (MINI.pip && !MINI.pip.closed){ MINI.pip.close(); return; } MINI.force = false; if (miniShouldAuto()){ try { window.resizeTo(1280, 800); } catch (e) {} fmToast('把視窗拉大，就會回到完整畫面'); } miniCheck(); }
-function miniAttach(w){                               // 把座號泡泡畫進一個已經開好的浮動小視窗（儀表板的「⧉ 小視窗」也會叫這個）
-  MINI.pip = w; const d = w.document; d.body.innerHTML = ''; d.title = '個人加點';
-  const st = d.createElement('style'); st.textContent = MINI_CSS + 'body{margin:0;background:#123a50}'; d.head.appendChild(st);
+function miniAttach(w, opt){                          // 把座號泡泡畫進一個已經開好的浮動小視窗（儀表板的「⧉ 小視窗」也會叫這個）
+  opt = opt || {}; MINI.pip = w; const d = w.document; if (!opt.hosted){ d.body.innerHTML = ''; d.title = '個人加點'; }   // hosted：儀表板的小視窗（上面有「任務打卡／個人加點」切換），只畫加點這一塊
+  const st = d.createElement('style'); st.textContent = MINI_CSS + 'body{margin:0;background:#123a50}' + (opt.hosted ? ' body.hosted .mbWrap{top:44px} body.hosted .mbWrap [data-x]{display:none}' : ''); d.head.appendChild(st);
+  const old = d.getElementById('miniBub'); if (old) old.remove();
   const r = d.createElement('div'); r.id = 'miniBub'; r.className = 'mbWrap'; d.body.appendChild(r); miniRender(r, true);
   w.addEventListener('resize', () => miniRender(r, true)); w.addEventListener('pagehide', () => { if (MINI.pip === w) MINI.pip = null; miniCheck(); try { renderFarm(); } catch (e) {} });
   miniCheck(); return true; }
