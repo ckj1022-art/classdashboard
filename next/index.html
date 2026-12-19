@@ -917,6 +917,9 @@ body.bpmf #nbbList.vt li span.upr,body.bpmf #nbbList.vt li span.tcy{font-family:
 #ui:not(.portrait) #roster.rows4:not(.big) #seatGrid{zoom:1.1}
 #ui:not(.portrait) #roster.big #seatGrid{zoom:1.04}
 #roster.bcmode .mini-pt{display:none}
+#bottomNav .nav-me svg{color:#FFD9A0}
+html.t-pastel #bottomNav .nav-me svg{color:#D98A1E}
+#ui:not(.portrait) #marquee{left:744px}   /* 下方選單多了「個人加點」，公告列往右讓一點 */
 /* 打卡區上方：按鈕統一成同一種玻璃按鈕（只有「個人加點」金色、「清除任務」紅字）；進度條可伸縮，讓任務切換鈕不被擠扁 */
 #roster .roster-count{flex:1 1 auto;min-width:0;gap:14px;justify-content:flex-end}
 #roster #pctText{margin-right:8px}
@@ -2292,6 +2295,7 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
   <nav id="bottomNav" class="chrome pe">
     <button class="nav-btn on" data-nav="home"><i data-ic="home"></i><span class="tip">首頁</span></button>
     <button class="nav-btn" data-nav="feed"><i data-ic="check"></i><span class="tip">任務打卡</span></button>
+    <button class="nav-btn nav-me" id="navMe" type="button"><i data-ic="star"></i><span class="tip">個人加點</span></button>
     <button class="nav-btn" data-nav="fish"><i data-ic="fish"></i><span class="tip">全班魚群</span></button>
     <button class="nav-btn" data-nav="dex"><i data-ic="book"></i><span class="tip">魚種圖鑑</span></button>
     <button class="nav-btn" data-nav="stats"><i data-ic="chart"></i><span class="tip">班級統計</span></button>
@@ -7917,6 +7921,7 @@ function init() {
   // 首頁面板
   document.querySelectorAll('#tabs .tab[data-tab]').forEach(b => b.addEventListener('click', () => { Sound.init(); setMode(b.dataset.tab); }));
   $('#tabMe').addEventListener('click', () => { Sound.init(); meOpen(); });
+  $('#navMe').addEventListener('click', () => { Sound.init(); meOpen(); });   // 不管在哪一頁，下方選單都能直接打開「個人」
   $('#centerPanel').addEventListener('click', onCenterClick);
   $('#centerPanel').addEventListener('change', e => {
     if (!e.target.matches('.wx-select')) return;
