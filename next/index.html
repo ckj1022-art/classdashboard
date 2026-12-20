@@ -916,6 +916,27 @@ body.bpmf #nbbList.vt li span.upr,body.bpmf #nbbList.vt li span.tcy{font-family:
 #ui:not(.portrait) #roster:not(.rows4) #seatGrid{zoom:1.28;row-gap:16px}
 #ui:not(.portrait) #roster.rows4:not(.big) #seatGrid{zoom:1.1}
 #ui:not(.portrait) #roster.big #seatGrid{zoom:1.04}
+
+/* 老師許願（12/20）：時鐘和「現在這一節」放大；抽號可以一次抽多位 */
+.brand .mini{font-size:66px;line-height:1;margin-top:2px;color:#fff}
+html.t-pastel .brand .mini{font-size:52px}
+html.t-pastel #ui:not(.portrait) .brand .mini{font-size:56px;top:36px}
+.srow.cur,#ui.wide:not(.portrait) .srow.cur{height:98px;margin:6px 0;flex-wrap:wrap;align-content:center;row-gap:2px;column-gap:10px;padding-right:14px}
+.srow.cur .stime{font-size:17px;flex:0 0 100%;width:auto;white-space:nowrap}
+.srow.cur .sname{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow.cur .sname,#ui.wide:not(.portrait) .srow.cur .sname{font-size:34px;font-weight:700}
+.srow.cur .sstat{font-size:30px;font-weight:700;white-space:nowrap}
+.sbreak{height:60px;font-size:22px}.sbreak b{font-size:30px;color:var(--gold)}
+.srow.next{height:42px}.srow.next .sname{font-size:21px}
+.pk-cnt{margin-top:10px;gap:10px}.pk-cnt .pk-toggle{padding:0 14px}
+.pk-toggle.on[data-act="pkCount"]{background:rgba(242,182,93,.22);border-color:rgba(242,182,93,.7);color:#FFE2A8}
+.pk-num.k2,.pk-num.k3,.pk-num.k5{gap:.35em;justify-content:center}
+.pk-cnt{color:rgba(241,245,244,.85)}
+html.t-pastel .pk-cnt{color:var(--tx)}
+html.t-pastel .srow.cur .sstat{color:#1f5a55}
+html.t-pastel .pk-hist span:not(.last){color:var(--tx);border-color:rgba(60,110,110,.35)}
+html.t-pastel .pk-toggle.on[data-act="pkCount"]{background:#F6D48A;border-color:#D9A441;color:#4a3208}
+.pk-num.k2{font-size:170px}.pk-num.k3{font-size:124px;margin-top:40px}.pk-num.k5{font-size:78px;margin-top:70px}
 #roster.bcmode .mini-pt{display:none}
 #bottomNav .nav-me svg{color:#FFD9A0}
 html.t-pastel #bottomNav .nav-me svg{color:#D98A1E}
@@ -4987,6 +5008,7 @@ const pickerHTML = () => `<div class="kicker mt"><span class="dot"></span>隨機
   <div class="pk-num" id="pkNum">--</div>
   <div class="pk-lbl" id="pkLbl">按下「抽號」開始</div>
   <div class="pk-row"><button class="pk-toggle" data-act="pkRepeat" id="pkRepeat"></button><span id="pkLeft"></span></div>
+  <div class="pk-row pk-cnt"><span>一次抽</span>${[1, 2, 3, 5].map(k => `<button class="pk-toggle" data-act="pkCount" data-k="${k}">${k} 位</button>`).join('')}</div>
   <div class="pk-hist" id="pkHist"></div>
   <div class="ctrl-row"><button class="start-btn txt sm" data-act="pkDraw" id="pkBtn"><span class="pi">${ic('dice')}</span><span>抽號</span></button><button class="cbtn" data-act="pkReset">${ic('reset')}重新開始</button></div>`;
 const pkPool = () => { const d = new Set(state.picker.drawn); return Array.from({ length: N }, (_, i) => i + 1).filter(n => !isEmptySeat(n) && !isAbsent(n) && (!state.picker.noRepeat || !d.has(n))); };
@@ -5001,9 +5023,16 @@ function updatePicker() {
   el('pkSize').textContent = presentN();
   el('pkRepeat').textContent = state.picker.noRepeat ? '✓ 這節課不重複' : '可重複抽號';
   el('pkRepeat').classList.toggle('on', state.picker.noRepeat);
+  const pc = pkCount(); document.querySelectorAll('[data-act="pkCount"]').forEach(b => b.classList.toggle('on', +b.dataset.k === pc));
   el('pkLeft').innerHTML = state.picker.noRepeat ? `還有 <b>${left}</b> 位沒被抽到` : `已抽 <b>${d.length}</b> 次`;
   el('pkHist').innerHTML = d.length ? d.slice(-10).map((n, i, a) => `<span class="${i === a.length - 1 ? 'last' : ''}">${pad(n)}</span>`).join('') + (d.length > 10 ? `<em>共 ${d.length} 次</em>` : '') : '<em>抽到的座號會依序列在這裡</em>';
-  if (!picking && pkLast == null) { el('pkNum').textContent = d.length ? pad(d[d.length - 1]) : '--'; el('pkLbl').textContent = d.length ? '上一次抽到的座號' : '按下「抽號」開始'; }
+  if (!picking && pkLast == null) { const g = d.slice(-Math.min(d.length, state.picker.lastN || 1)); pkShow(el('pkNum'), g.length ? g : null); el('pkLbl').textContent = d.length ? '上一次抽到的座號' : '按下「抽號」開始'; }
+}
+const pkCount = () => [1, 2, 3, 5].includes(state.picker.count) ? state.picker.count : 1;
+function pkShow(el, list) {   // 一次抽多位：號碼排成一排，位數越多字越小
+  if (!el) return; el.classList.remove('k2', 'k3', 'k5'); if (!list) { el.textContent = '--'; return; }
+  if (list.length > 1) el.classList.add(list.length === 2 ? 'k2' : list.length === 3 ? 'k3' : 'k5');
+  el.innerHTML = list.map(n => `<span>${pad(n)}</span>`).join('');
 }
 async function drawNumber() {
   if (picking) return;
@@ -5013,27 +5042,30 @@ async function drawNumber() {
   if (!pool.length) { toast('目前沒有可以抽的座號'); return; }
   picking = true; Sound.init();
   const num = $('#pkNum'), lbl = $('#pkLbl'), btn = $('#pkBtn');
-  const pick = pool[Math.floor(secureRandom() * pool.length)];
+  const want = pkCount(), rest = pool.slice(), picks = [];
+  if (pool.length < want && state.picker.noRepeat) toast(`這一輪只剩 ${pool.length} 位，先抽這 ${pool.length} 位`);
+  while (picks.length < want && rest.length) picks.push(rest.splice(Math.floor(secureRandom() * rest.length), 1)[0]);
+  const pick = picks[picks.length - 1], names = picks.map(pad).join('、');
   num.classList.remove('hit'); num.classList.add('rolling'); lbl.textContent = '抽號中……'; if (btn) btn.disabled = true;
   // 數字滾動，速度逐漸變慢
   let delay = 45;
   while (delay < 260) {
-    const n = pool.length > 1 ? pool[Math.floor(Math.random() * pool.length)] : pick;
-    if (document.getElementById('pkNum')) document.getElementById('pkNum').textContent = pad(n);
+    const fake = picks.map(p => pool.length > 1 ? pool[Math.floor(Math.random() * pool.length)] : p);
+    pkShow(document.getElementById('pkNum'), fake);
     Sound.note(900 + Math.random() * 300, 0, .05, .035);
     await wait(delay); delay *= 1.13;
   }
   picking = false; pkLast = pick;
-  state.picker.drawn.push(pick); save();
+  state.picker.drawn.push(...picks); state.picker.lastN = picks.length; save();
   const n2 = document.getElementById('pkNum');
   if (n2) {
-    n2.textContent = pad(pick); n2.classList.remove('rolling'); void n2.offsetWidth; n2.classList.add('hit');
-    document.getElementById('pkLbl').textContent = `恭喜 ${pad(pick)} 號同學！`;
+    pkShow(n2, picks); n2.classList.remove('rolling'); void n2.offsetWidth; n2.classList.add('hit');
+    document.getElementById('pkLbl').textContent = `恭喜 ${names} 號同學！`;
     const r = n2.getBoundingClientRect(); FX.burst(r.left + r.width / 2, r.top + r.height / 2, 60, ['#F2B65D', '#70D6BD', '#fff6d8'], 320); FX.ring(r.left + r.width / 2, r.top + r.height / 2, 'rgba(242,182,93,.7)', 1.4, 20, 260);
   }
   const b2 = document.getElementById('pkBtn'); if (b2) b2.disabled = false;
   Sound.reveal('common'); pkLast = null; updatePicker();
-  const n3 = document.getElementById('pkNum'); if (n3) { n3.textContent = pad(pick); document.getElementById('pkLbl').textContent = `恭喜 ${pad(pick)} 號同學！`; }
+  const n3 = document.getElementById('pkNum'); if (n3) { pkShow(n3, picks); document.getElementById('pkLbl').textContent = `恭喜 ${names} 號同學！`; }
 }
 let centerKey = '';
 function renderCenter(force) {
@@ -7855,6 +7887,7 @@ function onCenterClick(e) {
   if (b.dataset.act === 'nzToggle') { Noise.on ? Noise.stop() : Noise.start(); return; }
   if (b.dataset.nzth) { state.settings.nzTh = +b.dataset.nzth; save(); Noise.paint(); return; }
   if (b.dataset.act === 'pkReset') { if (!picking) { state.picker.drawn = []; pkLast = null; save(); updatePicker(); toast('已重新開始抽號'); } return; }
+  if (b.dataset.act === 'pkCount') { if (!picking) { state.picker.count = +b.dataset.k; save(); updatePicker(); } return; }
   if (b.dataset.act === 'pkRepeat') { state.picker.noRepeat = !state.picker.noRepeat; save(); updatePicker(); return; }
   if (b.dataset.act === 'tzMenu') { tzMenuOpen = !tzMenuOpen; document.querySelector('.tz-menu')?.classList.toggle('open', tzMenuOpen); return; }
   if (b.dataset.tmk) { if (!Timer.active()) setMode(b.dataset.tmk); return; }

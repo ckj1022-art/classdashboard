@@ -3648,9 +3648,10 @@ function renderSelBar(){
   const b = $('#fmSelBar'); if (!b) return; const t = [...FM.sel].filter(x => FARM.kids[x]);
   $('#fmBox').classList.toggle('selon', t.length > 0 && FM.view === 'grid');
   if (!t.length){ b.innerHTML = ''; return; }
-  b.innerHTML = `<b>已選 ${t.length} 人</b><span class="rs">${fmReason()}</span>${[1, 2, 3, 5].map(n => `<button class="amt" data-ba="${n}">+${n}</button>`).join('')}<button data-ball>全選</button><button data-bx>取消</button>`;
+  b.innerHTML = `<b>已選 ${t.length} 人</b><span class="rs">${fmReason()}</span>${[1, 2, 3, 5].map(n => `<button class="amt" data-ba="${n}">+${n}</button>`).join('')}<button data-binv title="把勾選反過來：先勾不加點的人，按反選就變成其他人">⇄ 反選</button><button data-ball>全選</button><button data-bx>取消</button>`;
   b.querySelectorAll('[data-ba]').forEach(x => x.onclick = () => { const n = +x.dataset.ba; FM.sel.clear(); fmAdd(t, n, null, fmReason()); renderSelBar(); renderFarm(); });
   b.querySelector('[data-ball]').onclick = () => $('#fmSelAll').click();
+  b.querySelector('[data-binv]').onclick = () => { const inv = fmKids().filter(x => !FM.sel.has(x)); if (!inv.length){ fmToast('已經全選了，反選後會沒有人'); return; } FM.sel = new Set(inv); FM.bt = 'sel'; renderFarm(); fmToast(`已反選：現在勾選 ${inv.length} 人`); };
   b.querySelector('[data-bx]').onclick = () => { FM.sel.clear(); renderFarm(); };
 }
 function fitGrid(){
