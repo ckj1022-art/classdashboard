@@ -3571,6 +3571,7 @@ function fmCanvas(k, w, h){ const c = document.createElement('canvas'); c.width 
 function renderFarm(){
   fmFillProto();
   const wk = fmWeek(), kids = fmKids(), d = dashState(), log = FARM.log || (FARM.log = []);
+  if (!FM.stu && fmLocked()){ FM.stu = true; FM.cur = null; FM.view = 'grid'; }
   $('#fmTitle').textContent = `${FARM.cls || '我們班'}・魚群管理中心`; $('#farm').classList.toggle('stu', !!FM.stu); $('#fmStu').classList.toggle('on', !!FM.stu); $('#fmTch').classList.toggle('on', !FM.stu);
   $('#fmS1').textContent = FARM.n - (FARM.empty || []).length; $('#fmS2').textContent = log.filter(x => sameDay(x.t, Date.now())).reduce((a, x) => a + x.n, 0);
   $('#fmS3').textContent = kids.reduce((a, s) => a + FARM.kids[s].pts, 0).toLocaleString(); $('#fmS1').textContent = FARM.n - (FARM.empty || []).length;
@@ -4893,9 +4894,12 @@ function renderResult(body){
   body.querySelector('#rsAgain').onclick = () => { FM.view = 'event'; renderFarm(); };
 }
 $('#fmClose').onclick = closeFarm;
-$('#fmAddS').onclick = () => { if (dashState()) return fmToast('人數跟著班級儀表板：請到儀表板的「教師控制台 → 學生」修改人數或空號'); FARM.n = Math.min(40, FARM.n + 1); fmSave(); FM.view = 'grid'; renderFarm(); fmToast(`新增 ${FARM.n} 號同學`); };
+$('#fmAddS').onclick = () => { if (dashState()) return fmToast('人數跟著班級儀表板：請到儀表板的「控制台 → 學生」修改人數或空號'); FARM.n = Math.min(40, FARM.n + 1); fmSave(); FM.view = 'grid'; renderFarm(); fmToast(`新增 ${FARM.n} 號同學`); };
 $('#fmStu').onclick = () => { FM.stu = true; FM.cur = null; FM.view = 'grid'; renderFarm(); fmToast('學生檢視：點自己的魚，右邊會出現自己的加分說明'); };
-$('#fmTch').onclick = () => { FM.stu = false; renderFarm(); };
+function fmLocked(){ try { return window.top !== window && typeof window.top.tpinLocked === 'function' && window.top.tpinLocked(); } catch (e) { return false; } }
+function fmLockCheck(){ if (fmLocked() && !FM.stu){ FM.stu = true; FM.cur = null; FM.view = 'grid'; renderFarm(); } }   // 儀表板設了教師密碼而且鎖住：「個人」頁只能看（學生檢視）
+window.fmLockCheck = fmLockCheck;
+$('#fmTch').onclick = async () => { if (fmLocked()){ let ok = false; try { ok = await window.top.tpinAsk('切換到教師模式'); } catch (e) {} if (!ok) return; } FM.stu = false; renderFarm(); };
 document.querySelectorAll('[data-nav]').forEach(b => { if (!['evt', 'hall', 'set'].includes(b.dataset.nav)) b.onclick = () => { FM.view = b.dataset.nav; renderFarm(); }; });
 document.querySelectorAll('[data-vm]').forEach(b => b.onclick = () => { FM.vm = b.dataset.vm; renderFarm(); });
 $('#fmQ').oninput = e => { FM.q = e.target.value; renderFarm(); };

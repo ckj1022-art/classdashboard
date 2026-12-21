@@ -947,6 +947,9 @@ html.t-pastel #rosterTitle .ms-empty{color:#1f5a55}
 #meX{top:calc(16px + env(safe-area-inset-top,0px))!important;bottom:auto!important;width:48px!important;height:48px!important;font-size:22px!important}
 #roster.bcmode .mini-pt{display:none}
 #bottomNav .nav-me svg{color:#FFD9A0}
+#bottomNav .nav-lock svg{color:#ff9b8a}#bottomNav .nav-lock.open svg{color:#8fd9c4}
+#bottomNav .nav-lock[hidden]{display:none}
+#pinModal{position:fixed;inset:0;z-index:2000;display:none;place-items:center;background:rgba(2,8,14,.66);padding:12px;pointer-events:auto}#pinModal.show{display:grid}#pinModal #pinNote{margin:10px 0 0;font-size:15px;line-height:1.65;color:rgba(225,240,245,.86)}#pinModal #pinNote b{color:#FFD9A0}
 html.t-pastel #bottomNav .nav-me svg{color:#D98A1E}
 #ui:not(.portrait) #marquee{left:744px}   /* 下方選單多了「個人加點」，公告列往右讓一點 */
 /* 打卡區上方：按鈕統一成同一種玻璃按鈕（只有「個人加點」金色、「清除任務」紅字）；進度條可伸縮，讓任務切換鈕不被擠扁 */
@@ -2338,7 +2341,8 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
     <button class="nav-btn" data-nav="fish"><i data-ic="fish"></i><span class="tip">全班魚群</span></button>
     <button class="nav-btn" data-nav="dex"><i data-ic="book"></i><span class="tip">魚種圖鑑</span></button>
     <button class="nav-btn" data-nav="stats"><i data-ic="chart"></i><span class="tip">班級統計</span></button>
-    <button class="nav-btn" id="gearBtn"><i data-ic="gear"></i><span class="tip">教師控制台</span></button>
+    <button class="nav-btn" id="gearBtn"><i data-ic="gear"></i><span class="tip">控制台</span></button>
+    <button class="nav-btn nav-lock" id="navLock" type="button" hidden><svg viewBox="0 0 24 24"></svg><span class="tip">已鎖定</span></button>
   </nav>
 <span id="hwDot" hidden></span>
   <button id="hourBtn" class="pe" title="只顯示中央畫面並放大（Z）" aria-label="放大中央畫面"><span class="zi-on"><i data-ic="expand"></i></span><span class="zi-off"><i data-ic="shrink"></i></span></button>
@@ -2375,15 +2379,15 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
 </div>
 
 <!-- 教師控制台 -->
-<aside id="drawer" aria-label="教師控制台">
+<aside id="drawer" aria-label="控制台">
   <div class="dr-head">
-    <div><h2>教師控制台</h2><small>TEACHER CONSOLE</small></div>
+    <div><h2>控制台</h2><small>CONSOLE</small></div>
     <button class="btn" data-act="closeDrawer" aria-label="關閉">✕</button>
   </div>
   <div class="dr-tabs">
     <button class="dr-tab" data-tab="students">學生</button>
     <button class="dr-tab" data-tab="fish">任務魚</button>
-    <button class="dr-tab" data-tab="special">特殊</button>
+    <button class="dr-tab" data-tab="special">設定</button>
   </div>
   <div id="drBody"></div>
 </aside>
@@ -2424,18 +2428,18 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
   <div class="news-eb">更新說明 · 2026.11.21</div>
   <h3 id="newsTitle">新版面、新畫風，還能連 Bubble Check</h3>
   <ol class="news-list">
-    <li><b>新的版面風格「馬卡龍・夢幻海洋」</b><span>教師控制台 → 特殊 →「版面風格」下拉選單切換。淺色卡片、柔彩按鈕，100 種魚也換成幾何切面的新畫風；隨時可以換回深海經典。</span></li>
-    <li><b>連動 Bubble Check 作業訂正</b><span>教師控制台 → 特殊 → 開啟右欄「訂正」分頁，輸入 Bubble Check 的邀請碼。手機登記誰要訂正，教室大螢幕就會列出座號。</span></li>
+    <li><b>新的版面風格「馬卡龍・夢幻海洋」</b><span>控制台 → 設定 →「版面風格」下拉選單切換。淺色卡片、柔彩按鈕，100 種魚也換成幾何切面的新畫風；隨時可以換回深海經典。</span></li>
+    <li><b>連動 Bubble Check 作業訂正</b><span>控制台 → 設定 → 開啟右欄「訂正」分頁，輸入 Bubble Check 的邀請碼。手機登記誰要訂正，教室大螢幕就會列出座號。</span></li>
     <li><b>聯絡簿可以單筆修改</b><span>每一項右邊的 ✎（或雙擊、按住那一項）可以直接改字，不用整筆刪掉重打。抄寫模式也能顯示注音；直書時「~ - |」會自動轉成直式符號。</span></li>
     <li><b>魚屋：魚太多不用賣掉</b><span>在「全班魚群」讓魚回魚屋休息，水族箱就不擁擠；想看的時候再叫出來。</span></li>
   </ol>
   <p class="news-note">原本的資料、魚群和圖鑑都會保留，換版面不會不見。</p>
   <div class="news-gift">
     <div class="ng-t">聖誕限定角色即將公佈 🎄</div>
-    <div class="ng-d">禮物碼在「教師控制台 → 特殊」輸入。</div>
+    <div class="ng-d">禮物碼在「控制台 → 設定」輸入。</div>
     <a class="ng-link" href="https://www.facebook.com/ray.chen.7370" target="_blank" rel="noopener">👉 點此追蹤作者粉專，第一時間領取聖誕禮物碼</a>
   </div>
-  <div class="news-btns"><button class="btn" id="newsTry">打開教師控制台試試</button><button class="btn primary" id="newsOk">知道了</button></div>
+  <div class="news-btns"><button class="btn" id="newsTry">打開控制台試試</button><button class="btn primary" id="newsOk">知道了</button></div>
 </div></div>
 <div id="paint" role="dialog" aria-labelledby="ptTitle"><div class="pt-card">
   <div class="pt-head"><h3 id="ptTitle">畫一隻我們的魚</h3><span><b style="color:#ffd678">魚頭朝右邊 →</b> 畫，往左游時會自動翻面。畫完會自動加上外框，游進水族箱並收進圖鑑。一張畫魚券只能畫一次，完成後不能修改。</span></div>
@@ -2451,7 +2455,7 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
 <div id="setup"><div class="modal-card setup-card">
   <div class="kicker" style="justify-content:center"><span class="dot"></span>開始使用</div>
   <h3>班上最大的座號是幾號？</h3>
-  <p>座號按鈕會從 01 排到這個號碼。中間有跳號（例如有人轉出），在下面填上空號，就不會算進人數。之後都可以在教師控制台修改。</p>
+  <p>座號按鈕會從 01 排到這個號碼。中間有跳號（例如有人轉出），在下面填上空號，就不會算進人數。之後都可以在控制台修改。</p>
   <div class="setup-chips"><button class="btn" data-size="20">20 號</button><button class="btn" data-size="22">22 號</button><button class="btn" data-size="24">24 號</button><button class="btn" data-size="25">25 號</button><button class="btn" data-size="26">26 號</button><button class="btn" data-size="28">28 號</button><button class="btn" data-size="30">30 號</button><button class="btn" data-size="32">32 號</button><button class="btn" data-size="35">35 號</button><button class="btn" data-size="40">40 號</button><button class="btn" data-size="45">45 號</button><button class="btn" data-size="50">50 號</button></div>
   <div class="setup-row"><div class="flex gap-2 items-center mt-3"><input class="field" id="setupSize" type="number" min="1" max="50" inputmode="numeric" style="flex:1;font-size:22px;text-align:center"><span style="font-size:18px">號</span></div>
   <input class="field mt-2" id="setupEmpty" placeholder="空號（沒有就不用填），例如：7、15" style="width:100%;font-size:17px"><p class="setup-hint" id="setupHint"></p>
@@ -3609,16 +3613,16 @@ async function fbkInit() {
   FBK.name = FBK.dir.name || ''; const m = fbkMeta(); FBK.at = m && +m.at || 0; FBK.dirty = true;
   try { FBK.perm = await FBK.dir.queryPermission({ mode: 'readwrite' }); } catch (e) { FBK.perm = 'prompt'; }
   if (FBK.perm === 'granted') { if (Date.now() - FBK.at >= FBK_MIN) fbkWrite(); }
-  else setTimeout(() => { try { toast('自動備份暫停中：到教師控制台的「資料備份」按「允許」'); } catch (e) {} }, 4000);   // 不自動跳視窗（第一個點畫面的可能是學生），由老師自己到控制台按「允許」
+  else setTimeout(() => { try { toast('自動備份暫停中：到控制台的「資料備份」按「允許」'); } catch (e) {} }, 4000);   // 不自動跳視窗（第一個點畫面的可能是學生），由老師自己到控制台按「允許」
   setInterval(() => { if (FBK.dirty && FBK.perm === 'granted' && Date.now() - FBK.at >= FBK_MIN) fbkWrite(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (document.hidden && FBK.dirty && FBK.perm === 'granted' && Date.now() - FBK.at >= 60000) fbkWrite(); });
   fbkUi();
 }
 function fbkHTML() {
   if (!FBK.ok) return `<p class="note mt-2">自動備份到資料夾：這個瀏覽器不支援，請用電腦版 Chrome 或 Edge，或定期按「下載備份檔」。</p>`;
-  if (!FBK.dir) return `<button class="btn mt-2" style="width:100%" data-act="fbkPick">設定自動備份資料夾</button><p class="note mt-2">選一個資料夾（建議放 D 槽或 Google 雲端硬碟），儀表板每天會自動存一份備份進去，保留最近 7 天。就算瀏覽器資料被清掉，備份檔也還在。</p>`;
+  if (!FBK.dir) return `<button class="btn mt-2" style="width:100%" data-act="fbkPick">設定自動備份資料夾</button><p class="note mt-2">選一個資料夾（建議 D 槽或雲端硬碟），每天自動存一份，保留 7 天。</p>`;
   const st = FBK.warn ? `<b style="color:#ffb4a8">${FBK.warn}</b>` : FBK.perm !== 'granted' ? `<b style="color:#ffb4a8">暫停中（要再允許一次）</b>` : FBK.err ? `<b style="color:#ffb4a8">${FBK.err}</b>` : FBK.at ? `<b>已備份 ${fmtStamp(FBK.at)}</b>` : '<b>準備中…</b>';
-  return `<div class="info-box mt-2">自動備份資料夾：<b>${escapeHTML(FBK.name || '已設定')}</b><br>狀態：${st}<br><span class="note">一天一個檔，保留最近 7 天。要還原時按上面的「從備份檔還原」，到這個資料夾選想回到的那一天。</span></div>
+  return `<div class="info-box mt-2">自動備份資料夾：<b>${escapeHTML(FBK.name || '已設定')}</b><br>狀態：${st}<br><span class="note">每天一份，保留 7 天；還原時按「從備份檔還原」選那一天。</span></div>
     <div class="grid grid-cols-3 gap-2 mt-2">${FBK.warn ? `<button class="btn primary" data-act="fbkForce">繼續備份</button>` : FBK.perm !== 'granted' ? `<button class="btn primary" data-act="fbkAllow">允許</button>` : `<button class="btn" data-act="fbkNow">立刻備份</button>`}<button class="btn" data-act="fbkPick">換資料夾</button><button class="btn" data-act="fbkOff">停用</button></div>`;
 }
 function downloadBackup() {
@@ -6427,6 +6431,7 @@ function switchMission(k) {
   const sg = $('#seatGrid'); sg.classList.remove('m-swap'); void sg.offsetWidth; sg.classList.add('m-swap');
 }
 async function addMission() {
+  if (!(await tpinAsk('新增任務'))) return;
   ensureMissions(); if (state.missions.filter(m => !m.bc).length >= MISSION_MAX) { toast(`最多同時進行 ${MISSION_MAX} 個任務`); return; }
   if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; }
   const r = await promptBox('新增任務', '', false, '例如：數學習作'); if (!r || !r.value) return;
@@ -6436,6 +6441,7 @@ async function addMission() {
   if (bi >= 0) { state.missions.splice(bi, 0, nm); if (state.missionIdx >= bi) state.missionIdx++; switchMission(bi); } else { state.missions.push(nm); switchMission(state.missions.length - 1); } toast(`已新增任務「${r.value}」，每個任務各養一隻任務魚`);
 }
 async function editMission(k) {
+  if (!(await tpinAsk('修改任務'))) return;
   ensureMissions(); const m = state.missions[k]; if (!m) return;
   if (m.bc) { bcTaskSet(false); return; }
   const r = await promptBox('任務名稱', k === state.missionIdx ? state.homework.title : m.title, state.missions.length > 1); if (!r) return;
@@ -6596,7 +6602,7 @@ function renderStats() {
 function onSeatClick(seat, btn) {
   Sound.init();
   if (addMode) { if (!isEmptySeat(seat)) addPoint(seat, btn); return; }
-  if (isEmptySeat(seat)) { toast(`${pad(seat)} 號是空號（可在教師控制台的「學生」分頁恢復）`); return; }
+  if (isEmptySeat(seat)) { toast(`${pad(seat)} 號是空號（可在控制台的「學生」分頁恢復）`); return; }
   if (isAbsent(seat)) { toast(`${pad(seat)} 號今天請假，長按 1 秒可以取消請假`); return; }
   if (isBcCur()) { bcSeatClick(seat, btn); return; }
   if (msIdle()) { toast('今天的任務清光光了，按上面的「＋ 新增任務」再加一個'); return; }
@@ -6793,7 +6799,7 @@ function ptFill(x, y) { if (x < 0 || y < 0 || x >= PT.W || y >= PT.H) return; co
   while (st.length) { const [cx, cy] = st.pop(); if (cx < 0 || cy < 0 || cx >= w || cy >= PT.H || PT.px[cy * w + cx] !== from) continue; PT.px[cy * w + cx] = to; st.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]); } }
 function ptSetTool(t) { PT.tool = t; document.querySelectorAll('#ptTools button').forEach(b => { if (['pen', 'erase', 'fill'].includes(b.dataset.t)) b.classList.toggle('on', b.dataset.t === t); if (b.dataset.t === 'guide') b.classList.toggle('on', PT.guide); }); }
 function openPaint() {
-  if (isJungle()) { toast('畫魚券要在海洋版面使用：教師控制台 → 特殊 → 版面風格'); return; }
+  if (isJungle()) { toast('畫魚券要在海洋版面使用：控制台 → 設定 → 版面風格'); return; }
   if (state.drawTickets < 1) { toast('需要畫魚券才能畫魚，輸入禮物碼可以獲得'); return; }
   if (state.customSp.length >= 60) { toast('自己畫的魚已經有 60 隻，放不下了'); return; }
   PT.px = new Uint8Array(PT.W * PT.H); PT.undo = []; PT.color = 1; PT.guide = true;
@@ -7110,7 +7116,73 @@ document.addEventListener('click', e => { if (!e.target.closest('#fishCard') && 
    10. 教師控制台
    =================================================================== */
 let drawerOpen = false, drawerTab = 'students', openRecords = null;
-function openDrawer(v = !drawerOpen) { if (v && !drawerOpen) cdUse('s_drawer'); drawerOpen = v; $('#drawer').classList.toggle('open', v); if (v) renderDrawer(); }
+
+/* ---------- 教師密碼（可設可不設）：設了之後，教師控制台、清除任務、全選、新增／刪除任務、「個人」頁教師模式都要先輸入密碼 ----------
+   只存在這台電腦（雜湊，不存原本的數字）。輸入正確後解鎖 10 分鐘；按下方選單的鎖頭可以馬上鎖回去。
+   這是防止學生隨手亂按，不是資安保護：清掉瀏覽器資料就能繞過。 */
+const TPIN_KEY = STORE_KEY + '-pin', TPIN_MS = 10 * 60 * 1000;
+let tpinUntil = 0;
+function tpinGet() { try { return JSON.parse(localStorage.getItem(TPIN_KEY) || 'null'); } catch (e) { return null; } }
+function tpinOn() { const p = tpinGet(); return !!(p && p.h); }
+function tpinLocked() { return tpinOn() && Date.now() > tpinUntil; }
+window.tpinLocked = tpinLocked;
+async function tpinHash(pin, salt) {
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { let h = 5381; for (const c of salt + ':' + pin) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return 'd' + h.toString(16); }
+}
+function tpinBox(title, ph, note) {   // 輸入數字密碼的小視窗：放在最上層（連「個人」頁上面也看得到），輸入時看不到數字
+  return new Promise(res => {
+    let m = document.getElementById('pinModal');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'pinModal';
+      m.innerHTML = '<div class="modal-card"><h3 id="pinTitle"></h3><input class="field" id="pinInput" type="password" inputmode="numeric" maxlength="6" autocomplete="off" style="width:100%;font-size:26px;letter-spacing:.4em;text-align:center"><p id="pinNote" class="note"></p><div class="flex gap-2 items-center" style="margin-top:18px"><span style="flex:1"></span><button class="btn" id="pinCancel" type="button">取消</button><button class="btn primary" id="pinOk" type="button">確定</button></div></div>';
+      document.body.appendChild(m);
+    }
+    const inp = m.querySelector('#pinInput'), nb = m.querySelector('#pinNote');
+    m.querySelector('#pinTitle').textContent = title; inp.value = ''; inp.placeholder = ph || '';
+    nb.innerHTML = note || ''; nb.hidden = !note;
+    m.classList.add('show'); setTimeout(() => inp.focus(), 50);
+    const ok = m.querySelector('#pinOk'), no = m.querySelector('#pinCancel');
+    const done = v => { m.classList.remove('show'); ok.onclick = no.onclick = inp.onkeydown = null; res(v); };
+    ok.onclick = () => done(inp.value.replace(/\D/g, ''));
+    no.onclick = () => done(null);
+    inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok.click(); if (e.key === 'Escape') done(null); };
+  });
+}
+let tpinAsking = null;
+async function tpinAsk(why) {   // 需要老師時呼叫：沒設密碼或已解鎖 → true；否則請老師輸入
+  if (!tpinLocked()) { if (tpinOn()) tpinUntil = Date.now() + TPIN_MS; return true; }
+  if (tpinAsking) return tpinAsking;
+  tpinAsking = (async () => {
+    const p = tpinGet();
+    for (let i = 0; i < 3; i++) {
+      const v = await tpinBox(i ? '密碼不對，再試一次' : '請輸入教師密碼', '4～6 位數字', why ? escapeHTML(why) + '需要老師確認。' : '');
+      if (v == null) return false;
+      if (await tpinHash(v, p.s) === p.h) { tpinUntil = Date.now() + TPIN_MS; tpinRender(); toast('已解鎖 10 分鐘，按下方的鎖頭可以馬上鎖回去'); return true; }
+    }
+    toast('密碼錯誤'); return false;
+  })();
+  try { return await tpinAsking; } finally { tpinAsking = null; }
+}
+window.tpinAsk = tpinAsk;
+function tpinLockNow() { tpinUntil = 0; tpinRender(); if (drawerOpen) openDrawer(false); try { const f = document.querySelector('#meView iframe[data-ov="me"]'); f && f.contentWindow.fmLockCheck && f.contentWindow.fmLockCheck(); } catch (e) {} toast('已鎖定：學生不能動設定'); }
+function tpinRender() {
+  const b = document.getElementById('navLock'); if (!b) return; const on = tpinOn(); b.hidden = !on;
+  const lk = tpinLocked(); b.classList.toggle('open', on && !lk); b.querySelector('.tip').textContent = lk ? '已鎖定' : '鎖定'; b.title = lk ? '輸入密碼解鎖' : '點一下馬上鎖定';
+  b.innerHTML = b.innerHTML.replace(/<svg[\s\S]*?<\/svg>/, lk ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>');
+}
+setInterval(() => { if (tpinOn() && tpinUntil && Date.now() > tpinUntil) { tpinUntil = 0; tpinRender(); if (drawerOpen) openDrawer(false); } }, 15000);
+async function tpinSet() {
+  const a = await tpinBox('設定教師密碼', '4～6 位數字', '設定後，控制台、清除任務、全選、新增／刪除任務、「個人」頁的教師模式都要先輸入密碼。學生上台打卡不受影響。<br>忘記密碼：在網址後面加上 <b>?resetpin</b> 重新打開，就會取消密碼，資料不會不見（這個方法不要告訴學生）。'); if (a == null) return;
+  if (a.length < 4) { toast('密碼要 4～6 位數字'); return; }
+  const b = await tpinBox('再輸入一次確認', '同一組數字'); if (b == null) return; if (a !== b) { toast('兩次輸入不一樣，沒有設定'); return; }
+  const salt = Math.random().toString(36).slice(2, 10); try { localStorage.setItem(TPIN_KEY, JSON.stringify({ h: await tpinHash(a, salt), s: salt, at: Date.now() })); } catch (e) { toast('存不進去，沒有設定'); return; }
+  tpinUntil = Date.now() + TPIN_MS; tpinRender(); renderDrawer(); toast('已設定教師密碼。按下方的鎖頭就能鎖定');
+}
+function tpinClear() { try { localStorage.removeItem(TPIN_KEY); } catch (e) {} tpinUntil = 0; tpinRender(); if (drawerOpen) renderDrawer(); toast('已取消教師密碼'); }
+try { if (/[?&]resetpin\b/.test(location.search)) { localStorage.removeItem(TPIN_KEY); history.replaceState(null, '', location.pathname + location.hash); setTimeout(() => toast('已取消教師密碼，可以到控制台重新設定'), 1500); } } catch (e) {}
+function openDrawer(v = !drawerOpen) {
+  if (v && !drawerOpen && tpinLocked()) { tpinAsk('打開控制台').then(ok => { if (ok) openDrawer(true); }); return; } if (v && !drawerOpen) cdUse('s_drawer'); drawerOpen = v; $('#drawer').classList.toggle('open', v); if (v) renderDrawer(); }
 const MODE_LABEL = { clock: '現在時間', focus: '倒數', pomodoro: '番茄鐘', homework: '任務', picker: '抽號' };
 const STATUS_LABEL = { idle: '待開始', running: '進行中', paused: '暫停中', done: '已結束' };
 function timerInfoHTML() {
@@ -7161,55 +7233,54 @@ function renderDrawer() {
       <div class="sec"><button class="btn danger w-full" data-act="resetAllFish">重設全班魚群與圖鑑</button></div>`;
   } else {
     const se = state.settings;
-    h += `<div class="sec"><h3>MARQUEE · 跑馬燈</h3>
-      <div class="flex gap-2"><input class="field" id="mqInput" maxlength="120" placeholder="輸入要顯示的文字；留空就不顯示" value="${escapeHTML(se.marquee || '')}" style="flex:1"><button class="btn primary" data-act="mqSave">儲存</button></div>
+    h += `${typeof CDX_ON !== 'undefined' && CDX_ON ? '<div class="sec"><h3>ACCOUNT · 帳號（測試中）</h3><div id="cdxBox" data-noi18n></div></div>' : ''}
+      <div class="sec"><h3>DISPLAY · 畫面</h3>
+      <label class="lbl" style="margin-top:0">跑馬燈公告（最多 120 字，留空就不顯示）</label>
+      <div class="flex gap-2"><input class="field" id="mqInput" maxlength="120" placeholder="輸入要顯示的文字" value="${escapeHTML(se.marquee || '')}" style="flex:1"><button class="btn primary" data-act="mqSave">儲存</button></div>
       <div class="grid grid-cols-2 gap-2 mt-2"><button class="btn ${se.mqHide ? 'on' : ''}" data-act="mqToggle">${se.mqHide ? '顯示公告欄' : '隱藏公告欄'}</button><button class="btn" data-act="mqDefault">恢復預設文字</button></div>
-      <p class="note mt-2">公告在「現在時間」頁顯示在大時鐘上方，其他頁顯示在畫面下方。也可以直接點公告欄右邊的 ✎ 修改，最多 120 字。</p></div>
-      ${typeof CDX_ON !== 'undefined' && CDX_ON ? '<div class="sec"><h3>ACCOUNT · 帳號（測試中）</h3><div id="cdxBox" data-noi18n></div></div>' : ''}
-      <div class="sec"><h3>LANGUAGE · 語言</h3><div class="flex gap-2">${[['zh', '中文'], ['en', 'English']].map(([k, n]) => `<button class="btn ${cdLang() === k ? 'on' : ''}" data-act="lang" data-v="${k}" style="flex:1">${n}</button>`).join('')}</div>
-      <p class="note mt-2" data-noi18n>English 測試中：目前先翻首頁、上方分頁、任務打卡和左右兩欄，其他畫面陸續補上。只改這台電腦的顯示語言，班級資料不變。切換時畫面會重新整理一次。</p></div>
-      <div class="sec"><h3>STYLE · 版面風格</h3>
+      <label class="lbl">版面風格（只換外觀，資料不變）</label>
       <select class="field" id="skinSelect" style="width:100%;font-size:18px;color-scheme:dark">${SKINS.map(([k, n]) => `<option value="${k}" ${k === state.settings.skin ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      <p class="note mt-2">只換外觀（馬卡龍風格的魚也會換成柔彩幾何畫風），功能、資料和圖鑑都不變，隨時可以換回來。切換時畫面會重新整理一次。${JUNGLE_ON ? '<br>侏羅紀版面養的是恐龍：恐龍和魚分開收集，換回海洋版面魚都還在。' : ''}</p></div>
-      ${typeof xmasDrawerHTML === 'function' ? xmasDrawerHTML() : ''}
-      ${typeof statDrawerHTML === 'function' ? statDrawerHTML() : ''}
-      <div class="sec"><h3>TIME ZONE · 時鐘時區</h3>
-      <select class="field" id="tzSelect" style="width:100%;font-size:18px;color-scheme:dark">${ZONES.map(([z, n]) => `<option value="${z}" ${z === state.clockTz ? 'selected' : ''}>${n}時間${z === TZ ? '（預設）' : ''}</option>`).join('')}</select>
-      <p class="note mt-2">大時鐘預設是台灣時間。選其他時區時，時鐘下方會顯示和台灣的時差，以及「回到台灣時間」按鈕。</p></div>
-      <div class="sec"><h3>SPECIAL · 特殊控制</h3>
-
-      <div class="grid grid-cols-2 gap-2 mt-2">
+      ${JUNGLE_ON ? '<p class="note mt-1">侏羅紀版面養恐龍，換回海洋版面魚都還在。</p>' : ''}
+      <div class="grid grid-cols-2 gap-2" style="margin-top:14px">
+        <div><label class="lbl" style="margin-top:0">語言</label><div class="flex gap-2">${[['zh', '中文'], ['en', 'English']].map(([k, n]) => `<button class="btn ${cdLang() === k ? 'on' : ''}" data-act="lang" data-v="${k}" style="flex:1">${n}</button>`).join('')}</div></div>
+        <div><label class="lbl" style="margin-top:0">時鐘時區</label><select class="field" id="tzSelect" style="width:100%;font-size:16px;color-scheme:dark">${ZONES.map(([z, n]) => `<option value="${z}" ${z === state.clockTz ? 'selected' : ''}>${n}${z === TZ ? '（預設）' : ''}</option>`).join('')}</select></div>
+      </div>
+      <div class="grid grid-cols-2 gap-2" style="margin-top:14px">
         <button class="btn ${se.bpmf ? 'on' : ''}" data-act="bpmfFont">注音字型：${BPMF_FONTS[se.bpmfFont || 'huninn'].label}${se.bpmf ? '' : '（未開啟）'}</button>
         <button class="btn ${se.bgPaused ? 'on' : ''}" data-act="toggleBg">${se.bgPaused ? '背景動畫：已暫停' : '背景動畫：播放中'}</button>
         <button class="btn ${se.sound ? 'on' : ''}" data-act="toggleSound">${se.sound ? '音效：開啟' : '音效：關閉'}</button>
-        </div>
-      <button class="btn w-full mt-2" data-act="fullscreen">${document.fullscreenElement ? '離開全螢幕' : '全螢幕顯示'}</button></div>
-      <div class="sec"><h3>GIFT · 禮物碼</h3>
-      <div class="flex gap-2"><input class="field" id="giftInput" maxlength="24" placeholder="輸入禮物碼" autocomplete="off" spellcheck="false" style="flex:1;text-transform:uppercase;letter-spacing:.12em"><button class="btn primary" data-act="giftRedeem">兌換</button></div>
-      <p class="note mt-2">輸入正確的禮物碼就能開啟禮物箱。每個禮物碼每班只能使用一次${state.giftUsed.length ? `，已兌換 ${state.giftUsed.length} 個` : ''}。</p></div>
-      <div class="sec"><h3>BUBBLE CHECK · 作業訂正串連</h3>
-      <button class="btn w-full ${se.bcShow ? 'on' : ''}" data-act="bcToggle">右欄「訂正」分頁：${se.bcShow ? '顯示中' : '未開啟'}</button>
-      ${se.bcShow ? `<button class="btn w-full mt-2 ${se.bcTask !== false ? 'on' : ''}" data-act="bcTaskToggle">任務打卡的「訂正」打卡：${se.bcTask !== false ? '開啟中' : '已關閉'}</button><p class="note mt-1">也可以在任務打卡直接開關：選中「訂正」再點一次就關掉，按「＋ 訂正」就打開。關掉後右欄的訂正名單照常顯示。</p>` : ''}
-      ${se.bcShow ? `<div class="flex gap-2 mt-2"><input class="field" id="bcCodeIn" maxlength="40" placeholder="${bcCode() && !se.bcCode ? '已自動帶入這台電腦的邀請碼' : 'Bubble Check 的邀請碼'}" value="${escapeHTML(se.bcCode || '')}" autocomplete="off" spellcheck="false" style="flex:1;text-transform:uppercase;letter-spacing:.1em"><button class="btn primary" data-act="bcCodeSave">連線</button></div>
-      <div class="info-box mt-2">雲端同步：<b>${BC_ST[bcCloud.status]}</b>${bcCloud.code ? `　·　邀請碼 ${escapeHTML(bcCloud.code)}` : ''}<br><span class="note">聯絡簿、作息表、週課表、名單（座號、空號、請假）和任務清單也會一起同步：用同一組邀請碼的電腦，內容會一樣（同一天的聯絡簿以最後改的那台為準）。</span></div>` : ''}
-      <p class="note mt-2">開啟後，首頁右欄的環境音旁邊會多一個「訂正」分頁，列出 Bubble Check 裡還沒訂正完的座號；「任務打卡」也會多一個「訂正」打卡（可以在下面單獨關掉）：全對的、訂正完的都點一下餵訂正魚，Bubble Check 那邊會自動戳掉。輸入和 Bubble Check 一樣的邀請碼，手機登記後這裡會跟著更新；這台電腦的瀏覽器如果已經在 Bubble Check 輸入過邀請碼，會自動帶入。</p></div>
-      <div class="sec"><h3>SHORTCUTS · 快捷鍵</h3><p class="note"><span class="kbd">1</span> 現在時間　<span class="kbd">2</span> 倒數　<span class="kbd">3</span> 番茄鐘　<span class="kbd">4</span> 任務　<span class="kbd">5</span> 抽號　<span class="kbd">Space</span> 開始／暫停　<span class="kbd">H</span> 觀賞模式　<span class="kbd">Z</span> 放大中央畫面　<span class="kbd">F</span> 全螢幕　<span class="kbd">T</span> 控制台　<span class="kbd">Esc</span> 返回首頁</p></div>
+        <button class="btn" data-act="fullscreen">${document.fullscreenElement ? '離開全螢幕' : '全螢幕顯示'}</button>
+      </div>
+      <p class="note mt-2">換版面風格或語言時，畫面會重新整理一次。</p></div>
+      ${typeof xmasDrawerHTML === 'function' ? xmasDrawerHTML() : ''}
+      <div class="sec"><h3>LOCK · 教師密碼</h3>
+      ${tpinOn() ? `<div class="grid grid-cols-2 gap-2"><button class="btn" data-act="pinSet">更改密碼</button><button class="btn" data-act="pinClear">取消密碼</button></div>
+      <p class="note mt-2">已設定。上鎖時，控制台、清除任務、全選、改任務、「個人」頁教師模式都要輸入密碼；解鎖 10 分鐘，下方鎖頭可馬上鎖回去。忘記密碼：網址後面加 <b>?resetpin</b> 打開，資料不會不見。</p>`
+      : `<button class="btn w-full" data-act="pinSet">設定教師密碼（可不設）</button><p class="note mt-2">防止學生自己打開控制台或清除任務；上台打卡不受影響。</p>`}</div>
       <div class="sec"><h3>BACKUP · 資料備份</h3>
-      <div class="info-box">打卡紀錄、魚群、圖鑑、聯絡簿、倒數日都存在這台電腦的瀏覽器裡。清除瀏覽器資料或 Cookie 會一起清掉，建議定期下載備份。<br>上次備份：<b>${state.lastBackup ? fmtStamp(state.lastBackup) : '尚未備份'}</b></div>
+      <div class="info-box">資料存在這台電腦的瀏覽器，清除瀏覽器資料會一起清掉。上次下載備份：<b>${state.lastBackup ? fmtStamp(state.lastBackup) : '尚未備份'}</b></div>
       <div class="grid grid-cols-2 gap-2 mt-2"><button class="btn primary" data-act="backup">下載備份檔</button><button class="btn" data-act="restore">從備份檔還原</button></div>
       ${autoBakInfo() ? `<button class="btn mt-2" style="width:100%" data-act="restoreAuto">還原自動備份（${fmtStamp(autoBakInfo().at)} 打開前的資料）</button>` : ''}
       ${fbkHTML()}
-      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
-      <p class="note mt-2">也可以把備份檔帶到另一台電腦還原，讓兩台電腦的資料一樣。</p></div>
-
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden></div>
+      <div class="sec"><h3>CONNECT · 串連與禮物碼</h3>
+      <button class="btn w-full ${se.bcShow ? 'on' : ''}" data-act="bcToggle">Bubble Check 作業訂正：${se.bcShow ? '已開啟' : '未開啟'}</button>
+      ${se.bcShow ? `<button class="btn w-full mt-2 ${se.bcTask !== false ? 'on' : ''}" data-act="bcTaskToggle">任務打卡的「訂正」打卡：${se.bcTask !== false ? '開啟中' : '已關閉'}</button>
+      <div class="flex gap-2 mt-2"><input class="field" id="bcCodeIn" maxlength="40" placeholder="${bcCode() && !se.bcCode ? '已自動帶入這台電腦的邀請碼' : 'Bubble Check 的邀請碼'}" value="${escapeHTML(se.bcCode || '')}" autocomplete="off" spellcheck="false" style="flex:1;text-transform:uppercase;letter-spacing:.1em"><button class="btn primary" data-act="bcCodeSave">連線</button></div>
+      <div class="info-box mt-2">雲端同步：<b>${BC_ST[bcCloud.status]}</b>${bcCloud.code ? `　·　邀請碼 ${escapeHTML(bcCloud.code)}` : ''}<br><span class="note">聯絡簿、作息、課表、名單和任務也會同步到用同一組邀請碼的電腦。</span></div>`
+      : '<p class="note mt-2">開啟後，右欄多一個「訂正」名單，任務打卡多一個「訂正」打卡，和手機登記的訂正同步。</p>'}
+      <label class="lbl">禮物碼${state.giftUsed.length ? `（已兌換 ${state.giftUsed.length} 個）` : ''}</label>
+      <div class="flex gap-2"><input class="field" id="giftInput" maxlength="24" placeholder="輸入禮物碼" autocomplete="off" spellcheck="false" style="flex:1;text-transform:uppercase;letter-spacing:.12em"><button class="btn primary" data-act="giftRedeem">兌換</button></div></div>
+      <div class="sec"><h3>SHORTCUTS · 快捷鍵</h3><p class="note" style="margin-top:0"><span class="kbd">1</span> 現在時間　<span class="kbd">2</span> 倒數　<span class="kbd">3</span> 番茄鐘　<span class="kbd">4</span> 任務　<span class="kbd">5</span> 抽號　<span class="kbd">Space</span> 開始／暫停　<span class="kbd">H</span> 觀賞模式　<span class="kbd">Z</span> 放大中央畫面　<span class="kbd">F</span> 全螢幕　<span class="kbd">T</span> 控制台　<span class="kbd">Esc</span> 返回首頁</p></div>
+      ${typeof statDrawerHTML === 'function' ? statDrawerHTML() : ''}
       <div class="sec"><h3>ABOUT · 關於</h3><div class="about-card">
         <div class="ab-name">班級儀表板　<span style="opacity:.5;font-size:13px">v2026.11</span></div>
         <div class="ab-name"><em>Design by Ray Chen</em>　／　陳耿睿</div>
-        <a class="btn" href="https://www.facebook.com/ray.chen.7370" target="_blank" rel="noopener">到 FB 粉專留言、回饋建議</a>
+        <a class="btn" href="https://www.facebook.com/ray.chen.7370" target="_blank" rel="noopener">到 FB 留言、回饋建議</a>
         <div class="ab-meta">© 2026 Ray Chen／陳耿睿　著作權所有，保留一切權利<br>歡迎老師在教學中免費使用，也歡迎分享官方網址。<br>未經作者同意，請勿修改、改作、複製到其他網站另行發布，或用於商業用途；請保留作者署名。</div>
       </div></div>
       <div class="sec"><h3>DANGER ZONE · 全部重設</h3><button class="btn danger w-full" data-act="resetAll">重置：清除全部資料</button>
-      <p class="note mt-2">按下後會詢問兩次才清除。清除後回到第一次使用的畫面，重新設定班級人數。</p></div>`;
+      <p class="note mt-2">會詢問兩次才清除，清除後回到第一次使用的畫面。</p></div>`;
   }
   body.innerHTML = twText(h); body.scrollTop = top;
   if (typeof CDX_ON !== 'undefined' && CDX_ON && document.getElementById('cdxBox')) { cdxStart(); cdxRender(); }
@@ -7337,6 +7408,8 @@ async function onDrawerAction(act, v, el) {
     case 'toggleSound': state.settings.sound = !state.settings.sound; save(); renderDrawer(); if (state.settings.sound) { Sound.plink(); if (!Noise.on) Ambient.play(state.ambient.id); } else Ambient.stop(); break;
     case 'fullscreen': toggleFullscreen(); break;
     case 'backup': downloadBackup(); break;
+    case 'pinSet': tpinSet(); break;
+    case 'pinClear': tpinClear(); break;
     case 'fbkPick': fbkPick(); break;
     case 'fbkAllow': fbkAllow(); break;
     case 'fbkOff': fbkOff(); break;
@@ -7769,7 +7842,7 @@ function renderBc() {
   $('#bcClass').textContent = cls ? (cls.name || '待訂正') + (d.classes.length > 1 ? ' ▾' : '') : '作業訂正';
   $('#bcTotal').textContent = n ? `${n} 人還沒訂正完` : '';
   $('#bcSrc').textContent = live ? '雲端同步中' : bcCloud.code ? BC_ST[bcCloud.status] + (readBc() ? '，先顯示這台電腦的資料' : '') : readBc() ? '這台電腦的 Bubble Check' : '';
-  $('#bcList').innerHTML = !cls ? `<div class="bc-empty">${bcCloud.status === 'connecting' ? '正在連線到 Bubble Check…' : bcCloud.status === 'denied' ? '邀請碼不對，或這個邀請碼沒有權限。<br>請到教師控制台重新輸入。' : bcCloud.status === 'error' ? '連不上 Bubble Check 的雲端。<br>請檢查網路，或稍後再試。' : live ? '雲端裡還沒有班級資料。<br>先在 Bubble Check 建立班級並登記。' : '還沒有訂正資料。<br>按右下角「開啟訂正板」登記要訂正的作業，<br>關掉訂正板後，這裡就會顯示。'}</div>`
+  $('#bcList').innerHTML = !cls ? `<div class="bc-empty">${bcCloud.status === 'connecting' ? '正在連線到 Bubble Check…' : bcCloud.status === 'denied' ? '邀請碼不對，或這個邀請碼沒有權限。<br>請到控制台重新輸入。' : bcCloud.status === 'error' ? '連不上 Bubble Check 的雲端。<br>請檢查網路，或稍後再試。' : live ? '雲端裡還沒有班級資料。<br>先在 Bubble Check 建立班級並登記。' : '還沒有訂正資料。<br>按右下角「開啟訂正板」登記要訂正的作業，<br>關掉訂正板後，這裡就會顯示。'}</div>`
     : !gs.length ? '<div class="bc-empty">全班都訂正完了 🎉<br>Bubble Check 裡沒有待訂正的作業。</div>'
     : vw === 'student' ? bcStudents(cls).map(x => `<div class="bc-srow${x.max >= BC_RED ? ' old' : ''}"><span class="bc-no">${escapeHTML(String(x.id))}</span><div class="bc-tasks">${x.tasks.map(t => `<em class="${bcAgeCls(t.age)}">${escapeHTML(t.label)}${t.age == null ? '' : `<i>・${t.age ? t.age + ' 天' : '今天'}</i>`}</em>`).join('')}</div></div>`).join('')
     : gs.map(g => `<div class="bc-row${g.age >= BC_RED ? ' old' : ''}" data-hwk="${escapeHTML(g.key)}" title="點一下：到任務打卡收這份訂正"><b>${escapeHTML(g.label)}${g.age == null ? '' : `<i class="bc-age ${bcAgeCls(g.age)}">${g.age ? `已 ${g.age} 天` : '今天'}</i>`}<em>${g.seats.length} 人</em></b><div class="bc-seats">${g.seats.map(x => `<span>${escapeHTML(String(x))}</span>`).join('')}</div></div>`).join('');
@@ -7999,7 +8072,9 @@ function init() {
   // 首頁面板
   document.querySelectorAll('#tabs .tab[data-tab]').forEach(b => b.addEventListener('click', () => { Sound.init(); setMode(b.dataset.tab); }));
   $('#tabMe').addEventListener('click', () => { Sound.init(); meOpen(); });
-  $('#navMe').addEventListener('click', () => { Sound.init(); meOpen(); });   // 不管在哪一頁，下方選單都能直接打開「個人」
+  $('#navMe').addEventListener('click', () => { Sound.init(); meOpen(); });
+  $('#navLock').addEventListener('click', () => { Sound.init(); if (tpinLocked()) tpinAsk(''); else tpinLockNow(); });
+  tpinRender();   // 不管在哪一頁，下方選單都能直接打開「個人」
   $('#centerPanel').addEventListener('click', onCenterClick);
   $('#centerPanel').addEventListener('change', e => {
     if (!e.target.matches('.wx-select')) return;
@@ -8055,8 +8130,8 @@ function init() {
   $('#daysList').addEventListener('click', e => { const b = e.target.closest('[data-cddel]'); if (b) { state.countdowns.splice(+b.dataset.cddel, 1); save(); renderDays(); } });
   renderDays();
   setLeftTab(state.leftTab);
-  $('#clearTask').addEventListener('click', () => { Sound.init(); clearTask(); });
-  $('#allTask').addEventListener('click', () => { Sound.init(); checkAllTask(); });
+  $('#clearTask').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('清除任務')) clearTask(); });
+  $('#allTask').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('全部打卡')) checkAllTask(); });
   setInterval(() => { if (state.absent && state.absent.d !== absDay()) { absentList(); renderRoster(); renderHwTank(); updatePicker(); } }, 60000);
   /* 個人加點：要長按 0.5 秒才進入（避免學生以為是打卡、誤按幫自己加點）；1 分鐘沒動作自動回到全班打卡 */
   (function () { const b = $('#addPt'); let t = 0, ok = false;
@@ -8265,12 +8340,12 @@ function renderShop() {
   $('#shopCard').innerHTML = `<div class="shop-hd"><div><h3>金幣商店</h3><p>全班賣${k}得到的金幣，可以換全班一起享受的東西</p></div><div class="shop-coin"><span class="ic">$</span><b>${coins}</b></div></div>
     <div class="shop-grid">
       <div class="shop-it"><div class="art">${fishArt}</div><h4>抽一隻${k}</h4><div class="desc">優先抽到圖鑑還沒有的${k}；稀有度照機率，傳說一樣難抽。</div><div class="meta">${TW().dex} ${got} / ${tot}${got >= tot ? '・已經集滿' : ''}</div>${btn(c.draw, 'draw')}</div>
-      <div class="shop-it"><div class="art">${penArt}</div><h4>畫魚券</h4><div class="desc">${jg ? '畫魚要在海洋版面使用（教師控制台 → 版面風格）。' : '全班一起畫一隻自己的魚，畫好會游進水族箱。'}</div><div class="meta">目前有 ${state.drawTickets} 張</div>${jg ? '<button class="buy" disabled>海洋版面才能用</button>' : btn(c.ticket, 'ticket')}</div>
+      <div class="shop-it"><div class="art">${penArt}</div><h4>畫魚券</h4><div class="desc">${jg ? '畫魚要在海洋版面使用（控制台 → 版面風格）。' : '全班一起畫一隻自己的魚，畫好會游進水族箱。'}</div><div class="meta">目前有 ${state.drawTickets} 張</div>${jg ? '<button class="buy" disabled>海洋版面才能用</button>' : btn(c.ticket, 'ticket')}</div>
       <div class="shop-it"><h4>全班兌換品</h4><div class="desc" style="flex:0">金幣夠了就一起兌換，老師可以自己改。</div>
-        <div class="shop-rw">${c.rewards.map((r, i) => `<div class="r"><span title="${escapeHTML(r.name)}">${escapeHTML(r.name)}</span><b>${r.cost}</b><button data-shop-act="rw" data-v="${i}" ${coins >= r.cost ? '' : 'disabled'}>兌換</button></div>`).join('') || '<p class="desc">還沒有兌換品，到教師控制台新增</p>'}</div></div>
+        <div class="shop-rw">${c.rewards.map((r, i) => `<div class="r"><span title="${escapeHTML(r.name)}">${escapeHTML(r.name)}</span><b>${r.cost}</b><button data-shop-act="rw" data-v="${i}" ${coins >= r.cost ? '' : 'disabled'}>兌換</button></div>`).join('') || '<p class="desc">還沒有兌換品，到控制台新增</p>'}</div></div>
     </div>
     ${logs ? `<div class="shop-log"><h5>最近紀錄</h5>${logs}</div>` : ''}
-    <div class="shop-ft"><span class="note">價錢可以在「教師控制台 → 學生 → 金幣商店」修改。金幣只在這台儀表板裡使用。</span><button class="btn" data-shop-act="close">關閉</button></div>`;
+    <div class="shop-ft"><span class="note">價錢可以在「控制台 → 學生 → 金幣商店」修改。金幣只在這台儀表板裡使用。</span><button class="btn" data-shop-act="close">關閉</button></div>`;
 }
 async function shopAct(act, v) {
   const c = shopCfg(), k = TW().kind;
@@ -8680,7 +8755,7 @@ var XMAS = (function () {
 function xmasToggle() { const on = !xmasOn(); try { if (on) localStorage.removeItem('cd-xmas-off'); else localStorage.setItem('cd-xmas-off', '1'); } catch (e) {}
   if (on && xmasSeason()) XMAS.start(); else XMAS.stop(); try { toast(on ? '聖誕裝飾已開啟' : '聖誕裝飾已關閉（只有這台電腦）'); } catch (e) {} }
 function xmasDrawerHTML() { if (!xmasSeason() || !xmasSkinOk()) return ''; const on = xmasOn();
-  return `<div class="sec"><h3>CHRISTMAS · 聖誕裝飾</h3><button class="btn ${on ? 'on' : ''}" style="width:100%" data-act="xmasToggle">${on ? '聖誕裝飾：開啟中（按一下關閉）' : '聖誕裝飾：已關閉（按一下開啟）'}</button><p class="note mt-2">每年 12/1～12/25 自動出現，12/26 起自動收起，不用重新上傳。只改畫面，不影響任何資料；開關只記在這台電腦。</p>${on ? `<button class="btn ${xmmOn() ? 'on' : ''}" style="width:100%;margin-top:10px" data-act="xmmToggle">${xmmOn() ? '環境音：聖誕音樂（按一下改回自然音）' : '環境音：自然音（按一下改成聖誕音樂）'}</button>
+  return `<div class="sec"><h3>CHRISTMAS · 聖誕裝飾</h3><button class="btn ${on ? 'on' : ''}" style="width:100%" data-act="xmasToggle">${on ? '聖誕裝飾：開啟中（按一下關閉）' : '聖誕裝飾：已關閉（按一下開啟）'}</button><p class="note mt-2">12/1～12/25 自動出現，12/26 自動收起；只改畫面。</p>${on ? `<button class="btn ${xmmOn() ? 'on' : ''}" style="width:100%;margin-top:10px" data-act="xmmToggle">${xmmOn() ? '環境音：聖誕音樂（按一下改回自然音）' : '環境音：自然音（按一下改成聖誕音樂）'}</button>
     <p class="note mt-2" style="line-height:1.55">聖誕音樂：${XM_TRACKS.map(x => `"${x.t}"`).join('、')} Kevin MacLeod (incompetech.com)<br>Licensed under Creative Commons: By Attribution 4.0 License　http://creativecommons.org/licenses/by/4.0/</p>` : ''}</div>`; }
 try { if (xmasSeason() && xmasOn()) XMAS.start(); } catch (e) {}
 try { renderAmbient(); } catch (e) {}   // 聖誕模組載入後，環境音清單重畫一次（換成聖誕曲）
@@ -8722,7 +8797,7 @@ async function cdVerCheck() {
 function statToggle() { const on = !cdStatOn(); try { if (on) localStorage.removeItem('cd-stat-off'); else localStorage.setItem('cd-stat-off', '1'); } catch (e) {}
   try { toast(on ? '已開啟匿名計數' : '已關閉匿名計數（只有這台電腦）'); } catch (e) {} if (on) cdPing(); }
 function statDrawerHTML() { const on = cdStatOn(), v = `${CD_VER.slice(0, 4)}/${+CD_VER.slice(4, 6)}/${+CD_VER.slice(6)}`;
-  return `<div class="sec"><h3>ABOUT · 版本與使用計數</h3><p class="note" style="margin-top:0">目前版本：${v}${cdNewTold ? `　·　<b style="color:#FFD45E">有新版本，按 Ctrl＋F5 重新整理</b>` : ''}<br>儀表板每天會檢查一次是否有新版本，並匿名計算使用數量和各功能的使用次數（只有每天的總數），不包含任何班級、學生或老師的資料。</p><button class="btn ${on ? 'on' : ''}" style="width:100%" data-act="statToggle">${on ? '匿名計數：開啟中（按一下關閉）' : '匿名計數：已關閉（按一下開啟）'}</button></div>`; }
+  return `<div class="sec"><h3>ABOUT · 版本與使用計數</h3><p class="note" style="margin-top:0">目前版本：${v}${cdNewTold ? `　·　<b style="color:#FFD45E">有新版本，按 Ctrl＋F5 重新整理</b>` : ''}<br>每天檢查一次新版本，並匿名計算使用次數，不含任何班級、學生或老師資料。</p><button class="btn ${on ? 'on' : ''}" style="width:100%" data-act="statToggle">${on ? '匿名計數：開啟中（按一下關閉）' : '匿名計數：已關閉（按一下開啟）'}</button></div>`; }
 var cdLoadDay = cdToday(), cdActDay = '';
 function cdAct() { const d = cdToday(); if (d === cdActDay) return; cdActDay = d; cdPing(); }   // 當天第一次有人操作：馬上補計數
 addEventListener('pointerdown', cdAct, { capture: true, passive: true }); addEventListener('keydown', cdAct, { capture: true, passive: true });
@@ -9154,7 +9229,7 @@ function cdxAction(act, v) {
   if (act === 'cdxApprove') return cdxDo(async () => { await cdx.api.approve(v); await cdxRefresh(); });
   if (act === 'cdxReload') return cdxDo(() => cdxRefresh());
 }
-if (CDX_ON) setTimeout(() => { try { if (cdxCur()) cdxStart(); } catch (e) {} }, 1500);   // 這台已經選過雲端班級：開機就連上，不用先打開教師控制台
+if (CDX_ON) setTimeout(() => { try { if (cdxCur()) cdxStart(); } catch (e) {} }, 1500);   // 這台已經選過雲端班級：開機就連上，不用先打開控制台
 function cdxRender() {
   const box = document.getElementById('cdxBox'); if (!box) return;
   const E = s => escapeHTML(String(s == null ? '' : s)), dis = cdx.busy ? 'disabled' : '', err = cdx.err ? `<p class="note mt-2" style="color:#ffb4a8">${E(cdx.err)}</p>` : '';
@@ -9177,7 +9252,7 @@ function cdxRender() {
       const SUBJ = CD_KIND === 's', lc = SUBJ && typeof curClass === 'function' && curClass();
       if (SUBJ && lc) h += `<p class="note mt-2">每個班各自連線。現在設定的是：<b>${E(lc.name)}</b>（換班級後，這裡會換成那一班）</p>`;
       if (SUBJ && cur && cdxRole() === 'subj') h += `<div class="info-box mt-2">這一班已用<b>科任</b>身分連到導師的「${E(cur.name)}」：名單、請假和個人小魚跟導師同步。</div>`;
-      else if (SUBJ) h += `<div class="info-box mt-2"><b>用導師的邀請碼加入</b><p class="note" style="margin:4px 0 8px">導師在他的儀表板「教師控制台 → 特殊 → 帳號」按「產生科任邀請碼」，把 6 碼給你。加入後，名單、請假和「個人」頁的小魚會跟導師同步；你自己的任務、打卡、金幣不會跑到導師那邊。</p>
+      else if (SUBJ) h += `<div class="info-box mt-2"><b>用導師的邀請碼加入</b><p class="note" style="margin:4px 0 8px">導師在他的儀表板「控制台 → 設定 → 帳號」按「產生科任邀請碼」，把 6 碼給你。加入後，名單、請假和「個人」頁的小魚會跟導師同步；你自己的任務、打卡、金幣不會跑到導師那邊。</p>
         <div class="flex gap-2"><input class="field" id="cdxCode" maxlength="7" placeholder="例如：K7P2QX" style="flex:1;text-transform:uppercase;letter-spacing:.2em"><button class="btn primary" data-act="cdxJoin" ${dis}>加入</button></div></div>`;
       const roleTag = c => c.subj && c.subj[u.uid] ? '　<span class="tag">科任</span>' : '';
       h += cdx.classes.length ? `<div class="mt-2">${cdx.classes.map(c => `<div class="row"><span class="st">${E(c.name)}${roleTag(c)}${cur && cur.id === c.id ? '　<span class="tag ok">這台電腦使用中</span>' : ''}</span><button class="btn sm ${cur && cur.id === c.id ? 'on' : ''}" data-act="cdxUse" data-v="${E(c.id)}" ${dis}>使用這個班</button></div>`).join('')}</div>` : '<p class="note mt-2">還沒有班級，先建立一個。</p>';
@@ -9198,7 +9273,7 @@ function cdxRender() {
 </script>
 <script>function cdLang() { try { return localStorage.getItem('cd-lang') === 'en' ? 'en' : 'zh'; } catch (e) { return 'zh'; } }
 /* 英文版（測試中）：把畫面上的中文換成英文。老師自己打的內容（公告、聯絡簿、倒數日名稱）不翻。
-   切換：教師控制台 → 特殊 → LANGUAGE · 語言。設定只存在這台電腦（cd-lang），不動班級資料。 */
+   切換：控制台 → 設定 → LANGUAGE · 語言。設定只存在這台電腦（cd-lang），不動班級資料。 */
 (function () {
   var L = ''; try { L = localStorage.getItem('cd-lang') || ''; } catch (e) {}
   if (L !== 'en') return;
@@ -9214,7 +9289,7 @@ function cdxRender() {
     '平安夜': 'Silent Night', 'Silent Night・安靜': 'Calm', '鈴兒響叮噹': 'Jingle Bells', 'Jingle Bells・輕快': 'Upbeat', '裝飾大廳': 'Deck the Halls', 'Deck the Halls・安靜': 'Calm', '祝你聖誕快樂': 'We Wish You', 'We Wish You・輕快': 'Upbeat',
     '任務魚': 'Task Fish', '已吃': 'Ate', '＋ 任務': '＋ Task', '人完成': 'done', '⭐ 加點': '⭐ Points', '全選': 'All done', '清除任務': 'Reset task', '假': 'Off',
     '人': '', '已完成': 'Done', '未完成': 'Not yet',
-    '全班魚群': 'Fish', '魚種圖鑑': 'Fish Book', '班級統計': 'Stats', '首頁': 'Home', '任務打卡': 'Check-in', '教師控制台': 'Teacher',
+    '全班魚群': 'Fish', '魚種圖鑑': 'Fish Book', '班級統計': 'Stats', '首頁': 'Home', '任務打卡': 'Check-in', '教師控制台': 'Teacher', '控制台': 'Console', '設定': 'Settings',
     '國語習作': 'Chinese workbook', '數學習作': 'Math workbook', '聯絡簿簽名': 'Parent signature',
     '專注': 'Focus', '分': 'min', '休息': 'Break', '獎勵 REWARDS': 'REWARDS', '專注能量': 'Focus energy', '完成任務打卡': 'Task check-in', '+1 份飼料': '+1 food', '開始番茄鐘': 'Start Pomodoro',
     '按下「抽號」開始': 'Press “Pick” to start', '✓ 不重複抽號': '✓ No repeats', '✓ 這節課不重複': '✓ No repeats this lesson', '還有': '', '位沒被抽到': 'not picked yet', '抽到的座號會依序列在這裡': 'Picked numbers appear here', '重新開始': 'Restart',
@@ -9393,7 +9468,7 @@ async function miniPipOpen(mode) {
     const t = e.target.closest('button'); if (!t) return;
     if (t.dataset.s) { ckmSeat(+t.dataset.s, t); return; }
     if (t.dataset.nv) { if (missionBusy()) { ckmSay('任務魚正在進化，請稍候'); return; } msNav(+t.dataset.nv); CKM.undo = []; ckmRender(); return; }
-    if (t.hasAttribute('data-all')) { if (CKM.armAll > Date.now()) { CKM.armAll = 0; checkAllTask({ skip: true }); ckmSay('全部打卡完成'); } else { CKM.armAll = Date.now() + 3000; ckmRender(); setTimeout(ckmRender, 3100); } return; }
+    if (t.hasAttribute('data-all')) { if (tpinLocked()) { ckmSay('已上鎖：全部打卡要先在大螢幕輸入教師密碼'); return; } if (CKM.armAll > Date.now()) { CKM.armAll = 0; checkAllTask({ skip: true }); ckmSay('全部打卡完成'); } else { CKM.armAll = Date.now() + 3000; ckmRender(); setTimeout(ckmRender, 3100); } return; }
     if (t.hasAttribute('data-u')) { const n = CKM.undo.pop(); if (n && state.students[n - 1].checked && !(hwRevealPending || state.homework.fish.evolved)) { uncheck(n); ckmSay(`已復原 ${pad(n)} 號`); } else ckmRender(); }
   });
   w.addEventListener('resize', () => ckmRender());
