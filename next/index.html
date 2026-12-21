@@ -937,6 +937,14 @@ html.t-pastel .srow.cur .sstat{color:#1f5a55}
 html.t-pastel .pk-hist span:not(.last){color:var(--tx);border-color:rgba(60,110,110,.35)}
 html.t-pastel .pk-toggle.on[data-act="pkCount"]{background:#F6D48A;border-color:#D9A441;color:#4a3208}
 .pk-num.k2{font-size:170px}.pk-num.k3{font-size:124px;margin-top:40px}.pk-num.k5{font-size:78px;margin-top:70px}
+
+/* 任務清光光：不顯示人數和打卡按鈕，座號變淡；按「＋ 新增任務」再加 */
+#roster.idle:not(.bcmode) #countText,#roster.idle:not(.bcmode) #allTask,#roster.idle:not(.bcmode) #clearTask,#roster.idle:not(.bcmode) #ckPt{display:none!important}
+#roster.idle:not(.bcmode) #seatGrid{opacity:.35}
+#rosterTitle .ms-empty{font-size:22px;font-weight:700;color:#bff3e4;margin:0 12px 0 6px;white-space:nowrap}
+#rosterTitle .ms-addbig{height:44px;padding:0 18px;border-radius:12px;border:none;background:#5fd3b0;color:#08352b;font:800 17px var(--sans);letter-spacing:.06em;cursor:pointer;white-space:nowrap}
+html.t-pastel #rosterTitle .ms-empty{color:#1f5a55}
+#meX{top:calc(16px + env(safe-area-inset-top,0px))!important;bottom:auto!important;width:48px!important;height:48px!important;font-size:22px!important}
 #roster.bcmode .mini-pt{display:none}
 #bottomNav .nav-me svg{color:#FFD9A0}
 html.t-pastel #bottomNav .nav-me svg{color:#D98A1E}
@@ -3495,7 +3503,7 @@ async function pubFromCloud(k, d) {
 }
 /* ---------- 任務清單雲端同步：只同步「有哪些任務、叫什麼、順序」；誰打卡了、任務魚進度都留在各台 ---------- */
 var msLast = null, msApplying = false, msPushT = 0;
-function msSer() { return JSON.stringify((state.missions || []).filter(m => !m.bc && !m.local).map(m => [m.id, m.title])); }
+function msSer() { return JSON.stringify((state.missions || []).filter(m => !m.bc && !m.local && !m.idle).map(m => [m.id, m.title])); }
 function msKnownSet() { state.msKnown = (state.missions || []).filter(m => !m.bc && !m.local).map(m => m.id); }
 function msDetect() { if (msApplying || msLast === null) return; const s = msSer(); if (s !== msLast) { msLast = s; state.msAt = Date.now(); msKnownSet(); msPush(); } }
 function msPush() { const api = bcCloud.api; if (!api || !api.pushMissions) return; clearTimeout(msPushT);
@@ -3522,7 +3530,7 @@ function msApply(r, at, first, tries) {
       if (!m) { m = normals.find(x => !used.has(x) && !known.has(x.id) && !x.local && !r.some(y => y[0] === x.id) && norm(x.title) === norm(t)); if (m) m.id = id; }   // 兩台各自建了同名的任務：當成同一個
       if (m) { if (used.has(m)) continue; m.title = t; used.add(m); out.push(m); }
       else { const nm = { id, title: t, fish: freshHwFish(presentN()), checked: [] }; fresh.push(nm); out.push(nm); } }
-    for (const m of normals) { if (used.has(m)) continue;
+    for (const m of normals) { if (used.has(m) || m.idle) continue;
       if (m.local) { out.push(m); continue; }
       if (known.has(m.id) && !first) { if (msHasProgress(m)) { m.local = true; out.push(m); kept.push(m.title); } }   // 別台刪掉了：沒進度就跟著刪；有進度就留在這台
       else if (first && !msHasProgress(m) && norm(m.title) === '今日任務') continue;   // 新電腦預設的「今日任務」，雲端已經有任務清單就不帶過去
@@ -4926,6 +4934,7 @@ function undoAdd() {
   save(); $('#addUndo').disabled = !addHist.length; bumpAdd(); toast(`已復原 ${pad(seat)} 號的加點`); if (drawerOpen) renderDrawer();
 }
 async function checkAllTask(opts = {}) {
+  if (msIdle()) { toast('今天的任務清光光了，先按「＋ 新增任務」'); return; }
   if (isBcCur()) { bcAllGold(); return; }
 
   if (hwRevealPending || state.homework.fish.evolved) { toast('任務魚正在進化，請稍候'); return; }
@@ -5009,11 +5018,17 @@ async function playHwEvolution() {
   newHwRound(false);         // 進化完成後飼料歸零，換新的任務魚
   msAutoDone();
 }
+function msMakeIdle(k) {   // 把第 k 個任務換成「空的」位置
+  const old = state.missions[k]; state.missions[k] = { id: 'm' + Date.now().toString(36), title: '今日任務', idle: true, fish: freshHwFish(presentN()), checked: [] };
+  if (k === state.missionIdx) loadMission(); try { msDetect(); } catch (e) {} return old;
+}
 /* 全班都完成的任務自動移出清單（還有其他任務時）；只剩一個任務就保留，重新開始一輪 */
 function msAutoDone() {
   if (isBcCur()) return; ensureMissions(); const k = state.missionIdx, m = state.missions[k];
-  if (!m || m.bc || state.missions.filter(x => !x.bc).length <= 1) return;
-  const t = state.homework.title || m.title || '任務'; syncMission(); state.missions.splice(k, 1);
+  if (!m || m.bc || m.idle) return;
+  const t = state.homework.title || m.title || '任務'; syncMission();
+  if (state.missions.filter(x => !x.bc).length <= 1) { msMakeIdle(k); save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer(); toast(`「${t}」全班都完成了！今天的任務清光光 🎉`, 'sched', 6000); return; }
+  state.missions.splice(k, 1);
   let nx = state.missions.findIndex((x, i) => !x.bc && i >= k); if (nx < 0) nx = state.missions.findIndex(x => !x.bc);
   state.missionIdx = Math.max(0, nx); loadMission();
   save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer();
@@ -6383,10 +6398,11 @@ function ensureMissions(st) {
   if (!Array.isArray(s0.emptySeats)) s0.emptySeats = [];
   let ms = Array.isArray(s0.missions) ? s0.missions.filter(m => m && typeof m === 'object') : [];
   let nNorm = 0, nBc = 0; ms = ms.filter(m => m.bc ? nBc++ < 1 : nNorm++ < MISSION_MAX);
-  ms = ms.map((m, i) => ({ ...(m.bc ? { bc: true } : {}), ...(m.local && !m.bc ? { local: true } : {}), id: m.id || ('m' + i + Date.now().toString(36)), title: typeof m.title === 'string' && m.title.trim() ? m.title.slice(0, 40) : '今日任務',
+  ms = ms.map((m, i) => ({ ...(m.bc ? { bc: true } : {}), ...(m.local && !m.bc ? { local: true } : {}), ...(m.idle && !m.bc ? { idle: true } : {}), id: m.id || ('m' + i + Date.now().toString(36)), title: typeof m.title === 'string' && m.title.trim() ? m.title.slice(0, 40) : '今日任務',
     fish: m.fish && typeof m.fish === 'object' && m.fish.target > 0 ? m.fish : freshHwFish(N), checked: Array.isArray(m.checked) ? m.checked.filter(n => Number.isInteger(n) && n >= 1 && n <= 50) : [] }));
   if (!ms.length) ms = [{ id: 'm' + Date.now().toString(36), title: s0.homework.title || '今日任務', fish: s0.homework.fish, checked: s0.students.map((x, i) => x.checked ? i + 1 : 0).filter(Boolean) }];
   s0.missions = ms; s0.missionIdx = clamp(parseInt(s0.missionIdx) || 0, 0, ms.length - 1);
+  if (!ms.some(m => !m.bc)) { ms.unshift({ id: 'm' + Date.now().toString(36), title: '今日任務', idle: true, fish: freshHwFish(N), checked: [] }); s0.missionIdx++; }   // 任務清光光：留一個「空的」位置（畫面顯示「任務清光光」和＋新增）
   ms[s0.missionIdx].fish = s0.homework.fish; ms[s0.missionIdx].title = s0.homework.title || ms[s0.missionIdx].title;
   return s0;
 }
@@ -6400,6 +6416,7 @@ function loadMission() {
   state.homework.title = m.title; state.homework.fish = m.fish; state.round.achieved = false;
   state.students.forEach((x, i) => x.checked = set.has(i + 1));
 }
+const msIdle = () => { const m = (state.missions || [])[state.missionIdx]; return !!(m && m.idle); };   // 全班任務清光光了
 const missionBusy = () => hwRevealPending || Shows.running || (state.homework.fish.evolved && !isBcCur());
 function switchMission(k) {
   ensureMissions(); if (k === state.missionIdx || !state.missions[k]) return;
@@ -6414,6 +6431,8 @@ async function addMission() {
   if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; }
   const r = await promptBox('新增任務', '', false, '例如：數學習作'); if (!r || !r.value) return;
   syncMission(); const nm = { id: 'm' + Date.now().toString(36), title: r.value, fish: freshHwFish(presentN()), checked: [] }, bi = state.missions.findIndex(m => m.bc);
+  const ii = state.missions.findIndex(m => m.idle);
+  if (ii >= 0) { state.missions[ii] = nm; state.missionIdx = ii; loadMission(); save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer(); toast(`已新增任務「${r.value}」`); return; }
   if (bi >= 0) { state.missions.splice(bi, 0, nm); if (state.missionIdx >= bi) state.missionIdx++; switchMission(bi); } else { state.missions.push(nm); switchMission(state.missions.length - 1); } toast(`已新增任務「${r.value}」，每個任務各養一隻任務魚`);
 }
 async function editMission(k) {
@@ -6424,8 +6443,9 @@ async function editMission(k) {
     if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; }
     syncMission(); const mm = state.missions[k], done = mm.checked.length;
     if (!(await confirmBox(`刪除任務「${mm.title}」？`, `這個任務的 ${done} 筆打卡和任務魚吃到的 ${mm.fish.food} 份飼料會一起刪除。已經進化、收進水族箱和圖鑑的魚不受影響。`, '刪除任務'))) return;
-    state.missions.splice(k, 1);
-    if (k === state.missionIdx) { state.missionIdx = Math.max(0, k - 1); loadMission(); } else if (k < state.missionIdx) state.missionIdx--;
+    if (state.missions.filter(x => !x.bc).length <= 1) msMakeIdle(k);   // 刪掉最後一個：變成「任務清光光」
+    else { state.missions.splice(k, 1);
+    if (k === state.missionIdx) { state.missionIdx = Math.max(0, k - 1); loadMission(); } else if (k < state.missionIdx) state.missionIdx--; }
     save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer(); toast('任務已刪除'); return;
   }
   if (!r.value) return;
@@ -6440,13 +6460,15 @@ var msLastTask = -1;
 function renderMissionTabs() {
   ensureMissions(); const A = presentN(), ord = msOrder();
   $('#roster').classList.toggle('multi', ord.length > 1); $('#roster').classList.toggle('bcmode', isBcCur());
-  const bcRaw = bcTaskOn() ? bcCur() : null, list = bcRaw ? bcHwList(bcRaw.id) : [], bcN = bcRaw ? list.length : -1, nT = state.missions.filter(m => !m.bc).length;
+  const bcRaw = bcTaskOn() ? bcCur() : null, list = bcRaw ? bcHwList(bcRaw.id) : [], bcN = bcRaw ? list.length : -1, nT = state.missions.filter(m => !m.bc && !m.idle).length, idle = msIdle();
+  $('#roster').classList.toggle('idle', idle);
   const cur = state.missions[state.missionIdx] || {}, isBc = !!cur.bc, sel = isBc && bcRaw ? bcSelHw() : null;
   if (!isBc) msLastTask = state.missionIdx;
   const name = isBc ? (sel ? sel.label : '沒有要訂正的') : (state.homework.title || cur.title || '任務');
   const ct = isBc ? (sel ? `訂正好 ${bcFixDone(sel)}/${bcOweSeats(sel).length}` : '') : `${msDone(state.missionIdx)}/${A}`;
   const more = isBc ? list.length > 1 : nT > 1;
   const seg = bcN >= 0 || state.settings.bcShow ? `<div class="ms-seg"><button type="button" data-mscat="task" class="${isBc ? '' : 'on'}">全班任務 <i>${nT}</i></button><button type="button" data-mscat="bc" class="bc ${isBc ? 'on' : ''}">訂正 <i class="${bcN > 0 ? '' : 'z'}">${Math.max(0, bcN)}</i></button></div>` : '';
+  if (idle) { $('#rosterTitle').innerHTML = seg + '<span class="ms-empty">任務清光光 🎉</span><button type="button" class="ms-addbig" data-madd="1">＋ 新增任務</button>'; if (document.getElementById('msPanel')) msPanelRender(); return; }
   $('#rosterTitle').innerHTML = seg + `${more ? '<button type="button" class="ms-ar" data-msnav="-1" title="上一個">‹</button>' : ''}<button type="button" class="ms-cur ${isBc ? 'bc' : ''}" data-mspanel="1" title="${isBc ? '看全部要訂正的作業' : '看全部任務'}"><b>${escapeHTML(name)}</b><span>${ct}</span><em>▾</em></button>${more ? '<button type="button" class="ms-ar" data-msnav="1" title="下一個">›</button>' : ''}${!isBc && nT < MISSION_MAX ? '<button type="button" class="ms-ar ms-plus" data-madd="1" title="新增一個全班任務">＋</button>' : ''}`;
   if (document.getElementById('msPanel')) msPanelRender();
 }
@@ -6577,6 +6599,7 @@ function onSeatClick(seat, btn) {
   if (isEmptySeat(seat)) { toast(`${pad(seat)} 號是空號（可在教師控制台的「學生」分頁恢復）`); return; }
   if (isAbsent(seat)) { toast(`${pad(seat)} 號今天請假，長按 1 秒可以取消請假`); return; }
   if (isBcCur()) { bcSeatClick(seat, btn); return; }
+  if (msIdle()) { toast('今天的任務清光光了，按上面的「＋ 新增任務」再加一個'); return; }
   // 已打卡的座號再點一次＝取消（按錯時可以改回來），任務魚也會退回一份飼料
   if (state.students[seat - 1].checked) {
     if (hwRevealPending || state.homework.fish.evolved) { btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); toast('任務魚正在進化，請稍候再修改'); return; }
@@ -9336,6 +9359,7 @@ function ckmApply() {
 }
 function ckmRender() {
   const w = CKM.w; if (!w || w.closed || CKM.mode !== 'ck') return; const d = w.document, box = d.getElementById('ckWrap'); if (!box) return;
+  if (msIdle()) { box.innerHTML = '<div class="ckBc">今天的任務清光光了 🎉<br>要再加任務，請在大螢幕按「＋ 新增任務」。</div>'; return; }
   if (isBcCur()) { box.innerHTML = '<div class="ckBc">現在是「訂正」。小視窗只放全班任務，請在大螢幕切回全班任務。</div>'; return; }
   const m = state.missions[state.missionIdx] || {}, title = (state.homework && state.homework.title) || m.title || '今日任務';
   const seats = []; for (let n = 1; n <= N; n++) if (!isEmptySeat(n)) seats.push(n);
@@ -9349,7 +9373,7 @@ function ckmRender() {
     <div class="ckBot"><button data-all class="${CKM.armAll > Date.now() ? 'arm' : ''}">${CKM.armAll > Date.now() ? '再按一次＝全部打卡' : '全選'}</button><button data-u ${CKM.undo.length ? '' : 'style="opacity:.4"'}>↶ 復原</button><span class="m">${escapeHTML(CKM.msg || '點座號打卡，再點一次取消')}</span></div>`;
 }
 function ckmSeat(n, el) {
-  if (isBcCur()) return; if (isAbsent(n)) { ckmSay(`${pad(n)} 號今天請假`); return; }
+  if (isBcCur()) return; if (msIdle()) { ckmSay('任務清光光了，先在大螢幕按「＋」'); return; } if (isAbsent(n)) { ckmSay(`${pad(n)} 號今天請假`); return; }
   const s = state.students[n - 1]; if (!s) return; Sound.init();
   if (s.checked) { if (hwRevealPending || state.homework.fish.evolved) { ckmSay('任務魚正在進化，請稍候'); return; } uncheck(n); CKM.undo = CKM.undo.filter(x => x !== n); ckmSay(`已取消 ${pad(n)} 號`); Sound.note(440, 0, .15, .06); return; }
   if (checkIn(n)) { CKM.undo.push(n); ckmSay(hwRevealPending ? '任務魚吃飽了！看大螢幕的進化' : `${pad(n)} 號打卡完成`); const b = CKM.w.document.querySelector(`.ckb[data-s="${n}"]`); if (b) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); } }
