@@ -1003,7 +1003,14 @@ html.t-pastel #bottomNav .nav-me svg{color:#D98A1E}
 #roster .roster-count > .mini-pt:hover{background:rgba(242,182,93,.2)}
 #roster.bcmode .rh-sep{display:none}
 #roster.bcmode .ck-pt{display:none}
-#roster .roster-head #rosterTitle{min-width:330px}
+#roster .roster-head #rosterTitle{min-width:max-content;flex:0 0 auto;overflow:visible;margin-right:10px}   /* 任務切換鈕不再被擠扁、蓋到人數 */
+#roster #rosterTitle .ms-seg button{padding:0 11px;font-size:16px}
+#roster #rosterTitle .ms-cur{max-width:230px;flex:0 1 auto;padding:0 14px}
+#roster #rosterTitle .ms-ar{width:38px}
+#roster #rosterTitle .ms-plus{color:#8fd9c4;font-size:24px;font-weight:700}
+#roster .roster-count{flex:1 1 auto;min-width:0;gap:8px}
+#roster #countText{font-size:34px}
+#roster .roster-count > button{padding:0 11px 0 9px;font-size:16px;gap:5px}
 #roster .roster-count .pbar,#roster #pctText{display:none!important}   /* 「0 / 23 人完成」已經夠清楚，按鈕多了就把進度條收起來 */
 
 
@@ -5116,6 +5123,17 @@ async function playHwEvolution() {
   // 等卡片完全淡出後才把標題換回預設，避免淡出時閃過舊句子
   setTimeout(() => { if (!evo.classList.contains('on')) title.textContent = oldTitle; }, 1400);
   newHwRound(false);         // 進化完成後飼料歸零，換新的任務魚
+  msAutoDone();
+}
+/* 全班都完成的任務自動移出清單（還有其他任務時）；只剩一個任務就保留，重新開始一輪 */
+function msAutoDone() {
+  if (isBcCur()) return; ensureMissions(); const k = state.missionIdx, m = state.missions[k];
+  if (!m || m.bc || state.missions.filter(x => !x.bc).length <= 1) return;
+  const t = state.homework.title || m.title || '任務'; syncMission(); state.missions.splice(k, 1);
+  let nx = state.missions.findIndex((x, i) => !x.bc && i >= k); if (nx < 0) nx = state.missions.findIndex(x => !x.bc);
+  state.missionIdx = Math.max(0, nx); loadMission();
+  save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer();
+  toast(`「${t}」全班都完成了，已從任務清單移除`, 'sched', 6000);
 }
 
 /* ---------- 抽號器：從 1～班級人數隨機抽出座號 ---------- */
@@ -6545,7 +6563,7 @@ function renderMissionTabs() {
   const ct = isBc ? (sel ? `訂正好 ${bcFixDone(sel)}/${bcOweSeats(sel).length}` : '') : `${msDone(state.missionIdx)}/${A}`;
   const more = isBc ? list.length > 1 : nT > 1;
   const seg = bcN >= 0 || state.settings.bcShow ? `<div class="ms-seg"><button type="button" data-mscat="task" class="${isBc ? '' : 'on'}">全班任務 <i>${nT}</i></button><button type="button" data-mscat="bc" class="bc ${isBc ? 'on' : ''}">訂正 <i class="${bcN > 0 ? '' : 'z'}">${Math.max(0, bcN)}</i></button></div>` : '';
-  $('#rosterTitle').innerHTML = seg + `${more ? '<button type="button" class="ms-ar" data-msnav="-1" title="上一個">‹</button>' : ''}<button type="button" class="ms-cur ${isBc ? 'bc' : ''}" data-mspanel="1" title="${isBc ? '看全部要訂正的作業' : '看全部任務'}"><b>${escapeHTML(name)}</b><span>${ct}</span><em>▾</em></button>${more ? '<button type="button" class="ms-ar" data-msnav="1" title="下一個">›</button>' : ''}`;
+  $('#rosterTitle').innerHTML = seg + `${more ? '<button type="button" class="ms-ar" data-msnav="-1" title="上一個">‹</button>' : ''}<button type="button" class="ms-cur ${isBc ? 'bc' : ''}" data-mspanel="1" title="${isBc ? '看全部要訂正的作業' : '看全部任務'}"><b>${escapeHTML(name)}</b><span>${ct}</span><em>▾</em></button>${more ? '<button type="button" class="ms-ar" data-msnav="1" title="下一個">›</button>' : ''}${!isBc && nT < MISSION_MAX ? '<button type="button" class="ms-ar ms-plus" data-madd="1" title="新增一個全班任務">＋</button>' : ''}`;
   if (document.getElementById('msPanel')) msPanelRender();
 }
 function msCat(c) {
@@ -8321,6 +8339,7 @@ function init() {
     if (Date.now() - (e.currentTarget._dragEnd || 0) < 250) return; Sound.init();
     const ct = e.target.closest('[data-mscat]'); if (ct) { msCat(ct.dataset.mscat); return; }
     const nv = e.target.closest('[data-msnav]'); if (nv) { msPanelClose(); msNav(+nv.dataset.msnav); return; }
+    if (e.target.closest('[data-madd]')) { msPanelClose(); addMission(); return; }
     if (e.target.closest('[data-mspanel]')) msPanelOpen();
   });
   $('#roster').addEventListener('click', e => {
@@ -8896,7 +8915,7 @@ try { renderAmbient(); } catch (e) {}   // 聖誕模組載入後，環境音清�
 /* ---------- 版本檢查＋匿名計數：每天第一次打開時，檢查有沒有新版本，並讓雲端「當天總數」加 1。
    雲端只有每天的總數（依版本、導師／科任、有無串聯碼分開計），沒有任何一台電腦、班級、學生或老師的資料。
    不寫進班級存檔；失敗就安靜跳過，不影響任何功能；教師控制台可以關閉計數。 ---------- */
-var CD_VER = '20261220', CD_KIND = 's';   // 版本日期、t＝導師版／s＝科任版
+var CD_VER = '20261221', CD_KIND = 's';   // 版本日期、t＝導師版／s＝科任版
 var CD_STAT_URL = 'https://firestore.googleapis.com/v1/projects/bubblecheck-test/databases/(default)/documents:commit?key=AIzaSyCVX7j9z8B4H5xCz7uvxDlomm2skS_8ink';
 function cdStatOn() { try { return localStorage.getItem('cd-stat-off') !== '1'; } catch (e) { return false; } }
 function cdToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -9532,15 +9551,15 @@ window.addEventListener('load', () => setTimeout(() => { (window.requestIdleCall
    瀏覽器一次只能開一個浮動小視窗，所以兩種合在同一個視窗；從哪一區按，就先停在哪一種 */
 const CKM = { w: null, mode: 'pt', undo: [], armAll: 0, msg: '' };
 const CKM_CSS = `html,body{margin:0;height:100%;overflow:hidden;background:#123a50;color:#dbe9f2;font-family:'PingFang TC','Microsoft JhengHei','Noto Sans TC',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
-.ckTop{position:fixed;left:0;right:0;top:0;height:44px;display:flex;align-items:center;gap:6px;padding:0 8px;box-sizing:border-box;background:#0e2f42;z-index:9100}
-.ckTop button{all:unset;cursor:pointer;height:30px;padding:0 12px;border-radius:9px;font-size:14px;font-weight:700;letter-spacing:.06em;color:#b9cfdb;background:rgba(255,255,255,.06)}
+.ckTop{position:fixed;left:0;right:0;top:0;height:34px;display:flex;align-items:center;gap:4px;padding:0 6px;box-sizing:border-box;background:#0e2f42;z-index:9100}
+.ckTop button{all:unset;cursor:pointer;height:24px;padding:0 9px;border-radius:7px;font-size:12px;font-weight:700;letter-spacing:.06em;color:#b9cfdb;background:rgba(255,255,255,.06)}
 .ckTop button.on[data-m="ck"]{background:#5fd3b0;color:#08352b}.ckTop button.on[data-m="pt"]{background:#ffce6e;color:#3a2a10}
-.ckTop .x{margin-left:auto;padding:0 10px;background:transparent;font-size:16px}
+.ckTop .x{margin-left:auto;padding:0 8px;background:transparent;font-size:14px}
 body.m-pt #ckWrap{display:none} body.m-ck #miniBub{display:none!important}
-#ckWrap{position:fixed;left:0;right:0;top:44px;bottom:0;display:flex;flex-direction:column;gap:8px;padding:10px 10px 8px;box-sizing:border-box}
+#ckWrap{position:fixed;left:0;right:0;top:34px;bottom:0;display:flex;flex-direction:column;gap:6px;padding:6px 8px 6px;box-sizing:border-box}
 .ckHead{display:flex;align-items:center;gap:6px}
-.ckHead .nv{all:unset;cursor:pointer;width:28px;height:30px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.07);font-size:16px}
-.ckHead .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:800;color:#fff}
+.ckHead .nv{all:unset;cursor:pointer;width:24px;height:26px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.07);font-size:16px}
+.ckHead .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:800;color:#fff}
 .ckHead .n{font:700 15px ui-monospace,Consolas,monospace;color:#8fe6c8;white-space:nowrap}
 .ckGrid{flex:1;min-height:0;display:grid;gap:var(--g,6px);align-content:center;justify-content:center}
 .ckb{all:unset;box-sizing:border-box;cursor:pointer;width:var(--b,44px);height:var(--b,44px);border-radius:50%;display:grid;place-items:center;font:700 calc(var(--b,44px)*.4) ui-monospace,Consolas,monospace;color:#d4e3ec;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 2px rgba(255,255,255,.12);transition:transform .12s,background .2s}
@@ -9549,7 +9568,7 @@ body.m-pt #ckWrap{display:none} body.m-ck #miniBub{display:none!important}
 .ckb.hit{animation:ckHit .5s}
 @keyframes ckHit{40%{transform:scale(1.25)}}
 .ckBot{display:flex;gap:8px;align-items:center}
-.ckBot button{all:unset;cursor:pointer;padding:6px 12px;border-radius:9px;font-size:13px;font-weight:700;background:rgba(255,255,255,.08);color:#dbe9f2}
+.ckBot button{all:unset;cursor:pointer;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700;background:rgba(255,255,255,.08);color:#dbe9f2}
 .ckBot button.arm{background:#5fd3b0;color:#08352b}
 .ckBot .m{flex:1;font-size:12px;color:#c2d8e3;text-align:right;min-height:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .ckBc{flex:1;display:grid;place-items:center;text-align:center;font-size:14px;color:#c2d8e3;padding:20px}`;
@@ -9568,10 +9587,10 @@ function ckmRender() {
   if (isBcCur()) { box.innerHTML = '<div class="ckBc">現在是「訂正」。小視窗只放全班任務，請在大螢幕切回全班任務。</div>'; return; }
   const m = state.missions[state.missionIdx] || {}, title = (state.homework && state.homework.title) || m.title || '今日任務';
   const seats = []; for (let n = 1; n <= N; n++) if (!isEmptySeat(n)) seats.push(n);
-  const W = w.innerWidth - 20, H = w.innerHeight - 44 - 18 - 38 - 40 - 16;   // 扣掉上方切換、標題列、下方按鈕
-  let best = { b: 20, c: 1 };
+  const W = w.innerWidth - 16, H = w.innerHeight - 34 - 12 - 30 - 30 - 12;   // 扣掉上方切換、標題列、下方按鈕
+  let best = { b: 16, c: 1 };
   for (let c = 1; c <= seats.length; c++) { const r = Math.ceil(seats.length / c), g = 6, b = Math.min((W - g * (c - 1)) / c, (H - g * (r - 1)) / r); if (b > best.b) best = { b, c }; }
-  const b = Math.max(22, Math.min(80, Math.floor(best.b)));
+  const b = Math.max(18, Math.min(80, Math.floor(best.b)));
   const ts = state.missions.filter(x => !x.bc).length;
   box.innerHTML = `<div class="ckHead">${ts > 1 ? '<button class="nv" data-nv="-1" title="上一個任務">‹</button>' : ''}<span class="t">${escapeHTML(title)}</span><span class="n">${doneCount()} / ${presentN()}</span>${ts > 1 ? '<button class="nv" data-nv="1" title="下一個任務">›</button>' : ''}</div>
     <div class="ckGrid" style="--b:${b}px;grid-template-columns:repeat(${best.c},${b}px)">${seats.map(n => { const s = state.students[n - 1], ab = isAbsent(n); return `<button class="ckb${s && s.checked ? ' done' : ''}${ab ? ' abs' : ''}" data-s="${n}" title="${ab ? '今天請假' : ''}">${n}</button>`; }).join('')}</div>
@@ -9588,7 +9607,7 @@ async function miniPipOpen(mode) {
   const P = window.documentPictureInPicture;
   if (!P) { toast('這台電腦的瀏覽器不能開小視窗，請用電腦版 Chrome 或 Edge'); return; }
   if (P.window && CKM.w === P.window && !P.window.closed) { CKM.mode = mode; ckmApply(); return; }   // 已經開著：只切換模式
-  let w; try { w = await P.requestWindow({ width: 340, height: 480 }); } catch (e) { toast('小視窗開不起來，請再按一次'); return; }
+  let w; try { w = await P.requestWindow({ width: 280, height: 340 }); } catch (e) { toast('小視窗開不起來，請再按一次'); return; }
   CKM.w = w; CKM.mode = mode; CKM.undo = []; CKM.msg = ''; try { cdUse(mode === 'ck' ? 'minick' : 'mini'); } catch (e) {}
   const d = w.document, st = d.createElement('style'); st.textContent = CKM_CSS; d.head.appendChild(st);
   d.body.className = 'hosted';
