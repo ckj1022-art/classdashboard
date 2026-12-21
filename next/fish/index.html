@@ -3316,7 +3316,7 @@ function fmWeek(){                                 // ISO 週次（wOff：測試
   const d = new Date(Date.now() + FARM.wOff * 7 * 864e5), t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), day = t.getUTCDay() || 7;
   t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(), w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7);
   const key = `${y}-W${w}`;
-  if (!FARM.week || FARM.week.key !== key){ FARM.week = { key, n:w, mode:w % 2 ? 'boss' : 'race', done:false, res:null }; fmSave(); fmSettle(key); }
+  if (!FARM.week || FARM.week.key !== key){ FARM.week = { key, n:w, mode:FARM.evMode === 'boss' ? 'boss' : 'race', done:false, res:null }; fmSave(); fmSettle(key); }   // 比賽類型由老師在比賽頁選（預設上次選的）
   return FARM.week;
 }
 /* ---------- 班級金幣：每週結算一次（只讀儀表板、絕不改儀表板的資料） ----------
@@ -3575,7 +3575,7 @@ function renderFarm(){
   $('#fmTitle').textContent = `${FARM.cls || '我們班'}・魚群管理中心`; $('#farm').classList.toggle('stu', !!FM.stu); $('#fmStu').classList.toggle('on', !!FM.stu); $('#fmTch').classList.toggle('on', !FM.stu);
   $('#fmS1').textContent = FARM.n - (FARM.empty || []).length; $('#fmS2').textContent = log.filter(x => sameDay(x.t, Date.now())).reduce((a, x) => a + x.n, 0);
   $('#fmS3').textContent = kids.reduce((a, s) => a + FARM.kids[s].pts, 0).toLocaleString(); $('#fmS1').textContent = FARM.n - (FARM.empty || []).length;
-  $('#fmEvtS').textContent = wk.done ? '本週已完成 ✓' : wk.mode === 'race' ? '班內個人賽' : '接力打魔王';
+  $('#fmEvtS').textContent = wk.done ? '本週已完成 ✓' : '個人賽／團體賽';
   $('#fmNote').innerHTML = `已選魚 ${kids.length} / ${FARM.n - (FARM.empty || []).length} 人<br>${d ? '已連到班級儀表板' : '<span style="color:#ffb0a0">未連到儀表板（測試模式）</span>'}`;
   const nav = { grid:'grid', pick:'grid', log:'log', event:'evt', result:'evt', hall:'hall', stats:'stats', set:'set', shop:'shop' }[FM.view]; $('#fmShopS').textContent = `釣魚券 ${FARM.tix || 0} 張`;
   document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === nav));
@@ -4190,17 +4190,19 @@ const TIERM = { R:1.15, SR:1.3, SSR:1.5, UR:1.9 };
 function renderEvent(body){
   const wk = fmWeek(), kids = fmKids();
   if (kids.length < 2){ body.innerHTML = '<div class="mfEmpty">至少要 2 位同學選好代表魚才能比賽</div><div class="mfBtns" style="justify-content:center"><button id="evBack">← 回培育場</button></div>'; body.querySelector('#evBack').onclick = () => { FM.view = 'grid'; renderFarm(); }; return; }
-  if (wk.mode === 'race' && FM.coach === undefined){ renderCoachPick(body); return; }
+  const em = wk.done && FM.etPick ? FM.etPick : wk.mode;
+  if (!FM.go && (em !== 'race' || FM.coach === undefined)){ renderCoachPick(body); return; }   // 先在比賽頁選類型（個人賽／團體賽）
   body.innerHTML = `<div id="fmStage"><canvas id="evC"></canvas><div class="evBar"><button id="evSpd">⏩ 2 倍速</button><button id="evSkip">跳到結果</button><button id="evBack">← 回培育場</button></div></div>`;
   const cv = body.querySelector('#evC'), box = body.querySelector('#fmStage'); cv.width = box.clientWidth; cv.height = Math.max(360, box.clientHeight);
-  FM.ev = wk.mode === 'race' ? (FARM.raceStyle === 'free' ? freeSetup : raceSetup)(kids, cv) : bossSetup(kids, cv);
+  const evM = FM.evBoss ? 'boss' : 'race'; FM.go = false; FM.evBoss = false;
+  FM.ev = evM === 'race' ? (FARM.raceStyle === 'free' ? freeSetup : raceSetup)(kids, cv) : bossSetup(kids, cv);
   if (FM.ev.free){ const bar = body.querySelector('.evBar'), cb = document.createElement('button'); cb.id = 'evCheer'; cb.textContent = '📣 全班加油（一次）'; bar.insertBefore(cb, bar.firstChild);   // 自由賽：老師可以按一次全班加油
     cb.onclick = () => { if (FM.ev && FM.ev.cheer && FM.ev.cheer()){ cb.disabled = true; cb.textContent = '📣 已加油'; } else if (FM.ev && FM.ev.ph !== 'race') fmToast('比賽開始後才能加油喔'); };
     const sb = document.createElement('button'); sb.textContent = RXA.on ? '🔊' : '🔇'; sb.title = '音效開／關'; sb.onclick = () => { RXA.on = !RXA.on; try { localStorage.setItem('fishRaceSnd', RXA.on ? '1' : '0'); } catch (e) {} sb.textContent = RXA.on ? '🔊' : '🔇'; if (!RXA.on) rxMusic(null); else if (FM.ev && FM.ev.ph === 'race') rxMusic(FM.ev); }; bar.insertBefore(sb, bar.firstChild);
     FM.ev.rxGuessUI(); } FM.ev.spd = 1; FM.ev.last = performance.now();
   body.querySelector('#evSpd').onclick = e => { FM.ev.spd = FM.ev.spd === 1 ? 2 : FM.ev.spd === 2 ? 4 : 1; e.target.textContent = FM.ev.spd === 4 ? '▶ 1 倍速' : `⏩ ${FM.ev.spd * 2} 倍速`; };
   body.querySelector('#evSkip').onclick = () => { FM.ev.skip = true; };
-  body.querySelector('#evBack').onclick = () => { rxMusic(null); rxGuessClose(); FM.ev = null; FM.coach = undefined; FM.view = 'grid'; renderFarm(); };
+  body.querySelector('#evBack').onclick = () => { rxMusic(null); rxGuessClose(); FM.ev = null; FM.coach = undefined; FM.go = false; FM.view = 'grid'; renderFarm(); };
   const loop = now => { const E = FM.ev; if (!E || FM.view !== 'event' || !$('#farm').classList.contains('on')) return; let dt = Math.min(0.05, (now - E.last) / 1000) * E.spd; E.last = now;
     if (E.skip){ for (let i = 0; i < 4000 && !E.end; i++) E.step(0.05); } else E.step(dt); E.draw(); if (E.end){ E.finish(); return; } FM.raf = requestAnimationFrame(loop); };
   FM.raf = requestAnimationFrame(loop);
@@ -4266,8 +4268,17 @@ function wildCoach(){ const sp = SPECIES[Math.floor(Math.random() * SPECIES.leng
   return { id:sp.id, st, stars:3, sk:null, wild:true }; }
 function renderCoachPick(body){
   const list = BAG.slice().sort((a, b) => (b.sk ? SK_ORD.indexOf(b.sk.t) + 1 : 0) - (a.sk ? SK_ORD.indexOf(a.sk.t) + 1 : 0) || b.stars - a.stars || total(b) - total(a)).slice(0, 24);
-  const rsty = FARM.raceStyle === 'free' ? 'free' : 'lane';
-  body.innerHTML = `<div class="bpSec rsPick"><h4 style="margin:0 0 6px">🏁 比賽方式</h4><div class="rsBtns"><button data-rs="lane" class="${rsty === 'lane' ? 'on' : ''}"><b>🏊 泳道賽</b><small>每人一條泳道，看得最清楚</small></button><button data-rs="free" class="${rsty === 'free' ? 'on' : ''}"><b>🌊 自由賽</b><small>不分泳道一起衝、搶位置、跟車超車</small></button></div></div>
+  const rsty = FARM.raceStyle === 'free' ? 'free' : 'lane', wk = fmWeek(), mode = wk.done && FM.etPick ? FM.etPick : wk.mode === 'boss' ? 'boss' : 'race';
+  const typeH = `<div class="bpSec rsPick"><h4 style="margin:0 0 6px">🏆 比賽類型${wk.done ? '（本週獎勵已領，現在是練習賽）' : '（每週一次正式比賽）'}</h4><div class="rsBtns"><button data-et="race" class="${mode === 'race' ? 'on' : ''}"><b>🏁 個人賽</b><small>全班一起游，比誰最快</small></button><button data-et="boss" class="${mode === 'boss' ? 'on' : ''}"><b>👥 團體賽</b><small>分 ${FARM.teams || 4} 組接力打大魔王，全班一起贏</small></button></div></div>`;
+  const bindType = () => body.querySelectorAll('[data-et]').forEach(b => b.onclick = () => { if (!wk.done) wk.mode = b.dataset.et; FARM.evMode = b.dataset.et; FM.etPick = b.dataset.et; fmSave(); renderCoachPick(body); });
+  if (mode === 'boss'){
+    const bo = bossOf(FARM.bossWins || 0);
+    body.innerHTML = typeH + `<div class="bpSec"><h4 style="margin:0 0 4px">👾 這次的魔王：${bo.name}</h4><div class="bpNote">一組一組上，每隻代表魚衝過去打一下；每組打完魔王會反擊一次。打倒魔王，全班都有獎勵。分組數可以在「班級設定」調整。</div>
+    <div class="mfBtns" style="justify-content:center;margin-top:10px"><button class="pri" id="etGo">👥 開始團體賽</button><button id="cpBack">← 回培育場</button></div></div>`;
+    bindType(); body.querySelector('#etGo').onclick = () => { FM.go = true; FM.evBoss = true; renderFarm(); };
+    body.querySelector('#cpBack').onclick = () => { FM.coach = undefined; FM.go = false; FM.view = 'grid'; renderFarm(); }; return;
+  }
+  body.innerHTML = typeH + `<div class="bpSec rsPick"><h4 style="margin:0 0 6px">🏁 比賽方式</h4><div class="rsBtns"><button data-rs="lane" class="${rsty === 'lane' ? 'on' : ''}"><b>🏊 泳道賽</b><small>每人一條泳道，看得最清楚</small></button><button data-rs="free" class="${rsty === 'free' ? 'on' : ''}"><b>🌊 自由賽</b><small>不分泳道一起衝、搶位置、跟車超車</small></button></div></div>
     <div class="bpSec"><h4 style="margin:0 0 4px">🐟 今天請哪一隻陪練魚？</h4>
     <div class="bpNote">陪練魚會用牠的招式幫大家布置關卡；比賽還是大家的代表魚在比。每一關都順利通過的魚，隨機一項能力 +1。</div>
     ${list.length ? `<div class="cpGrid">${list.map((m, i) => { const sp = FISH_BY_ID(m.id); return `<button class="cpI" data-i="${i}"><canvas width="96" height="44"></canvas><b>${m.v ? '黃金' : ''}${sp.name}</b><small>${'★'.repeat(m.stars)}${m.sk ? `・${m.sk.t}` : ''}</small><em>${cmvTxt(m)}</em></button>`; }).join('')}</div>`
@@ -4276,7 +4287,7 @@ function renderCoachPick(body){
   body.querySelectorAll('.cpI').forEach(b => { const m = list[+b.dataset.i], c = b.querySelector('canvas'), q = c.getContext('2d'), im = coachImgOf(m);
     if (im.width){ const k = Math.min(88 / im.width, 40 / im.height); q.imageSmoothingEnabled = false; q.drawImage(im, (96 - im.width * k) / 2, (44 - im.height * k) / 2, im.width * k, im.height * k); }
     b.onclick = () => { FM.coach = m; renderFarm(); }; });
-  body.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { FARM.raceStyle = b.dataset.rs; fmSave(); renderCoachPick(body); });
+  body.querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { FARM.raceStyle = b.dataset.rs; fmSave(); renderCoachPick(body); }); bindType();
   body.querySelector('#cpRnd').onclick = () => { FM.coach = list.length ? list[Math.floor(Math.random() * list.length)] : wildCoach(); renderFarm(); };
   body.querySelector('#cpBack').onclick = () => { FM.coach = undefined; FM.view = 'grid'; renderFarm(); };
 }
@@ -4958,7 +4969,7 @@ const escN = t => String(t).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', 
 @keyframes rwBob{50%{transform:translateY(-8px)}}
 @keyframes rwBurst{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-46vmin) rotate(200deg)}}
 @media (prefers-reduced-motion:reduce){#fmWin *,#fmWin{animation:none!important}}`; document.head.appendChild(st); }
-$('#fmEvt').onclick = () => { const w = fmWeek(); if (w.done && w.res){ FM.res = Object.assign({}, w.res, { practice:false }); FM.view = 'result'; } else FM.view = 'event'; renderFarm(); };
+$('#fmEvt').onclick = () => { const w = fmWeek(); FM.go = false; FM.coach = undefined; FM.etPick = null; if (w.done && w.res){ FM.res = Object.assign({}, w.res, { practice:false }); FM.view = 'result'; } else FM.view = 'event'; renderFarm(); };
 $('#fmHall').onclick = () => { FM.view = 'hall'; renderFarm(); };
 $('#fmSet').onclick = () => { FM.view = 'set'; renderFarm(); };
 $('#fmSort').onchange = e => { FM.sort = e.target.value; renderFarm(); };
