@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
+  var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="../en/en.js?v=9c3261d7"><\/script>'); }
+})(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級魚群・個別加分與游泳比賽</title>
 <meta name="author" content="Ray Chen／陳耿睿">
 <style>
@@ -4694,7 +4698,7 @@ function coachDraw(E, q, G){                      // 關卡畫面（G：賽道�
 function coachHud(E, q, G){                       // 右上角：陪練魚＋對話泡泡；水道上的浮字
   const C = E.co, hh = G.cy ? 54 : 36, bh = hh - 8, bw = G.cy ? 184 : 178, bx = G.W - bw - 8, by = 4;
   q.save(); q.fillStyle = 'rgba(255,255,255,.1)'; q.beginPath(); q.roundRect(bx, by, bw, bh, 10); q.fill();
-  const im = C.img, iw = G.cy ? 66 : 52, ih = bh - 6; if (im._c && im.width) creDraw(q, im, bx + 6 + iw / 2, by + bh / 2, iw, ih, { ph:performance.now() / 1000 * 6, mid:im._c.w === 'j' }); else if (im.width){ const k = Math.min(iw / im.width, ih / im.height); q.imageSmoothingEnabled = false; q.drawImage(im, bx + 6 + (iw - im.width * k) / 2, by + bh / 2 - im.height * k / 2, im.width * k, im.height * k); }
+  const im = C.img, iw = G.cy ? 66 : window.CD_LANG === 'en' ? 40 : 52, ih = bh - 6; if (im._c && im.width) creDraw(q, im, bx + 6 + iw / 2, by + bh / 2, iw, ih, { ph:performance.now() / 1000 * 6, mid:1 }); else if (im.width){ const k = Math.min(iw / im.width, ih / im.height); q.imageSmoothingEnabled = false; q.drawImage(im, bx + 6 + (iw - im.width * k) / 2, by + bh / 2 - im.height * k / 2, im.width * k, im.height * k); }
   const tx0 = bx + iw + 13, tmx = bw - iw - 19; q.textAlign = 'left'; if (G.cy){ q.fillStyle = 'rgba(255,255,255,.62)'; q.font = '700 11px RayIcon,"Noto Sans TC",sans-serif'; q.fillText(WT('今天的陪練魚'), tx0, by + 18, tmx); q.fillStyle = '#fff'; q.font = '800 15px RayIcon,"Noto Sans TC",sans-serif'; q.fillText(C.name, tx0, by + 36, tmx); } else { q.fillStyle = '#fff'; q.font = '800 13px RayIcon,"Noto Sans TC",sans-serif'; q.fillText(WT('陪練魚・') + C.name, tx0, by + bh / 2 + 5, tmx); }
   if (C.sayT > 0){ q.font = '800 16px RayIcon,"Noto Sans TC",sans-serif'; const tw = Math.min(420, q.measureText(C.say).width + 28), sx = G.W - tw - 14, sy = hh + 12; q.globalAlpha = Math.min(1, C.sayT * 2);
     q.fillStyle = 'rgba(255,255,255,.96)'; q.beginPath(); q.moveTo(bx + 22, sy + 2); q.lineTo(bx + 34, sy - 9); q.lineTo(bx + 44, sy + 2); q.fill(); q.beginPath(); q.roundRect(sx, sy, tw, 36, 14); q.fill(); q.fillStyle = '#21405a'; q.fillText(C.say, sx + 14, sy + 24, tw - 28); }
@@ -4772,7 +4776,7 @@ function raceSetup(kids, cv){                       // 🏁 個人賽：速度�
     /* 上方資訊列（固定，不跟鏡頭） */
     const hg = q.createLinearGradient(0, 0, 0, hd); hg.addColorStop(0, 'rgba(6,24,40,.85)'); hg.addColorStop(1, 'rgba(6,24,40,.55)'); q.fillStyle = hg; q.fillRect(0, 0, W, hd - 4);
     q.fillStyle = 'rgba(255,255,255,.08)'; q.fillRect(0, hd - 5, W, 1);
-    q.fillStyle = '#fff'; q.font = '800 16px RayIcon,"Noto Sans TC",sans-serif'; q.textAlign = 'left'; q.fillText(W3('🏁 班內個人賽', '❄️ 極地游泳賽', '🐉 飛行個人賽', '🏁 草原賽跑'), 12, 24); q.fillStyle = 'rgba(255,255,255,.5)'; q.font = '700 12px ui-monospace,Consolas,monospace'; q.fillText(fmWeek().key, 128, 24);
+    q.fillStyle = '#fff'; q.font = '800 16px RayIcon,"Noto Sans TC",sans-serif'; q.textAlign = 'left'; q.fillText(W3('🏁 班內個人賽', '❄️ 極地游泳賽', '🐉 飛行個人賽', '🏁 草原賽跑'), 12, 24); const wkX = window.CD_LANG === 'en' ? 24 + q.measureText(W3('🏁 班內個人賽', '❄️ 極地游泳賽', '🐉 飛行個人賽', '🏁 草原賽跑')).width : 128; q.fillStyle = 'rgba(255,255,255,.5)'; q.font = '700 12px ui-monospace,Consolas,monospace'; q.fillText(fmWeek().key, wkX, 24);
     const sec = E.t, tm = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${(sec % 60).toFixed(1).padStart(4, '0')}`; q.textAlign = 'center'; q.fillStyle = '#9fe6d2'; q.font = '800 18px ui-monospace,Consolas,monospace'; q.fillText(tm, W / 2, 25);
     const pw = Math.min(220, W * .18), px = W / 2 + 70; q.fillStyle = 'rgba(255,255,255,.1)'; q.beginPath(); q.roundRect(px, 15, pw, 6, 3); q.fill(); q.fillStyle = '#ffd45c'; q.beginPath(); q.roundRect(px, 15, Math.max(6, pw * Math.min(1, lead.x / L)), 6, 3); q.fill();
     q.textAlign = 'left'; q.fillStyle = '#fff'; q.font = '700 13px RayIcon,"Noto Sans TC",sans-serif'; q.fillText(`領先 ${fmName(lead.s)}`, px + pw + 10, 24, Math.max(40, W - 200 - px - pw));

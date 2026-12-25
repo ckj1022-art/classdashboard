@@ -9,7 +9,7 @@ self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url); if (r.method !== 'GET' || u.origin !== location.origin || !u.pathname.startsWith(new URL('./', location.href).pathname)) return;
   if (r.mode === 'navigate') { const key = u.origin + u.pathname;   // 網頁：先拿最新的，拿不到才用存著的
     e.respondWith(fetch(r).then(x => { if (x.ok) { const c = x.clone(); e.waitUntil(caches.open(DOC).then(d => d.put(key, c)).catch(() => {})); } return x; }).catch(() => caches.open(DOC).then(d => d.match(key)).then(x => x || Response.error()))); return; }
-  if (/\/(img|xmas|dragon)\//.test(u.pathname) && /\.(webp|png|jpg|js|json|css)$/.test(u.pathname) && !r.headers.has('range')) {   // 圖片：存著的先用
+  if (/\/(img|xmas|dragon|en)\//.test(u.pathname) && /\.(webp|png|jpg|js|json|css)$/.test(u.pathname) && !r.headers.has('range')) {   // 圖片：存著的先用
     if (/\.(js|json|css)$/.test(u.pathname)) { e.respondWith(fetch(r).then(x => { if (x.ok) { const c = x.clone(); e.waitUntil(caches.open(DOC).then(d => d.put(r.url, c)).catch(() => {})); } return x; }).catch(() => caches.open(DOC).then(d => d.match(r.url)).then(x => x || Response.error()))); return; }
     e.respondWith(caches.open(IMG).then(d => d.match(r.url).then(h => h || fetch(r).then(x => { if (x.ok && x.status === 200) { const c = x.clone(); e.waitUntil(d.put(r.url, c).catch(() => {})); } return x; }))).catch(() => fetch(r))); }
 });

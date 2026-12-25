@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
+  var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="../en/en.js?v=9c3261d7"><\/script>'); }
+})(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>老師帳號審核</title>
 <style>
 :root{--bg:#eef2ee;--card:#fff;--ink:#1f2f2a;--sub:#5b6b65;--soft:#e1e9e3;--go:#1f7a5c;--goink:#fff;--no:#f1dfd6;--noink:#7c3218;--warn:#fbe9c4;--warnink:#6b4a08}

@@ -198,6 +198,10 @@ document.documentElement.classList.add('cd-boot');
 function cdReveal() { var h = document.documentElement; if (!h.classList.contains('cd-boot')) return; h.classList.add('cd-reveal'); h.classList.remove('cd-boot'); setTimeout(function () { h.classList.remove('cd-reveal'); var b = document.getElementById('cdBoot'); if (b) b.remove(); }, 600); }
 setTimeout(cdReveal, 8000); addEventListener('error', function () { setTimeout(cdReveal, 300); });</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
+  var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="../en/en.js?v=9c3261d7"><\/script>'); }
+})(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板・科任版</title>
 <meta name="author" content="Ray Chen／陳耿睿">
 <meta name="description" content="給科任老師的教室大螢幕工具：一台電腦切換多個班級，各班的打卡、任務魚、圖鑑分開記錄。免安裝、免帳號，打開就能用。">
@@ -2297,6 +2301,7 @@ html:not(.t-pastel) .ic-p,html:not(.t-pastel) .brand .en .rib,html:not(.t-pastel
 #syBox .syB{display:flex;gap:10px;flex-wrap:wrap}#syBox .syB button{flex:1 1 150px;min-height:50px;border:0;border-radius:14px;background:rgba(255,255,255,.13);color:#fff;font:700 18px var(--sans);cursor:pointer}#syBox .syB .p{background:#7fe6cc;color:#0b2a30}
 @media (max-width:560px){#syBox .syG{grid-template-columns:1fr}#syBox .sy{padding:20px 18px}}
 </style>
+<style>.lang-pick{display:flex;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.08);width:max-content;margin:0 auto 14px}.lang-pick button{border:0;border-radius:9px;padding:6px 12px;font:600 14px/1.2 inherit;font-size:14px;background:transparent;color:inherit;opacity:.75;cursor:pointer}.lang-pick button.on{background:rgba(255,255,255,.2);opacity:1}</style>
 </head>
 <body>
 <div id="cdBoot" aria-live="polite"><div class="bx"><div class="rg"></div><svg class="fs" viewBox="0 0 34 20"><path d="M2 10 L9 3 L9 17 Z" fill="#F2B65D"/><ellipse cx="20" cy="10" rx="12" ry="8" fill="#F2B65D"/><circle cx="26" cy="8" r="1.8" fill="#071B2C"/></svg><i class="bb" style="left:38px"></i><i class="bb"></i><i class="bb"></i></div><div style="text-align:center"><b>班級儀表板</b><small>CLASS DASHBOARD</small></div><div class="tx">讀取中…</div><div class="cr">Design by Ray Chen／陳耿睿</div></div>
@@ -2532,7 +2537,7 @@ html:not(.t-pastel) .ic-p,html:not(.t-pastel) .brand .en .rib,html:not(.t-pastel
   <div id="nbbInfo"></div>
   <div class="se-btns"><button class="btn" id="nbbSample">放入範例</button><span style="flex:1"></span><button class="btn" id="nbbCancel">取消</button><button class="btn primary" id="nbbSave">排入聯絡簿</button></div>
 </div></div>
-<div id="classEd"><div class="modal-card ce-card">
+<div id="classEd"><div class="modal-card ce-card" style="position:relative"><div class="lang-pick" data-noi18n><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button></div>
   <h3 id="ceTitle">新增班級</h3>
   <p class="ce-note" id="ceIntro" style="margin:0">每個班級有自己的座號、任務魚、水族箱、圖鑑和聯絡簿。</p>
   <label class="lbl">班級名稱</label><input class="field" id="ceName" maxlength="12" placeholder="例如：五年甲班">
@@ -2583,7 +2588,7 @@ html:not(.t-pastel) .ic-p,html:not(.t-pastel) .brand .en .rib,html:not(.t-pastel
     <div class="pt-btns"><button class="btn" id="ptCancel">先不畫</button><button class="btn primary" id="ptDone">完成</button></div>
   </div>
 </div></div>
-<div id="setup"><div class="modal-card setup-card">
+<div id="setup"><div class="modal-card setup-card"><div class="lang-pick" data-noi18n><button type="button" data-lang="zh">中文</button><button type="button" data-lang="en">English</button></div>
   <div class="kicker" style="justify-content:center"><span class="dot"></span>開始使用</div>
   <h3>班上最大的座號是幾號？</h3>
   <p>座號按鈕會從 01 排到這個號碼。中間有跳號（例如有人轉出），在下面填上空號，就不會算進人數。之後都可以在控制台修改。</p>
@@ -3494,7 +3499,7 @@ function secureRandom() {            // 進化抽獎使用加密等級亂數
    11. localStorage 資料管理
    =================================================================== */
 const DEFAULT_REWARDS = [{ name: '選一首下課音樂', cost: 5 }, { name: '換座位一天', cost: 10 }, { name: '當一天小老師', cost: 15 }];
-const MARQUEE_DEFAULT = '歡迎蒞臨金門縣開瑄國民小學';
+const MARQUEE_DEFAULT = '歡迎蒞臨金門縣開瑄國民小學', mqShow = t => window.CD_LANG === 'en' && t === MARQUEE_DEFAULT ? 'Welcome to our class!' : t, mqKeep = t => window.CD_LANG === 'en' && t === 'Welcome to our class!' ? MARQUEE_DEFAULT : t;   // 沒改過的預設公告，英文版換一句；老師自己打的照原樣
 const MISSION_MAX = 10;
 /* 讀資料失敗：原本的資料另存成救援檔、這次不存檔（不會被空白資料蓋掉），並在畫面上提示 */
 let LOAD_FAIL = null;
@@ -4451,8 +4456,8 @@ function buildEggs() {
 const eggSVG = lv => { if (!EGG_IMG.length) buildEggs(); return `<img class="px egg" src="${EGG_IMG[clamp(lv, 0, 4)]}" alt="恐龍蛋" draggable="false">`; };
 const EGG_NAMES = ['安靜的恐龍蛋', '蛋殼出現裂痕', '裂痕越來越多', '快要孵化了！'];
 // 恐龍主題時，提示訊息、確認視窗與控制台裡的「魚／水族箱」用語換成恐龍用語
-const TW_PAIRS = [['鯨魚', '\u0001'], ['全班魚群與圖鑑', '全班恐龍與圖鑑'], ['任務魚', '恐龍蛋'], ['全班魚群', '全班恐龍'], ['魚群', '恐龍群'], ['大水族箱', '恐龍公園'], ['水族箱', '恐龍公園'], ['魚種圖鑑', '恐龍圖鑑'], ['魚種', '恐龍'],
-  ['初生小魚', '新的恐龍蛋'], ['小魚', '恐龍蛋'], ['進化', '孵化'], ['游進', '走進'], ['養大', '孵出來'], ['養成', '孵出'], ['條魚', '隻恐龍'], ['隻魚', '隻恐龍'], ['的魚', '的恐龍'], ['這條', '這隻'], ['魚', '恐龍'], ['\u0001', '鯨魚']];
+const TW_PAIRS = [['鯨魚', '\u0001'], ['飛魚', '\u0002'], ['全班魚群與圖鑑', '全班恐龍與圖鑑'], ['任務魚', '恐龍蛋'], ['全班魚群', '全班恐龍'], ['魚群', '恐龍群'], ['大水族箱', '恐龍公園'], ['水族箱', '恐龍公園'], ['魚種圖鑑', '恐龍圖鑑'], ['魚種', '恐龍'],
+  ['初生小魚', '新的恐龍蛋'], ['小魚', '恐龍蛋'], ['進化', '孵化'], ['游進', '走進'], ['養大', '孵出來'], ['養成', '孵出'], ['條魚', '隻恐龍'], ['隻魚', '隻恐龍'], ['的魚', '的恐龍'], ['這條', '這隻'], ['魚', '恐龍'], ['\u0001', '鯨魚'], ['\u0002', '飛魚']];
 // 極地冰洋：進化前是一塊神祕冰塊，裡面有影子；同學完成任務，冰塊就多一道裂痕
 const ICE_PAIRS = [['全班魚群與圖鑑', '全班冰洋生物與圖鑑'], ['任務魚', '神祕冰塊'], ['全班魚群', '全班冰洋生物'], ['魚群', '冰洋生物'], ['大水族箱', '極地冰洋'], ['水族箱', '極地冰洋'], ['魚種圖鑑', '冰洋圖鑑'], ['魚種', '冰洋生物'], ['初生小魚', '新的冰塊'], ['進化', '破冰'], ['養大', '救出來'], ['養成', '救出'], ['條魚', '隻冰洋生物'], ['隻魚', '隻冰洋生物'], ['這條', '這隻']];
 const twText = str => typeof str === 'string' && !isOcean() ? (isJungle() ? TW_PAIRS : isDragon() ? DRAGON_PAIRS : ICE_PAIRS).reduce((t, [a, b]) => t.split(a).join(b), str) : str;
@@ -4502,7 +4507,8 @@ function frySVG(stage) { return speciesSVG(FRY[clamp(stage, 0, 3)]); }
 /* ===================================================================
    4. 時鐘與計時器（以時間戳記計算，不依賴 setInterval 累加）
    =================================================================== */
-const TZ = 'Asia/Taipei';
+const cdLang = () => window.CD_LANG === 'en' ? 'en' : 'zh', EN = cdLang() === 'en';
+const TZ = (EN && window.cdI18n && cdI18n.home) || 'Asia/Taipei';   // 英文版給國外老師：日期、作息表照這台電腦所在地的時間；中文版固定台灣時間
 const fmtNow = new Intl.DateTimeFormat('zh-TW', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'long', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
 const fmtCache = { [TZ]: fmtNow };
 function nowParts(ts = Date.now(), tz = TZ) {
@@ -4586,21 +4592,36 @@ const DEFAULT_SCHED = `上午
 14:10-14:50 第六節
 14:50-15:20 清掃學習
 15:20-16:00 第七節`;
-const PARTS = ['早上', '上午', '中午', '下午', '傍晚', '晚上'];
-const guessIcon = n => /餐|點心/.test(n) ? 'meal' : /午休|休息|睡/.test(n) ? 'moon' : /掃/.test(n) ? 'broom' : /運動|體育|升旗|跑|操/.test(n) ? 'run'
-  : /自習|閱讀|晨讀|讀/.test(n) ? 'book' : /預備|鐘/.test(n) ? 'bell' : /社團|音樂|藝/.test(n) ? 'music' : /放學|回家/.test(n) ? 'home' : /下課/.test(n) ? 'clock' : /自然|實驗/.test(n) ? 'flask' : 'pencil';
+const PARTS = ['早上', '上午', '中午', '下午', '傍晚', '晚上'], PART_EN = { morning: '上午', noon: '中午', afternoon: '下午', evening: '晚上' };
+const SCHED_EN = `Morning
+08:00-08:20 Homeroom
+08:20-09:00 Period 1
+09:10-09:50 Period 2
+09:50-10:10 Recess
+10:10-10:50 Period 3
+11:00-11:40 Period 4
+Noon
+11:40-12:30 Lunch
+Afternoon
+12:30-13:10 Period 5
+13:20-14:00 Period 6
+14:10-14:50 Period 7`;
+const schedShow = () => EN && (!state.schedText || state.schedText === DEFAULT_SCHED) ? DEFAULT_SCHED.split('\n').map(l => { const k = l.match(/^([\d:-]+) (.+)$/); return k ? k[1] + ' ' + cdTr(k[2]) : cdTr(l); }).join('\n') : state.schedText || DEFAULT_SCHED;
+const guessIcon = n => /lunch|breakfast|snack|餐|點心/i.test(n) ? 'meal' : /nap|rest time|午休|休息|睡/i.test(n) ? 'moon' : /clean|掃/i.test(n) ? 'broom' : /\bPE\b|exercise|sport|gym|運動|體育|升旗|跑|操/i.test(n) ? 'run'
+  : /read|library|study|自習|閱讀|晨讀|讀/i.test(n) ? 'book' : /bell|homeroom|預備|鐘/i.test(n) ? 'bell' : /club|music|art|社團|音樂|藝/i.test(n) ? 'music' : /dismissal|home time|放學|回家/i.test(n) ? 'home' : /recess|break|下課/i.test(n) ? 'clock' : /science|自然|實驗/i.test(n) ? 'flask' : 'pencil';
 // 解析作息文字：一行一節「08:40-09:20 第一節」，全形數字、冒號、波浪號都可以；「上午／中午／下午」單獨一行當分段標題
 function parseSchedule(text) {
   const rows = [], bad = []; let part = '';
   String(text || '').split(/\r?\n/).forEach((raw, ln) => {
     const line = raw.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/[：]/g, ':').replace(/[～〜~–—－−]|到|至/g, '-').replace(/\t/g, ' ').trim();
     if (!line) return;
+    if (PART_EN[line.replace(/[\s:：]/g, '').toLowerCase()]) { part = PART_EN[line.replace(/[\s:：]/g, '').toLowerCase()]; return; }
     if (PARTS.includes(line.replace(/[\s:：]/g, ''))) { part = line.replace(/[\s:：]/g, ''); return; }
     const m = line.match(/^(\d{1,2})[:.](\d{2})\s*-\s*(\d{1,2})[:.](\d{2})\s*(.*)$/);
     if (!m) { bad.push(ln + 1); return; }
     const a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4];
     if (+m[1] > 23 || +m[3] > 23 || +m[2] > 59 || +m[4] > 59 || b <= a) { bad.push(ln + 1); return; }
-    const name = (m[5] || '').replace(/^[\s、,，.。:]+/, '').trim().slice(0, 14) || '未命名';
+    const name = (m[5] || '').replace(/^[\s、,，.。:]+/, '').trim().slice(0, EN ? 24 : 14) || '未命名';
     rows.push({ a, b, name, part });
   });
   rows.sort((x, y) => x.a - y.a);
@@ -4612,7 +4633,7 @@ function parseSchedule(text) {
 }
 let SCHEDULE = [], DAY_S = 0, DAY_E = 1;
 /* ---------- 週課表：星期一到五每個時段上什麼（用開始時間對應作息，改作息時間後對不到的格子不會亂跑） ---------- */
-const TT_DAYS = [1, 2, 3, 4, 5], TT_SUBJ = ['國語', '數學', '英語', '自然', '社會', '生活', '健康', '體育', '音樂', '美勞', '綜合', '本土語', '閩南語', '資訊', '彈性', '閱讀'];
+const TT_DAYS = [1, 2, 3, 4, 5], TT_SUBJ = EN ? ['Language Arts', 'Math', 'Science', 'Social Studies', 'Reading', 'Writing', 'English', 'Chinese', 'Art', 'Music', 'PE', 'Health', 'Computer', 'Library', 'Homeroom', 'Club'] : ['國語', '數學', '英語', '自然', '社會', '生活', '健康', '體育', '音樂', '美勞', '綜合', '本土語', '閩南語', '資訊', '彈性', '閱讀'];
 const todayWd = () => '日一二三四五六'.indexOf(String(nowParts().wd).slice(-1));
 function ttSubj(it, wd = todayWd()) { const d = state.weekTT && state.weekTT[wd]; return (d && it && d[it.ss]) || ''; }
 // 今天這個時段要顯示的樣子：有填課表就用科目（圖示跟著科目），沒有就用作息原本的名稱
@@ -4623,6 +4644,8 @@ function applySchedule(text) {
   SCHEDULE = list; DAY_S = list[0].s; DAY_E = list[list.length - 1].e;
 }
 applySchedule('');
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-lang]'); if (!b) return; try { localStorage.setItem('cd-lang', b.dataset.lang); } catch (x) {} const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u); });
+document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === cdLang()));
 function schedNow() {
   const p = nowParts(), m = +p.h * 60 + +p.mi + +p.s / 60;
   const cur = SCHEDULE.findIndex(it => m >= it.s && m < it.e);
@@ -4734,7 +4757,10 @@ function runViewHTML() {
 /* ---------- 世界時區（預設台灣） ---------- */
 const ZONES = [['Asia/Taipei', '台灣'], ['Asia/Tokyo', '日本 東京'], ['Asia/Seoul', '韓國 首爾'], ['Asia/Shanghai', '中國 上海'], ['Asia/Singapore', '新加坡'], ['Asia/Bangkok', '泰國 曼谷'], ['Asia/Ho_Chi_Minh', '越南'],
   ['Europe/London', '英國 倫敦'], ['Europe/Paris', '法國 巴黎'], ['America/New_York', '美國 紐約'], ['America/Los_Angeles', '美國 洛杉磯'], ['Australia/Sydney', '澳洲 雪梨'], ['Pacific/Auckland', '紐西蘭 奧克蘭']];
+if (EN && !ZONES.some(z => z[0] === TZ)) ZONES.unshift([TZ, '本地']);
+if (EN && TZ !== 'Asia/Taipei' && !lsHas('cd-tz-pick')) state.clockTz = TZ;
 const zoneName = tz => (ZONES.find(z => z[0] === tz) || ZONES[0])[1];
+function lsHas(k) { try { return !!localStorage.getItem(k); } catch (e) { return false; } }
 function tzOffsetMin(tz, ts = Date.now()) { const p = nowParts(ts, tz); return (Date.UTC(+p.y, +p.mo - 1, +p.d, +p.h, +p.mi) - Math.floor(ts / 60000) * 60000) / 60000; }
 function tzDiffText(tz) {
   const d = Math.round((tzOffsetMin(tz) - tzOffsetMin(TZ)) / 30) / 2;
@@ -4753,14 +4779,16 @@ const WX_PLACES = [
   ['臺北市', 25.04, 121.56, '北部'], ['新北市', 25.01, 121.46, '北部'], ['基隆市', 25.13, 121.74, '北部'], ['桃園市', 24.99, 121.30, '北部'], ['新竹市', 24.81, 120.97, '北部'], ['新竹縣', 24.84, 121.01, '北部'], ['宜蘭縣', 24.75, 121.75, '北部'],
   ['苗栗縣', 24.56, 120.82, '中部'], ['臺中市', 24.15, 120.67, '中部'], ['彰化縣', 24.08, 120.54, '中部'], ['南投縣', 23.91, 120.68, '中部'], ['雲林縣', 23.71, 120.54, '中部'],
   ['嘉義市', 23.48, 120.45, '南部'], ['嘉義縣', 23.46, 120.33, '南部'], ['臺南市', 22.99, 120.21, '南部'], ['高雄市', 22.63, 120.30, '南部'], ['屏東縣', 22.67, 120.49, '南部'],
-  ['花蓮縣', 23.98, 121.61, '東部'], ['臺東縣', 22.76, 121.15, '東部']];
-const WX_GROUPS = ['離島', '北部', '中部', '南部', '東部'];
+  ['花蓮縣', 23.98, 121.61, '東部'], ['臺東縣', 22.76, 121.15, '東部'],
+  ['東京', 35.68, 139.69, '世界', 'Asia/Tokyo'], ['首爾', 37.57, 126.98, '世界', 'Asia/Seoul'], ['上海', 31.23, 121.47, '世界', 'Asia/Shanghai'], ['香港', 22.32, 114.17, '世界', 'Asia/Hong_Kong'], ['河內', 21.03, 105.85, '世界', 'Asia/Hanoi'], ['胡志明市', 10.82, 106.63, '世界', 'Asia/Ho_Chi_Minh'], ['曼谷', 13.76, 100.5, '世界', 'Asia/Bangkok'], ['馬尼拉', 14.6, 120.98, '世界', 'Asia/Manila'], ['吉隆坡', 3.14, 101.69, '世界', 'Asia/Kuala_Lumpur'], ['新加坡', 1.35, 103.82, '世界', 'Asia/Singapore'], ['雅加達', -6.21, 106.85, '世界', 'Asia/Jakarta'], ['新德里', 28.61, 77.21, '世界', 'Asia/Kolkata'], ['杜拜', 25.2, 55.27, '世界', 'Asia/Dubai'], ['倫敦', 51.51, -0.13, '世界', 'Europe/London'], ['巴黎', 48.85, 2.35, '世界', 'Europe/Paris'], ['柏林', 52.52, 13.4, '世界', 'Europe/Berlin'], ['紐約', 40.71, -74.01, '世界', 'America/New_York'], ['多倫多', 43.65, -79.38, '世界', 'America/Toronto'], ['芝加哥', 41.88, -87.63, '世界', 'America/Chicago'], ['丹佛', 39.74, -104.99, '世界', 'America/Denver'], ['洛杉磯', 34.05, -118.24, '世界', 'America/Los_Angeles'], ['溫哥華', 49.28, -123.12, '世界', 'America/Vancouver'], ['雪梨', -33.87, 151.21, '世界', 'Australia/Sydney'], ['奧克蘭', -36.85, 174.76, '世界', 'Pacific/Auckland']];
+const WX_GROUPS = EN && TZ !== 'Asia/Taipei' ? ['世界', '離島', '北部', '中部', '南部', '東部'] : ['離島', '北部', '中部', '南部', '東部', '世界'];
 // 舊版的 12 個地點 → 新清單（更新後不用重選）
 const WX_OLD = ['金門縣 金湖鎮', '金門縣 金城鎮', '金門縣 金沙鎮', '臺北市', '新北市', '桃園市', '臺中市', '臺南市', '高雄市', '花蓮縣', '臺東縣', '澎湖縣 馬公市'];
 function migrateWxPlace() {
   const w = state.weather;
   if (w.pv !== 2) { const idx = WX_PLACES.findIndex(x => x[0] === WX_OLD[parseInt(w.place) || 0]); w.place = Math.max(0, idx); w.pv = 2; w.dataPlace = -1; w.at = 0; }
   w.place = clamp(parseInt(w.place) || 0, 0, WX_PLACES.length - 1);
+  if (EN && TZ !== 'Asia/Taipei' && !w.pick) { const i = WX_PLACES.findIndex(x => x[4] === TZ); if (i >= 0) w.place = i; }   // 國外老師第一次打開：先用同一個時區的城市
 }
 const wxSelectHTML = () => `<span class="wx-sel"><select class="wx-select" aria-label="天氣地點">${WX_GROUPS.map(g => `<optgroup label="${g}">${WX_PLACES.map((x, i) => x[3] === g ? `<option value="${i}" ${i === state.weather.place ? 'selected' : ''}>${x[0]}</option>` : '').join('')}</optgroup>`).join('')}</select></span>`;
 const WX_TEXT = c => c === 0 ? '晴' : c === 1 ? '晴時多雲' : c === 2 ? '多雲' : c === 3 ? '陰' : c <= 48 ? '霧' : c <= 57 ? '毛毛雨' : c <= 67 ? '雨' : c <= 77 ? '雪' : c <= 82 ? '陣雨' : c <= 86 ? '陣雪' : '雷雨';
@@ -4797,7 +4825,7 @@ async function loadWeather(force) {
   if (!force && w.data && Date.now() - w.at < 20 * 60000 && w.dataPlace === w.place) return;
   const pl = WX_PLACES[w.place] || WX_PLACES[0]; wxBusy = true;
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${pl[1]}&longitude=${pl[2]}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTaipei&forecast_days=1`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${pl[1]}&longitude=${pl[2]}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=${pl[4] ? 'auto' : 'Asia%2FTaipei'}&forecast_days=1`;
     const r = await fetch(url); if (!r.ok) throw new Error(r.status);
     const j = await r.json();
     w.data = { temp: j.current.temperature_2m, code: j.current.weather_code, day: !!j.current.is_day, hi: j.daily.temperature_2m_max[0], lo: j.daily.temperature_2m_min[0], rain: j.daily.precipitation_probability_max?.[0] };
@@ -5290,7 +5318,7 @@ function setLeftTab(t) {
   if (t === 'sched') renderSchedule(true); else if (t === 'notes') renderNotes(); else renderDays();
 }
 /* ---------- 倒數日：依台灣日期計算還有幾天 ---------- */
-const CD_SUGGEST = ['會考', '段考', '期末考', '畢業', '寒假', '暑假', '運動會', '校外教學'];
+const CD_SUGGEST = EN ? ['Midterm', 'Final exam', 'Graduation', 'Winter break', 'Summer break', 'Sports day', 'Field trip', 'Birthday'] : ['會考', '段考', '期末考', '畢業', '寒假', '暑假', '運動會', '校外教學'];
 function daysLeft(date) { const p = nowParts(), [y, m, d] = date.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(+p.y, +p.mo - 1, +p.d)) / 86400000); }
 const sortedCountdowns = () => state.countdowns.map((c, i) => ({ ...c, i, own: false })).concat((state.cdOwn || []).map((c, i) => ({ ...c, i, own: true }))).map(c => ({ ...c, n: daysLeft(c.date) })).sort((a, b) => (a.n < 0) - (b.n < 0) || (a.n >= 0 ? a.n - b.n : b.n - a.n));
 let daysKey = '';
@@ -7458,7 +7486,7 @@ function renderDrawer() {
     h += `<div class="sec"><h3>HOMEWORK FISH · 任務魚</h3><div class="info-box">${escapeHTML(state.homework.title || '今日任務')}　·　${rv ? `<b style="color:${RARITY[f.rarity].hex}">${SPECIES_BY_ID[f.species].name}</b>（已進化）` : f.evolved ? '進化中…' : STAGE_NAMES[hwStage()]}　·　已吃 <b class="m">${f.evolved ? f.target : f.food}</b> / ${f.target} 份
       <div class="mini-bar"><i style="width:${(f.evolved ? 1 : f.food / f.target) * 100}%"></i></div></div>
       <p class="note" style="margin:8px 0 0">目前任務 ${state.missionIdx + 1} / ${state.missions.length}。最多可同時進行 ${MISSION_MAX} 個任務（太多時上方那排可以左右滑），在任務打卡畫面上方切換或按「＋ 任務」新增，每個任務各養一隻任務魚。</p>
-      <label class="lbl">任務名稱</label><div class="flex gap-2"><input class="field" id="hwTitle" maxlength="40" placeholder="例如：今日任務" value="${escapeHTML(state.homework.title)}" style="flex:1"><button class="btn primary" data-act="hwTitleSave">儲存</button></div>
+      <label class="lbl">任務名稱</label><div class="flex gap-2"><input class="field" id="hwTitle" maxlength="40" placeholder="例如：今日任務" value="${escapeHTML(state.homework.title === '今日任務' ? cdTr('今日任務') : state.homework.title)}" style="flex:1"><button class="btn primary" data-act="hwTitleSave">儲存</button></div>
       <label class="lbl">進化所需飼料（每位同學完成＝1 份）</label>
       <div class="grid grid-cols-4 gap-2">${[...new Set([10, 20, Math.max(1, activeN() - 5), activeN()])].sort((a, b) => a - b).map(n => `<button class="btn ${f.target === n ? 'on' : ''}" data-act="hwTargetSet" data-v="${n}">${n === activeN() ? '全班 ' : ''}${n} 份</button>`).join('')}</div>
       <button class="btn w-full mt-2" data-act="hwFeedOne" ${f.evolved ? 'disabled' : ''}>手動餵食 ＋1</button>
@@ -7470,16 +7498,16 @@ function renderDrawer() {
       <div class="sec"><button class="btn danger w-full" data-act="resetAllFish">重設全班魚群與圖鑑</button></div>`;
   } else {
     const se = state.settings;
-    h += `${typeof CDX_ON !== 'undefined' && CDX_ON ? '<div class="sec"><h3>ACCOUNT · 帳號（測試中）</h3><div id="cdxBox" data-noi18n></div></div>' : ''}
+    h += `${typeof CDX_ON !== 'undefined' && CDX_ON ? '<div class="sec"><h3>ACCOUNT · 帳號（測試中）</h3><div id="cdxBox"></div></div>' : ''}
       <div class="sec"><h3>DISPLAY · 畫面</h3>
       <label class="lbl" style="margin-top:0">全部班級共用的公告（最多 120 字）</label>
-      <div class="flex gap-2"><input class="field" id="mqInput" maxlength="120" placeholder="輸入要顯示的文字" value="${escapeHTML(se.marquee || '')}" style="flex:1"><button class="btn primary" data-act="mqSave">儲存</button></div>
+      <div class="flex gap-2"><input class="field" id="mqInput" maxlength="120" placeholder="輸入要顯示的文字" value="${escapeHTML(mqShow(se.marquee || ''))}" style="flex:1"><button class="btn primary" data-act="mqSave">儲存</button></div>
       <div class="grid grid-cols-2 gap-2 mt-2"><button class="btn ${se.mqHide ? 'on' : ''}" data-act="mqToggle">${se.mqHide ? '顯示公告欄' : '隱藏公告欄'}</button><button class="btn" data-act="mqDefault">恢復預設文字</button></div>
       <label class="lbl">只給這一班（${escapeHTML((curClass() || {}).name || '')}）的公告：有寫字就改顯示這則</label>
       <div class="flex gap-2"><input class="field" id="mqOwnInput" maxlength="120" placeholder="留空就顯示共用的" value="${escapeHTML(state.mqOwn || '')}" style="flex:1"><button class="btn primary" data-act="mqOwnSave">儲存</button></div>
       <label class="lbl">版面風格（只換外觀，資料不變）</label>
       <select class="field" id="skinSelect" style="width:100%;font-size:18px;color-scheme:dark">${SKINS.map(([k, n]) => `<option value="${k}" ${k === state.settings.skin ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      ${JUNGLE_ON ? '<p class="note mt-1">侏羅紀版面養恐龍，換回海洋版面魚都還在。</p>' : ''}
+      ${JUNGLE_ON ? '<p class="note mt-1">每種外觀的圖鑑各自收集，換外觀不會弄丟。</p>' : ''}
       <div class="grid grid-cols-2 gap-2" style="margin-top:14px">
         <div><label class="lbl" style="margin-top:0">語言</label><div class="flex gap-2">${[['zh', '中文'], ['en', 'English']].map(([k, n]) => `<button class="btn ${cdLang() === k ? 'on' : ''}" data-act="lang" data-v="${k}" style="flex:1">${n}</button>`).join('')}</div></div>
         <div><label class="lbl" style="margin-top:0">時鐘時區</label><select class="field" id="tzSelect" style="width:100%;font-size:16px;color-scheme:dark">${ZONES.map(([z, n]) => `<option value="${z}" ${z === state.clockTz ? 'selected' : ''}>${n}${z === TZ ? '（預設）' : ''}</option>`).join('')}</select></div>
@@ -7619,7 +7647,7 @@ async function onDrawerAction(act, v, el) {
       state.rewards.push({ name: n.slice(0, 20), cost: c }); save(); renderDrawer(); toast(`已新增兌換品「${n}」`); break; }
     case 'csPrice': case 'csAdd': case 'csDel': case 'shopOpen': shopDrawerAct(act, v); break;
     case 'rwDel': state.rewards.splice(+v, 1); save(); renderDrawer(); break;
-    case 'lang': try { localStorage.setItem('cd-lang', v === 'en' ? 'en' : 'zh'); } catch (e) {} saveNow(); location.reload(); break;
+    case 'lang': try { localStorage.setItem('cd-lang', v === 'en' ? 'en' : 'zh'); } catch (e) {} saveNow(); { const u = new URL(location.href); u.searchParams.delete('lang'); if (u.href === location.href) location.reload(); else location.replace(u); } break;
     case 'records': openRecords = openRecords === +v ? null : +v; renderDrawer(); break;
     case 'feedTotal': setFeedTotal(v); break;
     case 'customFeed': setFeedTotal($('#customFeed').value); break;
@@ -7640,7 +7668,7 @@ async function onDrawerAction(act, v, el) {
     case 'giftRedeem': redeemGift($('#giftInput').value); break;
     case 'drawFish': openPaint(); break;
     case 'mqOwnSave': state.mqOwn = ($('#mqOwnInput').value || '').trim().slice(0, 120); save(); renderMarquee(); renderDrawer(); toast(state.mqOwn ? '已更新「只給這一班」的公告' : '已清空這一班自己的公告，改顯示共用的'); break;
-    case 'mqSave': state.settings.marquee = ($('#mqInput').value || '').trim().slice(0, 120); save(); renderMarquee(); renderDrawer(); toast(state.settings.marquee ? '公告已更新' : '公告已清空'); break;
+    case 'mqSave': state.settings.marquee = mqKeep(($('#mqInput').value || '').trim().slice(0, 120)); save(); renderMarquee(); renderDrawer(); toast(state.settings.marquee ? '公告已更新' : '公告已清空'); break;
     case 'mqToggle': state.settings.mqHide = !state.settings.mqHide; save(); renderMarquee(); renderDrawer(); toast(state.settings.mqHide ? '公告欄已隱藏' : '公告欄已顯示'); break;
     case 'mqDefault': state.settings.marquee = MARQUEE_DEFAULT; save(); renderMarquee(); renderDrawer(); toast('已恢復預設跑馬燈'); break;
     case 'toggleBg': state.settings.bgPaused = !state.settings.bgPaused; applySettings(); save(); renderDrawer(); break;
@@ -8281,16 +8309,16 @@ function setRightTab(t) { state.settings.rightTab = t === 'bc' ? 'bc' : 'amb'; s
 function applySettings() { applySkin(); renderBc(); document.body.classList.toggle('bg-paused', state.settings.bgPaused); applyBpmf(); renderMarquee(); }
 function editMarquee(on) {
   const m = $('#marquee'); m.classList.toggle('editing', on);
-  if (on) { const i = $('#mqEdit'); mqOwnMode = !!(state.mqOwn || '').trim(); i.value = mqOwnMode ? state.mqOwn : state.settings.marquee || ''; mqScopeLabel(); setTimeout(() => { i.focus(); i.select(); }, 30); }
+  if (on) { const i = $('#mqEdit'); mqOwnMode = !!(state.mqOwn || '').trim(); i.value = mqOwnMode ? state.mqOwn : mqShow(state.settings.marquee || ''); mqScopeLabel(); setTimeout(() => { i.focus(); i.select(); }, 30); }
 }
 var mqOwnMode = false;
 function mqScopeLabel() { const b = document.getElementById('mqScope'); if (b) { b.textContent = mqOwnMode ? '只給這班' : '全部班級'; b.style.borderColor = mqOwnMode ? '#E0A23A' : ''; b.style.background = mqOwnMode ? 'rgba(242,182,93,.28)' : ''; b.style.fontWeight = mqOwnMode ? '700' : ''; } }
-function mqScopeToggle() { const i = $('#mqEdit'), was = mqOwnMode ? (state.mqOwn || '') : (state.settings.marquee || '');
-  mqOwnMode = !mqOwnMode; if (i.value === was) i.value = mqOwnMode ? (state.mqOwn || '') : (state.settings.marquee || '');   // 還沒改字：換成另一邊現有的內容；已經打了字就留著
+function mqScopeToggle() { const i = $('#mqEdit'), was = mqOwnMode ? (state.mqOwn || '') : mqShow(state.settings.marquee || '');
+  mqOwnMode = !mqOwnMode; if (i.value === was) i.value = mqOwnMode ? (state.mqOwn || '') : mqShow(state.settings.marquee || '');   // 還沒改字：換成另一邊現有的內容；已經打了字就留著
   mqScopeLabel(); i.focus(); }
 function saveMarquee() {
   const val = ($('#mqEdit').value || '').trim().slice(0, 120);
-  if (mqOwnMode) state.mqOwn = val; else state.settings.marquee = val;
+  if (mqOwnMode) state.mqOwn = val; else state.settings.marquee = mqKeep(val);
   save(); editMarquee(false); renderMarquee(); if (drawerOpen) renderDrawer();
   toast(mqOwnMode ? (val ? '已更新「只給這一班」的公告' : '已清空這一班自己的公告，改顯示全部班級共用的') : (state.mqOwn || '').trim() ? '全部班級共用的公告已更新（這一班目前顯示自己的公告）' : val ? '公告已更新（全部班級共用）' : '公告已清空');
 }
@@ -8306,7 +8334,7 @@ function placeMarquee() {
 // 畫面切換有淡入動畫，動畫結束後再對一次位置
 const placeMarqueeSoon = () => { placeMarquee(); clearTimeout(placeMarqueeSoon.t); placeMarqueeSoon.t = setTimeout(placeMarquee, 620); };
 function renderMarquee() {
-  const own = (state.mqOwn || '').trim(), t = own || (state.settings.marquee || '').trim(), m = $('#marquee'), el = $('#mqText');
+  const own = (state.mqOwn || '').trim(), t = own || mqShow((state.settings.marquee || '').trim()), m = $('#marquee'), el = $('#mqText');
   try { const lb = m.querySelector('.mq-lbl'); if (lb && lb.lastChild && lb.lastChild.nodeType === 3) lb.lastChild.textContent = own ? '本班' : '公告'; } catch (e) {}
   m.classList.toggle('off', !!state.settings.mqHide); m.classList.toggle('empty', !t); document.body.classList.toggle('mq-hide', !!state.settings.mqHide); placeMarqueeSoon();
   el.textContent = t || '點右邊的 ✎ 輸入公告'; if (!t) return;
@@ -8437,9 +8465,9 @@ function onCenterClick(e) {
   if (e.target.closest('#nzPet')) { const s = document.getElementById('nzStage'); s.classList.remove('nz-poke'); void s.offsetWidth; s.classList.add('nz-poke'); setTimeout(() => s.classList.remove('nz-poke'), 720); return; }
   const b = e.target.closest('button'); if (!b) return; if ((b.dataset.rg || b.dataset.rglen || b.dataset.rgvol) && ringClick(b)) return;
   if (b.dataset.min) return Timer.preset(+b.dataset.min);
-  if (b.dataset.tz) { state.clockTz = b.dataset.tz; tzMenuOpen = false; save(); renderCenter(true); toast(`已切換為${zoneName(state.clockTz)}時間`); return; }
+  if (b.dataset.tz) { state.clockTz = b.dataset.tz; if (EN) try { localStorage.setItem('cd-tz-pick', '1'); } catch (x) {} tzMenuOpen = false; save(); renderCenter(true); toast(`已切換為${zoneName(state.clockTz)}時間`); return; }
   if (b.dataset.act === 'wxPlace') { document.getElementById('wxMenu')?.classList.toggle('open'); return; }
-  if (b.dataset.wx) { state.weather.place = +b.dataset.wx; state.weather.err = false; save(); renderWx(); loadWeather(true); toast(`天氣地點：${WX_PLACES[state.weather.place][0]}`); return; }
+  if (b.dataset.wx) { state.weather.place = +b.dataset.wx; state.weather.pick = 1; state.weather.err = false; save(); renderWx(); loadWeather(true); toast(`天氣地點：${WX_PLACES[state.weather.place][0]}`); return; }
   if (b.dataset.act === 'pkDraw') { cdUse('pick'); drawNumber(); return; }
   if (b.dataset.act === 'nzToggle') { Noise.on ? Noise.stop() : Noise.start(); return; }
   if (b.dataset.nzopen) { nzPickOpen(); return; } if (b.dataset.nzclose) { document.getElementById('nzPick').hidden = true; return; } if (b.dataset.nzpet) { nzPickSet(b.dataset.nzpet); return; } if (b.dataset.nzrnd) { const L = nzList(), c = nzPetSp().id, r = L.filter(s => s.id !== c); if (r.length) nzPickSet(r[Math.floor(Math.random() * r.length)].id); return; }
@@ -8621,7 +8649,7 @@ function init() {
   $('#centerPanel').addEventListener('click', onCenterClick);
   $('#centerPanel').addEventListener('change', e => {
     if (!e.target.matches('.wx-select')) return;
-    state.weather.place = +e.target.value; state.weather.err = false; state.weather.dataPlace = -1; save(); renderWx(); loadWeather(true);
+    state.weather.place = +e.target.value; state.weather.pick = 1; state.weather.err = false; state.weather.dataPlace = -1; save(); renderWx(); loadWeather(true);
     toast(`天氣地點：${WX_PLACES[state.weather.place][0]}`);
   });
   document.querySelectorAll('.lp-tab').forEach(b => b.addEventListener('click', () => setLeftTab(b.dataset.lp)));
@@ -8657,7 +8685,7 @@ function init() {
   $('#nbbText').addEventListener('input', nbBatchInfo);
   $('#nbbCancel').addEventListener('click', () => $('#nbBatch').classList.remove('show'));
   $('#nbbSave').addEventListener('click', saveNbBatch);
-  $('#nbbSample').addEventListener('click', () => { const t = dayKey(); $('#nbbText').value = [1, 2, 3].map((n, i) => keyLabel(keyShift(t, n)) + '\n' + [['數學習作 P.32～33', '國語：生字第五課圈詞', '聯絡簿請家長簽名'], ['英文單字 Unit 3 小考', '明天帶美勞用具（剪刀、膠水）'], ['自然習作 P.20', '週末閱讀心得']][i].join('\n')).join('\n\n'); nbBatchInfo(); });
+  $('#nbbSample').addEventListener('click', () => { const t = dayKey(); $('#nbbText').value = [1, 2, 3].map((n, i) => (EN ? keyShift(t, n).slice(5).split('-').map(Number).join('/') : keyLabel(keyShift(t, n))) + '\n' + (EN ? [['Math workbook pp. 32-33', 'Reading: Chapter 5', 'Parents, please sign'], ['Vocabulary quiz, Unit 3', 'Bring art supplies tomorrow (scissors, glue)'], ['Science workbook p. 20', 'Weekend book report']] : [['數學習作 P.32～33', '國語：生字第五課圈詞', '聯絡簿請家長簽名'], ['英文單字 Unit 3 小考', '明天帶美勞用具（剪刀、膠水）'], ['自然習作 P.20', '週末閱讀心得']])[i].join('\n')).join('\n\n'); nbBatchInfo(); });
   $('#nbbOrient').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.o === 'v'; if (v === !!state.settings.nbVert) return; state.settings.nbVert = v; save(); renderNotes(); });
   $('#nbOrient').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.o === 'v'; if (v === !!state.settings.nbVert) return; state.settings.nbVert = v; save(); renderNotes(); });
   $('#notesList').addEventListener('wheel', e => { const L = e.currentTarget; if (!L.classList.contains('vt') || !e.deltaY || L.scrollWidth <= L.clientWidth) return; e.preventDefault(); L.scrollLeft -= e.deltaY; }, { passive: false });   // 直書時滾輪改成左右捲
@@ -8701,7 +8729,7 @@ function init() {
       toast('版面風格：' + SKINS.find(x => x[0] === state.settings.skin)[1]); return;
     }
     if (e.target.id !== 'tzSelect') return;
-    state.clockTz = e.target.value; save(); renderCenter(true); toast(`大時鐘改為${zoneName(state.clockTz)}時間`);
+    state.clockTz = e.target.value; if (EN) try { localStorage.setItem('cd-tz-pick', '1'); } catch (x) {} save(); renderCenter(true); toast(`大時鐘改為${zoneName(state.clockTz)}時間`);
   });
   $('#mqTrack').addEventListener('click', () => editMarquee(true));
   $('#mqForm').addEventListener('submit', e => { e.preventDefault(); saveMarquee(); });
@@ -8777,9 +8805,9 @@ function init() {
       + (bad.length ? `<span class="warn">　第 ${bad.slice(0, 6).join('、')}${bad.length > 6 ? '…' : ''} 行看不懂，會略過</span>` : '');
   };
   const seClose = () => $('#schedEd').classList.remove('show');
-  $('#schedEdit').addEventListener('click', () => { $('#seText').value = state.schedText || DEFAULT_SCHED; seInfo(); $('#schedEd').classList.add('show'); setTimeout(() => $('#seText').focus(), 50); });
+  $('#schedEdit').addEventListener('click', () => { $('#seText').value = schedShow(); seInfo(); $('#schedEd').classList.add('show'); setTimeout(() => $('#seText').focus(), 50); });
   $('#seText').addEventListener('input', seInfo);
-  $('#seDefault').addEventListener('click', () => { $('#seText').value = DEFAULT_SCHED; seInfo(); });
+  $('#seDefault').addEventListener('click', () => { $('#seText').value = EN ? SCHED_EN : DEFAULT_SCHED; seInfo(); });
   $('#seCancel').addEventListener('click', seClose);
   $('#schedEd').addEventListener('click', e => { if (e.target.id === 'schedEd') seClose(); });
   $('#seSave').addEventListener('click', () => {
@@ -9383,7 +9411,7 @@ function cdxOutDiff(A, B) {   // 登出後變了什麼（只看老師會在意�
   if (fish) out.push('魚或角色' + sg(fish) + ' 隻'); if (coin) out.push('金幣' + sg(coin)); if (pts.size) out.push(pts.size + ' 位同學的點數或小魚'); if (chk) out.push('打卡 ' + chk + ' 個'); if (ms) out.push('任務清單'); if (days) out.push('聯絡簿 ' + days + ' 天'); if (tt) out.push('課表或作息'); if (H(A) !== H(B)) out.push('訂正作業'); if (oth && !out.length) out.push('名單或其他設定'); return out;
 }
 let cdxOutP = null, cdxOutA = null, cdxOutNone = false;
-window.addEventListener('storage', e => { try { if (!cdxOutA || e.key !== cdxOutKey() || !e.newValue || $('#mTitle').textContent !== twText('登出期間的變動，要放進班級嗎？')) return; saveNow(); if (!cdxOutDiff(cdxOutA, cdxOutGrab()).length) { cdxOutNone = true; $('#mCancel').click(); } } catch (x) {} });   // 只有作業有變動、Bubble Check 那邊已經回答：這裡就不用再問
+window.addEventListener('storage', e => { try { if (!cdxOutA || e.key !== cdxOutKey() || !e.newValue || ![twText('登出期間的變動，要放進班級嗎？'), cdTr('登出期間的變動，要放進班級嗎？')].includes($('#mTitle').textContent)) return; saveNow(); if (!cdxOutDiff(cdxOutA, cdxOutGrab()).length) { cdxOutNone = true; $('#mCancel').click(); } } catch (x) {} });   // 只有作業有變動、Bubble Check 那邊已經回答：這裡就不用再問
 function cdxOutCheck() { if (!cdxOutHold() || !cdx.user || !cdxApproved()) return Promise.resolve(); return cdxOutP || (cdxOutP = cdxOutAsk().catch(e => { console.warn(e); }).finally(() => { cdxOutP = null; })); }
 async function cdxOutAsk() {
   const A = await cdxOutDb('snap'); if (!A || !A[STORE_KEY]) { cdxOutClear(); return; } try { if (typeof missionBusy === 'function') for (let i = 0; i < 40 && missionBusy(); i++) await new Promise(r => setTimeout(r, 1000)); } catch (e) {}
@@ -10130,93 +10158,7 @@ function cdxRender() {
   box.innerHTML = h;
 }
 </script>
-<script>function cdLang() { try { return localStorage.getItem('cd-lang') === 'en' ? 'en' : 'zh'; } catch (e) { return 'zh'; } }
-/* 英文版（測試中）：把畫面上的中文換成英文。老師自己打的內容（公告、聯絡簿、倒數日名稱）不翻。
-   切換：控制台 → 設定 → LANGUAGE · 語言。設定只存在這台電腦（cd-lang），不動班級資料。 */
-(function () {
-  var L = ''; try { L = localStorage.getItem('cd-lang') || ''; } catch (e) {}
-  if (L !== 'en') return;
-  document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en');
-  var D = {
-    '公告': 'Notice', '班級儀表板': 'Class Dashboard', '注音': 'Zhuyin', 'ㄅ 注音': 'ㄅ Zhuyin', '省電': 'Eco', '金幣': 'coins', '商店': 'Shop', '份飼料': 'food',
-    '班級水族箱': 'Class Aquarium', '今日任務': "Today's Task", '作息表': 'Schedule', '聯絡簿': 'Notes', '倒數日': 'Countdown',
-    '橫': 'H', '直': 'V', '清空': 'Clear', '抄寫': 'Copy', '今天': 'Today', '多天輸入': 'Multi-day', '結束抄寫': 'Done copying',
-    '今天還沒有聯絡簿事項。': 'No notes for today yet.', '在下方輸入一項，按 Enter 加入；': 'Type an item below and press Enter.',
-    '要排好幾天，按右上「多天輸入」。': 'For several days, use “Multi-day” at top right.',
-    '現在時間': 'Clock', '倒數': 'Timer', '番茄鐘': 'Pomodoro', '全班': 'Class', '個人': 'Personal', '抽號': 'Picker', '音量': 'Volume',
-    '暫時無法取得天氣': 'Weather unavailable', '下一節': 'Next', '環境音': 'Sounds', '訂正': 'Corrections', '收合 »': 'Hide »', '無': 'None', '安靜模式': 'Quiet mode',
-    '平安夜': 'Silent Night', 'Silent Night・安靜': 'Calm', '鈴兒響叮噹': 'Jingle Bells', 'Jingle Bells・輕快': 'Upbeat', '裝飾大廳': 'Deck the Halls', 'Deck the Halls・安靜': 'Calm', '祝你聖誕快樂': 'We Wish You', 'We Wish You・輕快': 'Upbeat',
-    '任務魚': 'Task Fish', '已吃': 'Ate', '＋ 任務': '＋ Task', '人完成': 'done', '⭐ 加點': '⭐ Points', '全選': 'All done', '清除任務': 'Reset task', '假': 'Off',
-    '人': '', '已完成': 'Done', '未完成': 'Not yet',
-    '全班魚群': 'Fish', '魚種圖鑑': 'Fish Book', '班級統計': 'Stats', '首頁': 'Home', '任務打卡': 'Check-in', '教師控制台': 'Teacher', '控制台': 'Console', '設定': 'Settings',
-    '國語習作': 'Chinese workbook', '數學習作': 'Math workbook', '聯絡簿簽名': 'Parent signature',
-    '專注': 'Focus', '分': 'min', '休息': 'Break', '獎勵 REWARDS': 'REWARDS', '專注能量': 'Focus energy', '完成任務打卡': 'Task check-in', '+1 份飼料': '+1 food', '開始番茄鐘': 'Start Pomodoro',
-    '按下「抽號」開始': 'Press “Pick” to start', '✓ 不重複抽號': '✓ No repeats', '✓ 這節課不重複': '✓ No repeats this lesson', '還有': '', '位沒被抽到': 'not picked yet', '抽到的座號會依序列在這裡': 'Picked numbers appear here', '重新開始': 'Restart',
-    '音量偵測　·　只看音量，不錄音': 'Noise meter · level only, nothing recorded', '未開啟': 'Off', '按「開始偵測」後，瀏覽器會詢問是否允許使用麥克風': 'Press “Start” and allow the microphone when asked',
-    '自習': 'Study', '上課': 'Class', '討論': 'Discuss', '音量過大的界線': 'Too-loud line', '開始偵測': 'Start',
-    '今日作息': "Today's schedule", '上課日': 'School day', '課表': 'Timetable', '編輯': 'Edit', '今日進度': 'Progress', '上午': 'Morning', '中午': 'Noon', '下午': 'Afternoon',
-    '早餐時間': 'Breakfast', '預備鐘': 'Bell', '早自習': 'Morning study', '第一節': 'Period 1', '第二節': 'Period 2', '第三節': 'Period 3', '第四節': 'Period 4', '第五節': 'Period 5', '第六節': 'Period 6', '第七節': 'Period 7', '第八節': 'Period 8',
-    '運動時間': 'Exercise', '午餐': 'Lunch', '午休': 'Nap time', '清掃學習': 'Cleaning', '下課': 'Break', '放學': 'Home time', '升旗': 'Flag raising',
-    '這是開瑄國小的範例作息。': 'This is a sample schedule.', '按右上角「編輯」，貼上自己學校的作息。': 'Press “Edit” at top right to paste your own.',
-    '距離重要日子': 'Days until', '還沒有倒數日。': 'No countdowns yet.', '點下方的名稱或自己輸入，再選日期，就會顯示「距離某某還有幾天」。': 'Pick or type a name below, then a date, to see how many days are left.',
-    '會考': 'Exam', '段考': 'Test', '期末考': 'Finals', '畢業': 'Graduation', '寒假': 'Winter break', '暑假': 'Summer break', '運動會': 'Sports day', '校外教學': 'Field trip', '＋ 加入倒數': '＋ Add', '就是今天': 'Today', '天': 'days', '天前': 'days ago',
-    '依作業': 'By task', '依學生': 'By student', '這台電腦的 Bubble Check': 'Bubble Check on this computer', '開啟訂正板': 'Open board', '待訂正': 'To correct',
-    '還沒有訂正資料。': 'No corrections yet.', '星期日': 'Sunday', '星期一': 'Monday', '星期二': 'Tuesday', '星期三': 'Wednesday', '星期四': 'Thursday', '星期五': 'Friday', '星期六': 'Saturday',
-    'LANGUAGE · 語言': 'LANGUAGE', '學生': 'Students', '特殊': 'More', '聖誕節倒數': 'Christmas in', '聖誕快樂！': 'Merry Christmas!', '結束': 'End', '開始': 'Start', '暫停': 'Pause', '繼續': 'Resume', '中文': '中文', '載入中…': 'Loading…',
-    /* 滑鼠提示 */
-    '點一下修改公告': 'Click to edit the notice', '輸入公告，按 Enter 儲存；清空就不顯示文字': 'Type a notice and press Enter; leave empty to hide', '修改公告': 'Edit notice',
-    '目前的任務魚：點一下看全班魚群': 'Current task fish: click to see all fish', '目前的任務魚': 'Current task fish', '觀賞模式：隱藏介面，只看水族箱': 'Viewing mode: hide the interface', '觀賞模式': 'Viewing mode',
-    '注音：學生看的文字加上注音': 'Zhuyin: add Zhuyin to student text', '注音切換': 'Zhuyin', '省電模式：動畫降速，適合舊電腦（點一下切換）': 'Eco mode: slower animation for older computers', '效能切換': 'Eco mode',
-    '賣魚得到的金幣：點一下打開金幣商店': 'Coins: click to open the shop', '全班累積飼料': 'Class food', '全班圖鑑：已發現魚種': 'Fish book: species found',
-    '星期一到五，每節上什麼': 'Monday–Friday timetable', '改成自己學校的作息': 'Use your own school schedule', '聯絡簿橫書／直書': 'Horizontal / vertical', '抄寫模式：全螢幕放大聯絡簿（Esc 離開）': 'Copy mode: full-screen notes (Esc to exit)',
-    '前一天': 'Previous day', '後一天': 'Next day', '一次輸入好幾天的聯絡簿': 'Enter several days at once', '輸入一項，按 Enter 加入': 'Type an item, press Enter', '取消修改': 'Cancel', '加入': 'Add',
-    '名稱，例如：會考': 'Name, e.g. Exam', '個人加點、小魚培育與游泳比賽': 'Personal points, fish growing and swim races', '天氣地點': 'Weather location', '按一下改成自然音': 'Switch to nature sounds',
-    '收合環境音，讓聯絡簿和作息表變寬': 'Hide sounds to widen notes and schedule', '名單看法': 'View', '點一下：到任務打卡收這份訂正': 'Click: collect this correction in Check-in',
-    '再點一次可以改名或刪除': 'Click again to rename or delete', '切換到這個任務': 'Switch to this task', '切換到訂正': 'Switch to corrections', '新增任務（最多 10 個）': 'Add a task (up to 10)',
-    '幫同學加點：按下後點座號加 1 點': 'Give points: then tap a seat for +1', '把還沒打卡的同學全部打卡': 'Check in everyone left', '清除全部打卡，任務魚從 0 份重新餵食': 'Clear all check-ins and restart the task fish',
-    '注音：抄寫的文字加上注音': 'Zhuyin for copy text', '橫書／直書': 'Horizontal / vertical', '只顯示中央畫面並放大（Z）': 'Enlarge the center (Z)', '放大中央畫面': 'Enlarge center', '回到儀表板': 'Back to dashboard'
-  };
-  var WK = ['日', '一', '二', '三', '四', '五', '六'], WKE = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  var wk = function (c) { var i = WK.indexOf(c); return i < 0 ? c : WKE[i]; };
-  var R = [
-    [/^(\d{4})年(\d{1,2})月(\d{1,2})日$/, function (m, y, mo, d) { return MON[mo - 1] + ' ' + (+d) + ', ' + y; }],
-    [/^(\d{4})年(\d{1,2})月(\d{1,2})日\s+星期(.)$/, function (m, y, mo, d, w) { return D['星期' + w] + ', ' + MON[mo - 1] + ' ' + (+d) + ', ' + y; }],
-    [/^週(.)\s+(\d{1,2}\/\d{1,2})$/, function (m, w, d) { return wk(w) + '  ' + d; }],
-    [/^(\d{1,2}\/\d{1,2})（(.)）$/, function (m, d, w) { return d + ' (' + wk(w) + ')'; }],
-    [/^\/\s*(\d+)\s*人$/, '/ $1'], [/^\/\s*(\d+)\s*份$/, '/ $1'], [/^(\d+)\s*份$/, '$1'],
-    [/^(\d+)\s*人$/, '$1 students'], [/^(\d+)\s*人還沒訂正完$/, '$1 still correcting'],
-    [/^剩\s*(\d+)\s*分$/, '$1 min left'], [/^(\d+)\s*分$/, '$1 min'], [/^已\s*(\d+)\s*天$/, '$1 day(s)'],
-    [/^第\s*(\d+)\s*輪$/, 'Round $1'], [/^第(\d+)節$/, 'Period $1'],
-    [/^(.+)　·　已完成$/, function (m, a) { return tr1(a) + ' · Done'; }], [/^人　·　未完成$/, ' · Not yet'], [/^人　未完成$/, ' · Not yet'],
-    [/^台灣時間　·　(.+)$/, function (m, a) { return 'Taiwan time · ' + (a === '任務完成登記' ? 'Task check-in' : a === '任務打卡' ? 'Check-in' : a); }],
-    [/^隨機抽號　·　全班$/, 'Random picker · Whole class'],
-    [/^座號 (\d+)｜已完成$/, 'Seat $1 | Done'], [/^座號 (\d+)｜未完成（長按 1 秒標示請假）$/, 'Seat $1 | Not yet (hold 1s to mark absent)'],
-    [/^點一下：以「(.+)」的時間設定專注計時$/, function (m, a) { return 'Click: set the focus timer to “' + tr1(a) + '”'; }],
-    [/^下一節 (.+)$/, 'Next $1'], [/^(.+) p\.(\S+)$/, function (m, a, p) { return tr1(a) + ' p.' + p; }],
-    [/^還沒有訂正資料。按右下角「開啟訂正板」登記要訂正的作業，關掉訂正板後，這裡就會顯示。$/, 'No corrections yet. Press “Open board” at bottom right to add them.'],
-    [/^按右下角「開啟訂正板」登記要訂正的作業，$/, 'Press “Open board” at bottom right to add corrections;'], [/^關掉訂正板後，這裡就會顯示。$/, 'they show here when you close it.']
-  ];
-  var CJK = /[一-鿿ㄅ-ㄩ]/;
-  function tr1(t) { if (Object.prototype.hasOwnProperty.call(D, t)) return D[t]; for (var i = 0; i < R.length; i++) if (R[i][0].test(t)) return t.replace(R[i][0], R[i][1]); return null; }
-  function tr(s) { var t = s.trim(); if (!t || !CJK.test(t)) return null; var o = tr1(t); return o == null ? null : s.replace(t, o); }
-  var SKIP = '#mqTrack,#mqText,li[data-i],.cd-txt b,#nbbList,[data-noi18n]', SKIPT = SKIP + ',textarea,input,script,style,#nbbText';
-  var ATTR = ['title', 'placeholder', 'aria-label'];
-  function doEl(el) { if (!el || el.nodeType !== 1 || el.closest(SKIP)) return; ATTR.forEach(function (a) { var v = el.getAttribute(a); if (v && CJK.test(v)) { var o = tr(v); if (o != null && o !== v) el.setAttribute(a, o); } }); }
-  function doText(n) { var p = n.parentElement; if (!p || p.closest(SKIPT)) return; var o = tr(n.nodeValue); if (o != null && o !== n.nodeValue) n.nodeValue = o; }
-  function walk(root) { if (root.nodeType === 3) return doText(root); if (root.nodeType !== 1) return; doEl(root);
-    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT), n; while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else doEl(n); } }
-  var q = new Set(), raf = 0;
-  function flush() { raf = 0; var a = Array.from(q); q.clear(); a.forEach(function (n) { if (n.isConnected) walk(n); }); }
-  function go() {
-    walk(document.body);
-    new MutationObserver(function (ms) { ms.forEach(function (m) { if (m.type === 'childList') m.addedNodes.forEach(function (n) { q.add(n); }); else q.add(m.target); }); if (!raf) raf = requestAnimationFrame(flush); })
-      .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTR });
-    try { var d = document.title; if (CJK.test(d)) document.title = 'Class Dashboard'; } catch (e) {}
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
-  window.cdI18n = { tr: tr1 };
-})();
-</script>
+
 <div id="meView" aria-hidden="true"><div id="meLoad">載入中…</div><button id="meX" type="button" title="回到儀表板" aria-label="回到儀表板">✕</button></div>
 <script>
 try { document.fonts.load('16px RayIcon', '🏁'); } catch (e) {}
@@ -10228,8 +10170,8 @@ var OV_SRC = { me: (CD_KIND === 's' && curClass()) ? '../fish/?k=sfarm-' + curCl
 var OV_TITLE = { get me() { var k = state.settings.skin; return '個人：個別加分與' + (k === 'dragon' ? '飛行比賽' : k === 'jungle' ? '草原賽跑' : '游泳比賽'); }, bc: '訂正板 Bubble Check' };
 function ovHideGacha(f) {   // 訂正板：拿掉「扭蛋夥伴」（工具列按鈕、抽扭蛋提示、扭蛋視窗），其他功能不動
   try { var w = f.contentWindow, d = f.contentDocument; if (!d || w.__cdNoGacha) return; w.__cdNoGacha = true;
-    var st = d.createElement('style'); st.textContent = 'div:has(> [data-gacha]),[data-gacha],button[title="扭蛋夥伴"],.cd-no-gacha,div:has(> div > div > button[title^="小屋"]){display:none!important}';   /* 連同夥伴住的那一塊（小屋、貓咪）一起拿掉，下面的內容往上切齊 */ (d.head || d.documentElement).appendChild(st);
-    var sweep = function () { d.querySelectorAll('button:not(.cd-no-gacha)').forEach(function (b) { var t = (b.textContent || '') + (b.getAttribute('aria-label') || '') + (b.title || ''); if (t.indexOf('扭蛋') >= 0) b.classList.add('cd-no-gacha'); }); };
+    var st = d.createElement('style'); st.textContent = 'div:has(> [data-gacha]),[data-gacha],button[title="扭蛋夥伴"],button[data-cdh="g"],.cd-no-gacha,div:has(> div > div > button[title^="小屋"]),div:has(> div > div > button[data-cdh="r"]){display:none!important}';   /* 連同夥伴住的那一塊（小屋、貓咪）一起拿掉，下面的內容往上切齊 */ (d.head || d.documentElement).appendChild(st);
+    var sweep = function () { d.querySelectorAll('button:not(.cd-no-gacha)').forEach(function (b) { var t = (b.textContent || '') + (b.getAttribute('aria-label') || '') + (b.title || ''); if (t.indexOf('扭蛋') >= 0 || /capsule/i.test(t)) b.classList.add('cd-no-gacha'); }); };
     var raf = 0; new w.MutationObserver(function () { if (!raf) raf = w.requestAnimationFrame(function () { raf = 0; sweep(); }); }).observe(d.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] }); sweep();
   } catch (e) {} }
 function ovOpen(k) {
