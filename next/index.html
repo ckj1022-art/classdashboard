@@ -6069,20 +6069,56 @@ function dragonLoad() {
   if (dragonStart || performance.now() < dragonRetry) return;
   const js = f => new Promise((ok, no) => { const e = document.createElement('script'); e.src = DRAGON_BASE + f + '?v=1'; e.onload = ok; e.onerror = () => { e.remove(); no(new Error(f)); }; document.head.appendChild(e); });
   dragonStart = (async () => {
-    await Promise.all(['assets.js', 'forest.js'].map(js)); const scene = dragonScene(), assets = DragonAssets.create(DRAGON_BASE);
+    await Promise.all(['assets.js', 'forest.js'].map(js)); const scene = dragonScene(), assets = DragonAssets.create(DRAGON_BASE); birdHook();
     $('#scene').style.setProperty('--dragon-bg', `url("${new URL(CD_IMG + 'dragon_bg.webp', location.href).href}")`); dragonFx(); await assets.load();
     dragonForest = DragonForest.create($('#dragonCanvas'), { assets, scene, covered: dragonCovered, maxOn: () => PERF === 'high' ? 14 : 10, maxFly: () => PERF === 'high' ? 7 : 4, gap: () => perfNow() === 'high' ? 15 : 38, maxDpr: () => PERF === 'high' ? 1.25 : 1,
       paused: () => perfNow() === 'min' || !!state.settings.bgPaused || document.hidden || !!(window.OV && OV.cur) || ['fish', 'dex', 'stats'].includes(curScreen) });
     syncDragons();
   })().catch(e => { dragonStart = null; dragonRetry = performance.now() + 20000; console.warn('龍之谷載入失敗', e); toast('龍之谷的圖片載入失敗，請檢查網路，稍後會自動再試', 'bad'); });
 }
+/* ---------- 像小鳥一樣停在樹枝上：收起翅膀、尾巴垂在樹枝下，隨機張望、低頭看、理毛、蓬毛、伸翅膀、小跳、換邊 ----------
+   動作圖 6×4 格：0–7 呼吸和擺尾、8–9 抬頭、10–11 低頭看、12–13 理毛、14 蹲、15–18 伸翅膀、19 蓬起來、20–23 剛停下來把翅膀收好（倒著播＝準備起飛） */
+const BIRD = { cell: 288, x: 170, y: 134, pics: new Map(), max: 20, can: n => n <= 30 || n === 38 || (n >= 71 && n <= 80 && n !== 79) };
+const birdRnd = b => { b.r = (b.r * 16807) % 2147483647; return b.r / 2147483647; };
+function birdPic(id) {
+  let p = BIRD.pics.get(id); if (p) { BIRD.pics.delete(id); BIRD.pics.set(id, p); return p.c ? p : null; }
+  p = { c: null }; BIRD.pics.set(id, p); if (BIRD.pics.size > BIRD.max) BIRD.pics.delete(BIRD.pics.keys().next().value);
+  const im = new Image(); im.decoding = 'async'; im.onload = () => { const s = innerWidth * Math.min(devicePixelRatio || 1, 1.25) > 2100 ? 288 : 216, c = document.createElement('canvas'); c.width = s * 6; c.height = s * 4; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); p.s = s; p.c = c; };
+  im.onerror = () => { p.bad = true; }; im.src = DRAGON_BASE + 'perch/' + id + '.webp?v=1'; return null;
+}
+function birdOf(a, now) {   // 每次停下來決定一次：樹枝上大多像小鳥，雙足飛龍停在岩台上偶爾也會
+  if (a.bird && a.bird.since === a.since) return a.bird; const no = +a.dragon.id.slice(-3), h = [...a.uid].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7), b = { since: a.since, r: (h + Math.floor(a.since * 977)) % 2147483646 + 1, on: false, t0: 0, act: 'in', at: 0, end: 0, face: 1, f: -1, pf: -1, ft: 0 }; for (let i = 0; i < 3; i++) birdRnd(b);
+  const hab = a.perch && a.perch.habitat; b.on = BIRD.can(no) && birdRnd(b) < (hab === '樹枝' ? .85 : hab === '岩台' && no > 70 ? .5 : 0); a.bird = b; return b;
+}
+const BIRD_ACT = [['idle', 30], ['up', 13], ['down', 13], ['preen', 13], ['turn', 13], ['hop', 7], ['stretch', 7], ['puff', 6]];
+function birdStep(b, now) {   // 回傳這一刻要畫哪一格、跳多高、左右縮放（轉身時變窄再翻面）
+  const R = (x, y) => x + (y - x) * birdRnd(b); if (b.act === 'in' && now - b.at > .5) { b.act = 'idle'; b.at = now; b.end = now + R(.5, 1.4); }
+  if (b.act !== 'in' && now >= b.end) { const last = b.act; let k = birdRnd(b) * 102, i = 0; while ((k -= BIRD_ACT[i][1]) > 0 && i < 7) i++; b.act = BIRD_ACT[i][0]; if (b.act === last && last !== 'idle') b.act = 'idle'; if (last === 'turn') b.face *= -1; b.at = now; b.end = now + { idle: R(1.1, 2.6), up: R(.8, 1.5), down: R(.9, 1.8), preen: R(1.3, 2.3), turn: .42, hop: .62, stretch: 1.25, puff: R(2, 3.4) }[b.act]; }
+  const t = now - b.at, q = t / Math.max(.01, b.end - b.at), idle = Math.floor(now * 3.1 + b.since * 7) % 8; let f = idle, y = 0, sx = 1;
+  if (b.act === 'in') f = 20 + Math.min(3, Math.floor(t / .125)); else if (b.act === 'up') f = Math.floor(t / .55) % 2 ? 9 : 8; else if (b.act === 'down') f = Math.floor(t / .5) % 2 ? 11 : 10;
+  else if (b.act === 'preen') f = t % .9 < .62 ? 12 + Math.floor(t / .13) % 2 : 8; else if (b.act === 'puff') f = 19;
+  else if (b.act === 'stretch') f = [15, 16, 17, 18, 17, 18, 17, 16, 15, 0][Math.min(9, Math.floor(q * 10))];
+  else if (b.act === 'hop') { const u = (q * 2) % 1; f = u < .22 || u > .85 ? 14 : 15; y = u < .22 || u > .85 ? 0 : Math.sin((u - .22) / .63 * Math.PI) * 9; }
+  else if (b.act === 'turn') { f = q < .16 || q > .86 ? 14 : 15; y = Math.sin(Math.min(1, Math.max(0, (q - .16) / .7)) * Math.PI) * 11; const c = Math.cos(Math.min(1, Math.max(0, (q - .2) / .6)) * Math.PI); sx = Math.abs(c) < .16 ? (c < 0 ? -.16 : .16) : c; }
+  return [f, y, sx];
+}
+function birdDraw(ctx, sh, action, t, x, y, size, dir) {
+  const F = dragonForest; if (!F || (action !== 'rest' && action !== 'takeoff')) return false; const a = F.actors().find(o => o.sheet === sh && o.state === action && (action !== 'rest' ? Math.abs(o.t.size - size) < .01 && o.dir === dir : o.perch && o.perch.x === x && o.perch.y === y)); if (!a) return false;
+  const now = F.now; let b, f, dy = 0, sx = 1, d = dir;
+  if (action === 'rest') { b = birdOf(a, now); if (!b.on) return false; const p = birdPic(a.dragon.id); if (!p) return false; if (!b.t0) { b.t0 = now; b.at = now; } b.dir = dir; [f, dy, sx] = birdStep(b, now); d = dir * b.face; }
+  else { b = a.bird; const s = t; if (!b || !b.on || !b.t0 || b.gone || s > .3) { if (b) b.gone = true; return false; } f = s < .1 ? 22 : s < .2 ? 21 : 20; }   // 起飛前：先把翅膀張開
+  const p = birdPic(a.dragon.id); if (!p) return false; const br = 1 + .012 * Math.sin(now * 2.4 + b.since), z = size * sh.scale * BIRD.cell / 256, S = p.s, k = z / BIRD.cell; if (f !== b.f) { b.pf = b.f; b.f = f; b.ft = now; }
+  const one = (n, al) => { ctx.globalAlpha = al; ctx.drawImage(p.c, n % 6 * S, Math.floor(n / 6) * S, S, S, -BIRD.x * k, -BIRD.y * k, z, z); }, u = f < 8 && b.pf < 8 ? (now - b.ft) / .3 : 1, ga = ctx.globalAlpha;
+  ctx.save(); ctx.translate(x, y - dy); ctx.scale(d * sx, br); if (b.pf >= 0 && u < 1) { one(b.pf, ga); one(f, ga * u); } else one(f, ga); ctx.restore(); ctx.globalAlpha = ga; return true;
+}
+function birdHook() { const D = window.DragonAssets; if (!D || D.bird) return; D.bird = true; const d0 = D.draw; D.draw = (ctx, sh, action, t, x, y, size, dir, acts) => { try { if (birdDraw(ctx, sh, action, t, x, y, size, dir)) return 0; } catch (e) {} return d0(ctx, sh, action, t, x, y, size, dir, acts); }; }
 function syncDragons() {
   if (!isDragon()) return; if (!dragonForest) { dragonLoad(); return; }
   if (hwRevealPending || classPending || Shows.running) return;   // 孵化演出中，演完再飛進森林
   for (let i = fishes.length - 1; i >= 0; i--) { const f = fishes[i], c = typeof f.key === 'number' ? state.collection[f.key] : null; if (c && isDragonId(c.species)) { f.el.remove(); fishes.splice(i, 1); } }
   const l = state.collection.map((c, i) => [c, i]).filter(([c]) => isDragonId(c.species) && !c.sold && !c.rest), sig = l.map(([c, i]) => i + c.species).join();
   if (sig === dragonSig) return; dragonSig = sig; dragonForest.setActors(l.map(([c, i]) => ({ key: 'c' + i, dragonId: SPECIES_BY_ID[c.species].did, label: 'No.' + (c.no || i + 1) })));
-  dragonForest.actors().forEach(a => { if (!a.lively) { a.lively = 1; a.t.stay *= .3; } });   // 停 3–10 秒就再起飛，天空裡一直有龍在飛
+  dragonForest.actors().forEach(a => { if (!a.lively) { a.lively = 1; const n = +a.dragon.id.slice(-3); a.t.stay *= BIRD.can(n) ? .42 : .3; if (BIRD.can(n) && n > 20 && a.uid.length + n * 7 & 1) a.dragon = Object.assign({}, a.dragon, { habitat: '樹枝' }); } });   // 停 3–10 秒就再起飛，天空裡一直有龍在飛
 }
 setInterval(() => { try { syncDragons(); } catch (e) {} }, 600);
 document.addEventListener('click', e => {   // 點森林裡的龍：看名字、休息、賣出
