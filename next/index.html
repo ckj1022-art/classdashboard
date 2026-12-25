@@ -4229,14 +4229,28 @@ const iceSVG = lv => { lv = clamp(lv, 0, 4); const glow = lv >= 4, ck = glow ? '
     <path d="M40 17 L58 11" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/><path d="M38 14 L66 5 L90 15 L98 44 L86 70 L52 76 L28 62 L24 34Z" fill="none" stroke="#35567a" stroke-width="3"/></g></svg>`; };
 const DRAGON_PAIRS = TW_PAIRS.map(([a, b]) => [a, b.split('恐龍公園').join('龍之谷').split('恐龍').join('龍')]);
 const DRAGON_EGG_NAMES = ['安靜的龍蛋', '龍蛋出現裂痕', '裂痕越來越多', '快要孵化了！'];
-const dragonEggSVG = lv => { lv = clamp(lv, 0, 4); const L = (d, w) => `<path d="${d}" fill="none" stroke="#2b5a55" stroke-width="${w + 1.6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#fff3bf" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`, sc = (x, y, c) => `<path d="M${x - 6} ${y} Q${x} ${y + 11} ${x + 6} ${y} Q${x} ${y - 4} ${x - 6} ${y}Z" fill="${c}"/>`;
-  return `<svg class="egg" viewBox="0 0 120 80" role="img" aria-label="龍蛋" style="width:100%;height:100%;display:block;overflow:visible">
-    ${lv >= 3 ? `<ellipse cx="60" cy="42" rx="40" ry="38" fill="#ffe9a0" opacity="${lv >= 4 ? .5 : .24}"/>` : ''}
-    <path d="M60 5 C78 5 88 30 88 48 C88 65 76 75 60 75 C44 75 32 65 32 48 C32 30 42 5 60 5Z" fill="${lv >= 4 ? '#c9f2cf' : '#8fd9b0'}"/>
-    <path d="M78 20 C85 31 88 40 88 48 C88 65 76 75 60 75 C52 75 45 72.500 40 68 C66 70 82 50 78 20Z" fill="#4fae95" opacity=".6"/>
-    ${sc(60, 18, '#62bfa0')}${sc(48, 29, '#fbd890')}${sc(72, 29, '#62bfa0')}${sc(60, 38, '#62bfa0')}${sc(43, 47, '#62bfa0')}${sc(77, 47, '#fbd890')}${sc(60, 56, '#fbd890')}${sc(48, 63, '#62bfa0')}
-    <path d="M46 20 C42 27 40 33 39 39" fill="none" stroke="#eafff0" stroke-width="4" stroke-linecap="round" opacity=".8"/>
-    ${lv >= 1 ? L('M60 5 L57 14 L63 21 L58 29', 1.5) : ''}${lv >= 2 ? L('M33 41 L42 38 L46 46 L55 43', 1.6) + L('M87 42 L79 38 L75 44', 1.5) : ''}${lv >= 3 ? L('M58 29 L65 37 L58 46 L64 56 L58 66', 1.9) + L('M75 44 L68 41 L65 37', 1.6) : ''}${lv >= 4 ? L('M64 56 L75 60 L79 68', 2) + L('M55 43 L50 54 L41 58', 2) : ''}</svg>`; };
+let dragonEggN = 0;
+const DEGG = { c:['', 'M67.1 30.4L61.5 29.7L56.6 30.3L55.2 28.4L55.2 28.4L56.5 30.8L61.5 30.8L66.9 31.6ZM66.5 31.4L68.9 34.8L69.2 37.2L72.6 41L72.5 43.8L72.5 43.8L73.2 40.7L69.8 36.9L70.4 34.2L67.5 30.6ZM69.2 37.1L69.6 40.8L68.9 41.6L68.9 41.6L70 40.9L69.8 37ZM67 31.7L73.4 31.1L77 30.8L77 30.8L73.4 30.2L67 30.3Z', 'M67.1 30.1L61.4 29.7L56.9 30.6L53.1 24.5L49.6 24.8L47.1 20.3L46.7 20L46.7 20L46.7 20.5L49 25.6L52.3 25.5L56.2 31.8L61.5 31.5L66.9 31.9ZM56.2 30.9L54.2 33.5L49.4 31.6L49.2 31.8L49.2 31.8L49.2 31.9L54.2 34.2L56.9 31.5ZM49.5 25L47.4 23.3L48.4 20.3L48.4 20.3L47.1 23.3L49.2 25.4ZM66.2 31.5L68 35.1L68 37.4L70.1 41.9L68.1 46.3L70.5 53.2L68 55.8L68 55.8L70.9 53.2L68.8 46.3L71.5 41.9L69.2 37.1L70.3 34.5L67.8 30.5ZM68.1 37.2L67.3 40.6L61.9 42.7L61.8 43.1L61.8 43.1L62 43L67.9 41.3L69 37.4ZM68.4 46.6L71.5 47.5L72.1 50.5L72.2 50.9L72.2 50.9L72.3 50.4L71.8 47.2L68.6 46ZM67.1 31.9L73.4 30.8L79.9 29.4L78.9 24.9L78.9 24.9L79.3 28.8L73.2 29.4L66.9 30.1ZM73.1 30.4L77 33.4L77.9 33.9L77.9 33.9L77.4 33L73.6 29.8ZM66.4 31.4L69.2 34.7L73.3 32.9L76.5 37.5L77.3 38L77.3 38L76.8 37.3L73.7 32L69.5 33.4L67.6 30.6ZM67.6 31.3L70.8 25.1L66.3 21.8L66.3 21.8L69.9 25.2L66.4 30.7Z', 'M67.1 30L61.4 29.6L57 30.5L53.2 24.4L49.7 24.7L47.2 20.4L45.1 17.4L42.4 13.6L39.1 13.8L38.9 12.8L38.9 12.8L38.9 14.1L42 14.3L44.5 17.8L46.3 20.9L48.8 26L52.1 25.8L56.1 32L61.5 31.7L66.9 32ZM56.1 30.9L54.2 33.6L49.3 31.8L45.6 35.6L45.6 35.6L49.4 32.4L54.3 34.5L57 31.6ZM49.6 25.1L47.6 23.3L49.5 19.1L49.6 14.6L49.6 14.6L49.2 19L47 23.3L49 25.6ZM42.3 13.7L36.9 12.4L35.6 13.3L35.6 13.3L36.8 12.7L42.1 14.2ZM66.1 31.5L67.7 35.1L67.6 37.5L69.5 42L67.5 46.3L69.7 53.1L64.8 57.4L67.4 61.9L65.3 65.5L65.3 65.5L67.8 61.9L65.9 57.7L70.7 53.4L68.6 46.4L71.5 42L69.2 37.2L70.4 34.5L67.9 30.5ZM67.8 37.1L66.7 40.3L61.3 42.2L59.3 45L55.9 46.7L55.9 46.7L59.7 45.5L61.6 42.8L67.6 41.5L69 37.5ZM67.9 46.9L70.9 47.6L71.6 50.4L71.6 54.1L73.4 55.1L73.4 55.1L72.1 54L72.1 50.4L71.5 47.1L68.2 45.8ZM65 57.5L64.3 60L63.6 61.7L60.7 61.6L60.3 61.8L60.3 61.8L60.7 61.8L63.8 62.1L64.7 60.2L65.7 57.7ZM67.1 32L73.5 30.9L80.1 29.5L79.1 24.4L83.1 19.7L83.1 19.7L78.3 24.1L79.1 28.6L73.2 29.2L66.9 30ZM73 30.5L77 33.4L79.2 35.5L80.1 34.7L80.1 34.7L79.4 35.1L77.5 32.9L73.6 29.7ZM79.9 29.1L80 27L78 23.5L78 23.5L79.7 27.1L79.3 29ZM66.3 31.6L69.2 34.8L73.2 32.9L76.5 37.4L79.3 39.8L82.6 40.2L82.6 40.2L79.4 39.5L77 37L73.8 31.7L69.6 33.2L67.7 30.4ZM73.5 32.7L79.2 32.2L80.9 30.4L80.9 30.4L79.1 31.7L73.5 32ZM67.7 31.3L70.5 24.6L64.6 21.1L63.8 18.4L59.4 14.6L59.4 14.6L63.4 18.7L63.8 21.9L69.1 25.1L66.3 30.7ZM64.4 21.8L66.7 20.3L65.7 14.4L65.9 14L65.9 14L65.3 14.4L66.1 20.2L64 21.2ZM66.6 30L59.8 33L57.8 37.3L54.7 37.9L51.2 41.2L47.4 41.5L47.4 41.5L51.5 41.7L55 38.4L58.7 38.4L60.8 34.3L67.4 32ZM54.5 38.2L55 42.3L56.1 46L56.1 46L55.4 42.2L55.3 38.1Z'], low:'M31.8 41L36 36.5L40.5 42L43 38L48 44.5L52.5 38.5L55 42.5L60.5 36L64 43L69 39L72.5 45L77 38L80 42L84.5 35.5L88.4 40.5C89 43 89 45 89 47C89 65 76 76 60 76C44 76 31 65 31 47C31 45 31.3 43 31.8 41Z', cap:'M31.8 41L36 36.5L40.5 42L43 38L48 44.5L52.5 38.5L55 42.5L60.5 36L64 43L69 39L72.5 45L77 38L80 42L84.5 35.5L88.4 40.5C86.5 21 74 4 60 4C46 4 34 21 31.8 41Z', thick:'M31.8 41L36 36.5L40.5 42L43 38L48 44.5L52.5 38.5L55 42.5L60.5 36L64 43L69 39L72.5 45L77 38L80 42L84.5 35.5L88.4 40.5L87.5 42.8L83.8 37.8L79.4 44.3L76.5 40.3L72.1 47.3L68.7 41.3L63.9 45.3L60.5 38.3L55.1 44.8L52.7 40.8L48.4 46.8L43.5 40.3L41.1 44.3L36.7 38.8L32.6 43.3Z', lc:'M47.4 44.8L49.8 48.8L47.7 50.1L48.1 56.5L48.3 58.9L45.7 61.5L45.7 61.5L48.7 59.1L49 56.5L48.8 50.4L51 48.8L48.6 44.2ZM48.6 56.1L44.3 56.2L40.7 57.4L40.7 57.4L44.3 56.7L48.5 56.9ZM63.2 42.6L60.6 48.4L58.5 52.3L63.3 57L65.4 59.9L63.7 62.8L63.7 62.8L65.9 59.9L64.1 56.3L59.8 51.9L62.1 49.3L64.8 43.4ZM63.4 56L60 57.9L59.9 62.8L59.2 63.7L59.2 63.7L60.5 62.9L60.9 58.4L64 57.2ZM71.9 44.8L70.7 48.8L69.3 53.2L72.8 55.2L72.9 56.6L72.9 56.6L73.2 54.8L69.9 53L71.6 49.1L73.1 45.2ZM69.3 52.8L66.4 55.5L66.8 57.3L66.8 57.3L66.8 55.8L69.9 53.4ZM40.2 41.5L35.5 44.1L34.9 48.6L32.6 51L32.6 51L35.5 48.9L36.3 44.7L40.8 42.5ZM34.8 48.7L34.6 50.9L36.8 52.9L37 53L37 53L37.2 52.6L35.2 50.6L35.6 48.8ZM79.5 41.6L77.8 44.1L78.9 47.5L74.1 51.8L72.1 53.1L72.2 53.8L72.2 53.8L72.4 53.4L74.5 52.3L79.7 47.9L78.9 44.2L80.5 42.4ZM74.2 51.7L69.1 53.4L68.1 53.7L68.1 53.7L69.2 53.9L74.4 52.5Z', cc:'M43.6 37.7L40.6 31.8L45.4 26L44.5 24.8L44.5 24.8L45 25.7L39.5 31.6L42.4 38.3ZM45.5 26.1L47.5 23.1L49 20.8L49 20.8L47.1 22.8L44.8 25.6ZM61 35.7L57.1 29L54.7 26L55.9 23.6L56.5 17.1L56.5 17.1L55.3 23.4L54 26.1L55.7 29.9L60 36.3ZM54.8 26.1L55.1 23.4L55.1 21.6L57.9 21.1L58.5 20.6L58.5 20.6L57.8 20.7L54.7 21.2L54 23.3L53.9 26ZM77.4 37.5L74.5 35.6L72.6 34.2L73.7 30.6L73.3 25.5L73.3 25.5L73.1 30.5L71.8 34.4L73.9 36.3L76.6 38.5ZM72.5 34.6L74.3 32.9L77.1 31.7L77.1 31.2L77.1 31.2L76.9 31.4L74.1 32.4L72 34Z', chip:'M63.5 25.5L70 23.5L74.5 29L72.5 35.5L66.5 37.5L62 32Z', h:'M67 30.6L61.4 30.2L56.7 31L52.8 24.9L49.4 25.2L46.8 20.6L46.8 20.6L49.2 25.5L52.5 25.3L56.4 31.5L61.4 31L67 31.4ZM66.6 31.2L68.5 35L68.2 37.4L70.3 42L68 46.3L68 46.3L70.7 42L68.6 37.3L69.6 34.7L67.4 30.8ZM67.1 31.4L73.4 30.3L79.6 29L79.6 29L73.3 29.8L66.9 30.6ZM66.7 31.2L69.4 34.2L73.5 32.3L73.5 32.3L69.5 33.7L67.3 30.8ZM67.3 31.1L70 24.8L64.2 21.5L64.2 21.5L69.5 24.9L66.7 30.9ZM66.8 30.6L60.1 33.4L58.3 37.8L58.3 37.8L60.5 33.9L67.2 31.4Z', lh:'M47.7 44.6L50.2 48.8L48.1 50.2L48.5 56.5L48.5 56.5L48.4 50.3L50.6 48.8L48.3 44.4ZM63.6 42.8L61 48.7L58.9 52.1L63.7 56.6L63.7 56.6L59.3 52L61.6 49L64.4 43.2ZM72.2 44.9L71 48.9L69.6 53.1L69.6 53.1L71.3 49L72.8 45.1ZM40.4 41.8L35.8 44.3L35.2 48.7L35.2 48.7L36 44.5L40.6 42.2ZM79.8 41.8L78.1 44.1L79.2 47.7L74.3 52.1L74.3 52.1L79.5 47.8L78.6 44.1L80.2 42.2Z', ch:'M43.2 37.9L40.3 31.8L45.2 25.9L45.2 25.9L39.9 31.7L42.8 38.1ZM60.7 35.8L56.6 29.3L54.3 26L54.3 26L56.1 29.6L60.3 36.2ZM77.2 37.8L74.3 35.9L72.2 34.3L72.2 34.3L74.1 36.1L76.8 38.2Z', body:'M60 4C76 4 89 28 89 47C89 65 76 76 60 76C44 76 31 65 31 47C31 28 44 4 60 4Z' };
+/* 龍蛋：裂痕 0～4 級。裂紋從一個點往外裂、由粗到細會分岔；4＝殼頂開了，小龍在裡面偷看 */
+const dragonEggSVG = lv => { lv = clamp(lv, 0, 4); const u = 'dge' + (++dragonEggN), E = DEGG;
+  const dia = (x, y, s, c, r = 0, o = 1) => `<path transform="translate(${x} ${y}) rotate(${r}) scale(${s})" d="M0 -5.200C1.500 -2.200 2.600 -1.200 4.200 0C2.600 1.200 1.500 2.200 0 5.200C-1.500 2.200 -2.600 1.200 -4.200 0C-2.600 -1.200 -1.500 -2.200 0 -5.200Z" fill="${c}" opacity="${o}"/>`;
+  const skin = `<rect x="25" y="0" width="70" height="80" fill="url(#${u}a)"/>
+    <path d="M60 4C46 12 40 34 45 76L25 80L25 0Z" fill="#fffdf4" opacity=".28"/><path d="M70 0C86 22 88 52 66 80L95 80L95 0Z" fill="#c98f5a" opacity=".20"/><path d="M80 14C90 34 88 62 68 77L95 80L95 10Z" fill="#a8683f" opacity=".20"/>
+    ${dia(52, 17, .95, '#4fb7a6', -8)}${dia(68, 14, .7, '#f2b24a', 10)}${dia(41, 33, 1.05, '#f2b24a', -14)}${dia(57, 34, 1.3, '#4fb7a6', -2)}${dia(75, 30, 1.05, '#4fb7a6', 12)}${dia(47, 51, 1.3, '#4fb7a6', -8)}${dia(66, 51, 1.15, '#f2b24a', 4)}${dia(81, 47, 1, '#4fb7a6', 14)}${dia(37, 58, .8, '#f2b24a', -16)}${dia(57, 66, 1.05, '#4fb7a6', -2)}${dia(75, 63, .85, '#f2b24a', 12)}
+    <path d="M36 66C46 76 74 77 85 63C80 79 40 80 36 66Z" fill="#5fc9c0" opacity=".45"/><ellipse cx="47" cy="22" rx="4.600" ry="9.500" transform="rotate(20 47 22)" fill="#fff" opacity=".72"/><ellipse cx="40.500" cy="38" rx="1.700" ry="4" transform="rotate(10 40.500 38)" fill="#fff" opacity=".6"/>`;
+  const crack = (d, hot) => `${hot ? `<path d="${hot}" fill="#ffd35e" stroke="#ffd35e" stroke-width="4" stroke-linejoin="round" opacity=".28"/>` : ''}<path d="${d}" transform="translate(.55 .7)" fill="#fffef6" opacity=".95"/><path d="${d}" fill="#5f371f"/>${hot ? `<path d="${hot}" fill="#ffe27a"/>` : ''}`;
+  const defs = `<defs><radialGradient id="${u}a" cx=".34" cy=".26" r=".88"><stop offset="0" stop-color="#fffdf3"/><stop offset=".45" stop-color="#fbeccb"/><stop offset=".8" stop-color="#ecc998"/><stop offset="1" stop-color="#c99668"/></radialGradient><radialGradient id="${u}g"><stop offset="0" stop-color="#fff3b8" stop-opacity=".95"/><stop offset=".45" stop-color="#ffd35e" stop-opacity=".45"/><stop offset="1" stop-color="#ffc23a" stop-opacity="0"/></radialGradient><linearGradient id="${u}i" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4526"/><stop offset="1" stop-color="#ffcf63"/></linearGradient><clipPath id="${u}c"><path d="${E.body}"/></clipPath><clipPath id="${u}l"><path d="${E.low}"/></clipPath><clipPath id="${u}t"><path d="${E.cap}"/></clipPath></defs>`;
+  const head = `<svg class="egg" viewBox="0 0 120 80" role="img" aria-label="龍蛋" style="width:100%;height:100%;display:block;overflow:visible">${defs}`;
+  if (lv < 4) return `${head}${lv >= 3 ? `<ellipse cx="60" cy="40" rx="50" ry="46" fill="url(#${u}g)" opacity=".55"/>` : ''}<g clip-path="url(#${u}c)">${skin}${lv ? crack(E.c[lv], lv >= 3 ? E.h : '') : ''}
+    ${lv >= 3 ? `<path d="${E.chip}" transform="translate(.8 1)" fill="#fffef6"/><path d="${E.chip}" fill="url(#${u}i)"/><path d="M63.500 25.500L70 23.500L74.500 29L73 29.600L69.600 25.300L64.800 26.800L63.500 32L62 32Z" fill="#4d2a17" opacity=".55"/><path d="M75.500 28L79 26.500L79.500 31Z M60.500 33.500L57.500 36.500L62 38Z M66 39.500L70.500 38.800L69 43Z" fill="#fffaf0" stroke="#8a5a3a" stroke-width=".5" stroke-linejoin="round"/>` : ''}</g><path d="${E.body}" fill="none" stroke="#8a5a3a" stroke-width="1" opacity=".55"/></svg>`;
+  const eye = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="5.200" ry="5.700" fill="#2a1a18"/><ellipse cx="${x}" cy="${y + .3}" rx="4.400" ry="4.900" fill="#f7a92f"/><ellipse cx="${x}" cy="${y + 2.4}" rx="3" ry="2" fill="#ffe28a"/><ellipse cx="${x + .3}" cy="${y + .2}" rx="2.700" ry="3.600" fill="#1c1118"/><circle cx="${x - 1.300}" cy="${y - 1.700}" r="1.500" fill="#fff"/><circle cx="${x + 1.500}" cy="${y + 1.900}" r=".7" fill="#fff"/>`;
+  return `${head}<ellipse cx="60" cy="36" rx="62" ry="54" fill="url(#${u}g)"/>
+    <path d="M32 41C38 30 82 30 88 40L86 52L34 52Z" fill="#7a4526"/><path d="M34 41C42 33 78 33 86 40L84 50L36 50Z" fill="#a8683c"/>
+    <path d="M44 24L47 15L51.500 23Z" fill="#ffe0a0"/><path d="M69 22L74.500 14.500L76.500 24Z" fill="#ffe0a0"/>
+    <path d="M37 50C36 32 46 21 60 21C74 21 84 32 83 50Z" fill="#53bba9"/><path d="M37 50C36 32 46 21 60 21C49 25 43 36 44 50Z" fill="#8fe3cf"/><path d="M56 21.300L60 16.500L64 21.300L62 27L58 27Z" fill="#f2b24a"/><ellipse cx="42.500" cy="42" rx="3" ry="1.900" fill="#ff9d94" opacity=".75"/><ellipse cx="77.500" cy="42" rx="3" ry="1.900" fill="#ff9d94" opacity=".75"/>${eye(50, 35.500)}${eye(70, 35.500)}
+    <g clip-path="url(#${u}l)">${skin}${crack(E.lc, E.lh)}</g><path d="${E.thick}" fill="#fffdf2"/><path d="${E.low}" fill="none" stroke="#8a5a3a" stroke-width=".9" stroke-linejoin="round" opacity=".6"/>
+    <g transform="translate(6 -19) rotate(15 60 30)"><path d="${E.thick}" transform="translate(0 -1.600)" fill="#c99668"/><g clip-path="url(#${u}t)">${skin}${crack(E.cc, E.ch)}</g><path d="${E.cap}" fill="none" stroke="#8a5a3a" stroke-width=".9" stroke-linejoin="round" opacity=".6"/></g>
+    <path d="M22 27L27 24L29 29L25 32Z" fill="#fbeccb" stroke="#8a5a3a" stroke-width=".7"/><path d="M96 45L101 43L102 48L98 50Z" fill="#ecc998" stroke="#8a5a3a" stroke-width=".7"/><path d="M27 52L31 51.500L30 55.500Z" fill="#4fb7a6" stroke="#8a5a3a" stroke-width=".6"/></svg>`; };
 const petSVG = st => isDragon() ? dragonEggSVG(st) : isJungle() ? eggSVG(st) : isIce() ? iceSVG(st) : frySVG(st);
 const petStageName = st => isJungle() ? EGG_NAMES[st] : isIce() ? ICE_NAMES[st] : isDragon() ? DRAGON_EGG_NAMES[st] : STAGE_NAMES[st];
 // 進化前的小魚（所有任務魚外觀相同，依成長階段變化）
@@ -4684,7 +4698,8 @@ function addPoint(seat, btn) {
    反過來，儀表板撤銷加點時寫一則通知（FARM_LS-u-…），「個人」頁把那一筆從小魚扣回去。每筆加點用時間當編號，不會重複算 */
 var fishSeq = 0;
 const BZ_WEEK = 7 * 864e5, bzWk = at => Math.floor((at - 4 * 864e5) / BZ_WEEK);
-function bonusAt(st, at) { at = at || Date.now(); while ((st.bonus || []).some(r => r && r.at === at)) at++; return at; }
+function cdSlot(t) { if (cdSlot.n === undefined) { let d = ''; try { d = localStorage.getItem('cd-dev') || ''; if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('cd-dev', d); } } catch (e) { d = String(Math.random()); } let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) % 100003; cdSlot.n = h % 25 * 2 + 0; } return t + (cdSlot.n - t % 50 + 50) % 50; }
+function bonusAt(st, at) { const own = !at; if (own) at = cdSlot(Date.now()); while ((st.bonus || []).some(r => r && r.at === at)) at += own ? 50 : 1; return at; }
 function fishTell(list) { try { localStorage.setItem(FARM_LS + '-u-' + Date.now().toString(36) + '-' + String(++fishSeq).padStart(4, '0'), JSON.stringify(list)); } catch (e) {} }
 function bonusDel(seat, at) { const st = state.students[seat - 1]; if (!st || !Array.isArray(st.bonus)) return null; const i = st.bonus.findIndex(r => r && r.at === at && !r.z); if (i < 0) return null;
   const r = st.bonus.splice(i, 1)[0]; fishTell([{ s: seat, at: r.at, p: r.pts }]); return r; }
@@ -4781,7 +4796,7 @@ async function playHwEvolution() {
   await wait(900);
   glow.className = 'g1';
   if (dn) { holder.innerHTML = eggP(4); holder.classList.add('shake2'); FX.burst(cx, cy, 26, ie ? eggC : ['#ffde6e', '#fff6c8', '#ecdcb8'], 220); } else FX.bubbles(cx, cy + 30 * S, 24, 110 * S);
-  await wait(1100);
+  await wait(dg ? 1900 : 1100);
   glow.className = 'g2'; holder.classList.add('melt'); FX.orbit = { x: cx, y: cy };
   const rip = setInterval(addRipple, 700); addRipple();
   await wait(3000);
@@ -7546,7 +7561,7 @@ var cdxSync = null;   // 雲端班級同步（後面的程式才會真的連上�
    BCJ：訂正紀錄本。每位同學的每份作業記一個數字：正的＝那個時間訂正好了、負的＝那個時間收回了，永遠以比較新的為準。
         加點完全照這本算：同一筆收到幾次都只有一點，少收到的之後補上也不會漏。存在這台電腦（cd-bcj:班級），登入雲端就和其他裝置互補。
    BcSync：訂正板的作業和紀錄本一起和雲端同步。用「上次同步的樣子」比對，兩邊各自新增、訂正的都會留下；沒網路就先留在這台，連上再補送。 */
-var CD_SYNC_V = 2;   // 同步規則的版本：雲端比這台新，代表這台還是舊程式，要先重新整理
+var CD_SYNC_V = 3;   // 同步規則的版本：雲端比這台新，代表這台還是舊程式，要先重新整理
 var BCJ = (function () {
   var KEEP = 30 * 864e5, K = function (c) { return 'cd-bcj:' + c; }, SK = function (c) { return 'cd-bcsnap:' + c; };
   function get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
@@ -9094,14 +9109,17 @@ const bankBusy = () => hwRevealPending || Shows.running || classPending || pubLo
 function bankDetect() { if (!cdxSync || bank.cid !== cdxSync.cid || bank.applying) return; const cur = bankJ(bankGet()); if (cur === bank.last) return; bank.last = cur; if (bank.ready) bankPushSoon(); }
 function bankPushSoon() { clearTimeout(bank.t); bank.t = setTimeout(bankPush, 1500); }
 async function bankPush() {
-  if (!cdxSync || !bank.ready) return; if (bankBusy()) { bankPushSoon(); return; }
+  if (!cdxSync || !bank.ready) return; if (bank.up) { bank.more = true; return; } if (bankBusy()) { bankPushSoon(); return; }
+  const bk = bank, bs0 = bank.base; bk.up = true; try { await bankPush1(bs0); } finally { bk.up = false; if (bk.more) { bk.more = false; if (bank === bk) bankPushSoon(); } }
+}
+async function bankPush1(bs0) {
   const cid = bank.cid, loc = bank.loc = bankGet(); let next = loc, hit = 0, away = null, seen = 0;
   try {
     const w = await cdx.api.txP(`${cdxBase(cid)}/cd/bank`, cloud => {
       next = loc; seen = cloud ? cloud.at : 0;
-      if (cloud && !bank.force) { if (!bank.base) { away = cloud; return null; } const r = bankRead(cloud); if (r) next = bankMerge(bank.base, loc, r); }
+      if (cloud && !bank.force) { if (!bs0) { away = cloud; return null; } const r = bankRead(cloud); if (r) next = bankMerge(bs0, loc, r); }
       if (cloud && bankSame(cloud, next)) { hit = cloud.at; return null; }
-      const p = bankPack(next); return { v: p.v, ex: p.ex, at: Date.now(), by: BANK_DEV };
+      const p = bankPack(next); return { v: p.v, ex: p.ex, at: Math.max(Date.now(), ((cloud && +cloud.at) || 0) + 1), by: BANK_DEV };
     });
     if (bank.cid !== cid) return;
     bank.loc = null; if (bank.wait && bank.wait.at === seen) bank.wait = null; if (away) { bank.ready = false; bankFromCloud(away); return; }   // 兩台同時第一次放上雲端：照「第一次接上」的規則問老師
@@ -9130,7 +9148,7 @@ async function bankFromCloud(doc) {
   if (!cdxSync || bank.cid !== cdxSync.cid) return;
   if (bankBusy() || bank.asking || farmS.asking || bank.loc) { bank.wait = doc || { none: 1 }; return; } bank.wait = null;
   if (!doc || doc.none) { bank.ready = true; bank.base = null; bank.baseAt = 0; bankPushSoon(); return; }   // 雲端還沒有：放這台的上去
-  if (doc.at === bank.baseAt && bank.ready) return;
+  if (bank.ready && bank.base && !bank.force && +doc.at <= bank.baseAt) return;   // 比手上的還舊：是晚到的舊資料，套用的話剛加的點會被扣回去
   const r = bankRead(doc); if (!r) return;
   const loc = bankGet();
   if (!bank.base) {   // 這台第一次接上這個班級
@@ -9209,13 +9227,17 @@ function farmEmpty(o) { return !o || !o.kids || !Object.keys(o.kids).length; }
 function farmDetect() { if (!cdxSync || farmS.cid !== cdxSync.cid) return; const raw = localStorage.getItem(FARM_LS); if (raw === farmS.last) return; farmS.last = raw; if (farmS.ready) farmPushSoon(); }
 function farmPushSoon() { clearTimeout(farmS.t); farmS.t = setTimeout(farmPush, 1500); }
 async function farmPush() {
-  if (!cdxSync || !farmS.ready) return; const cid = farmS.cid, loc = farmLocal(); if (!loc) return; let next = loc, hit = 0, away = null, seen = 0; farmS.busy = true;
+  if (!cdxSync || !farmS.ready) return; if (farmS.up) { farmS.more = true; return; }
+  const fk = farmS, bs0 = farmS.base; fk.up = true; try { await farmPush1(bs0); } finally { fk.up = false; if (fk.more) { fk.more = false; if (farmS === fk) farmPushSoon(); } }
+}
+async function farmPush1(bs0) {
+  const cid = farmS.cid, loc = farmLocal(); if (!loc) return; let next = loc, hit = 0, away = null, seen = 0; farmS.busy = true;
   try {
     const w = await cdx.api.txP(`classes/${cid}/cd/farm`, cloud => {
-      next = loc; hit = 0; seen = cloud ? cloud.at : 0; if (cloud && !farmS.base && !farmS.force) { away = cloud; return null; }
-      if (cloud && !farmS.force && cloud.at !== farmS.baseAt) { let r = null; try { r = JSON.parse(cloud.v); } catch (e) {} if (r) next = farmMerge(farmS.base, loc, r); }
+      next = loc; hit = 0; seen = cloud ? cloud.at : 0; if (cloud && !bs0 && !farmS.force) { away = cloud; return null; }
+      if (cloud && !farmS.force && cloud.at !== farmS.baseAt) { let r = null; try { r = JSON.parse(cloud.v); } catch (e) {} if (r) next = farmMerge(bs0, loc, r); }
       if (cloud && cloud.v === JSON.stringify(next)) { hit = cloud.at; return null; }
-      return { v: JSON.stringify(next), at: Date.now(), by: BANK_DEV };
+      return { v: JSON.stringify(next), at: Math.max(Date.now(), ((cloud && +cloud.at) || 0) + 1), by: BANK_DEV };
     });
     if (farmS.cid !== cid) return; farmS.busy = false; if (farmS.wait && farmS.wait.at === seen) farmS.wait = null; if (away) { farmS.ready = false; farmFromCloud(away); return; } farmS.force = false;
     farmS.base = next; farmS.baseAt = w ? w.at : hit; farmBaseSave();
@@ -9226,7 +9248,7 @@ async function farmFromCloud(doc) {
   if (!cdxSync || farmS.cid !== cdxSync.cid) return;
   if (farmS.asking || bank.asking || farmS.busy) { farmS.wait = doc || { none: 1 }; return; } farmS.wait = null;
   if (!doc || doc.none) { farmS.ready = true; farmS.base = null; farmS.baseAt = 0; if (farmLocal()) farmPushSoon(); return; }
-  if (doc.at === farmS.baseAt && farmS.ready) return;
+  if (farmS.ready && farmS.base && !farmS.force && +doc.at <= farmS.baseAt) return;   // 比手上的還舊：晚到的舊資料，不套用
   let r = null; try { r = JSON.parse(doc.v); } catch (e) { return; } if (!r) return;
   const loc = farmLocal();
   if (!farmS.base) {   // 這台第一次接上：這台沒有小魚就直接用雲端；兩邊都有就問老師
