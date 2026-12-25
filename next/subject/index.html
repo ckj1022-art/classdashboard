@@ -9602,8 +9602,6 @@ async function cdxLoad() {
     makeProfile: (uid, u) => f.setDoc(f.doc(db, 'users', uid), { email: u.email || '', name: u.displayName || '', approved: false, createdAt: f.serverTimestamp() }),
     myClasses: async uid => (await f.getDocs(f.query(f.collection(db, 'classes'), f.where('members', 'array-contains', uid)))).docs.map(d => ({ id: d.id, ...d.data() })),
     newClass: async (uid, name) => (await f.addDoc(f.collection(db, 'classes'), { name, kind: 't', owner: uid, members: [uid], createdAt: f.serverTimestamp() })).id,
-    pending: async () => (await f.getDocs(f.query(f.collection(db, 'users'), f.where('approved', '==', false)))).docs.map(d => ({ id: d.id, ...d.data() })),
-    approve: id => f.updateDoc(f.doc(db, 'users', id), { approved: true, approvedAt: f.serverTimestamp() }),
     setP: (path, d, merge) => f.setDoc(f.doc(db, ...path.split('/')), d, merge ? { merge: true } : {}),
     txP: (path, fn) => f.runTransaction(db, async tx => { const ref = f.doc(db, ...path.split('/')), sn = await tx.get(ref), n = fn(sn.exists() ? sn.data() : null); if (n) tx.set(ref, n); return n; }),
     txM: (paths, fn) => f.runTransaction(db, async tx => { const rs = paths.map(p => f.doc(db, ...p.split('/'))), d = []; for (const r of rs) { const s = await tx.get(r); d.push(s.exists() ? s.data() : null); } const o = fn(d); rs.forEach((r, i) => { if (o[i]) tx.set(r, o[i], { merge: true }); }); return o; }),
@@ -9626,7 +9624,7 @@ async function cdxRefresh() {
     if (!p) { await cdx.api.makeProfile(u.uid, u); p = await cdx.api.getProfile(u.uid); }
     cdx.profile = p;
     cdx.classes = cdxApproved() ? await cdx.api.myClasses(u.uid) : [];
-    cdx.pending = cdxIsAdmin() ? (await cdx.api.pending()).filter(p => p.id !== u.uid) : [];
+    cdxWatchMe();
     const cur = cdxCur(), hit = cur && cdx.classes.find(c => c.id === cur.id); if (cur && !hit) cdxSetCur(null); else if (hit) cdxSetCur(hit);
     cdx.err = ''; cdxOutCheck().then(() => { cdxLinkClass(); cdxRender(); });
   } catch (e) { cdx.err = cdxMsg(e); }
@@ -9636,7 +9634,7 @@ async function cdxStart() {
   if (!CDX_ON || cdx.status !== 'off') return;
   cdx.status = 'loading';
   try { await cdxLoad(); } catch (e) { cdx.status = 'fail'; cdx.err = '連不上帳號服務（' + ((e && e.message) || e) + '）'; cdxRender(); return; }
-  cdx.api.onUser(async u => { if (!u && cdx.user) { if (!cdxOutMark()) await cdxOutSnap(); else await cdxOutAgain(); } cdx.user = u || null; cdx.profile = null; cdx.classes = []; cdx.pending = []; cdx.status = u ? 'in' : 'out'; cdxLinkClass(); cdxRender(); if (u) await cdxRefresh(); });
+  cdx.api.onUser(async u => { if (!u && cdx.user) { if (!cdxOutMark()) await cdxOutSnap(); else await cdxOutAgain(); } cdx.user = u || null; cdx.profile = null; cdx.classes = []; cdx.form = null; cdxWatchMe(); cdx.status = u ? 'in' : 'out'; cdxLinkClass(); cdxRender(); if (u) await cdxRefresh(); });
 }
 async function cdxDo(fn) { if (cdx.busy) return; cdx.busy = true; cdx.err = ''; cdxRender(); try { await fn(); } catch (e) { cdx.err = cdxMsg(e); } cdx.busy = false; cdxRender(); }
 function cdxAction(act, v) {
@@ -9644,7 +9642,7 @@ function cdxAction(act, v) {
   if (act === 'cdxGoogle') return cdxDo(() => cdx.api.google());
   if (act === 'cdxLogin' || act === 'cdxSignup') { const e = val('cdxEmail'), p = (document.getElementById('cdxPw') || {}).value || ''; if (!e || !p) { cdx.err = '請輸入 Email 和密碼'; return cdxRender(); } return cdxDo(() => act === 'cdxLogin' ? cdx.api.login(e, p) : cdx.api.signup(e, p)); }
   if (act === 'cdxOut') return cdxDo(async () => { await cdxOutSnap(); await cdx.api.logout(); });
-  if (act === 'cdxNew') { const n = val('cdxClassName'); if (!n) { cdx.err = '請輸入班級名稱'; return cdxRender(); } if (n.length > 20) { cdx.err = '班級名稱最多 20 個字'; return cdxRender(); }
+  if (act === 'cdxNew') { if (cdxFull()) { cdx.err = `每個帳號最多建立 ${CDX_MAX} 個班`; return cdxRender(); } const n = val('cdxClassName'); if (!n) { cdx.err = '請輸入班級名稱'; return cdxRender(); } if (n.length > 20) { cdx.err = '班級名稱最多 20 個字'; return cdxRender(); }
     return cdxDo(async () => { const id = await cdx.api.newClass(cdx.user.uid, n); cdxSetCur({ id, name: n }); await cdxRefresh(); }); }
   if (act === 'cdxUse') { const c = cdx.classes.find(x => x.id === v); if (c) { cdxSetCur(c); const o = cdxOutMark(); if (o && CD_KIND === 't' && !o.c.includes(c.id)) cdxOutClear(); cdxOutCheck().then(() => { cdxLinkClass(); cdxRender(); }); cdxRender(); } return; }
   if (act === 'cdxInvite') { const c = cdxCur(); if (!c) return; return cdxDo(async () => { cdx.invite = await cdx.api.makeInvite(c.id, c.name, cdx.user.uid); }); }
@@ -9652,12 +9650,32 @@ function cdxAction(act, v) {
     const label = (typeof curClass === 'function' && curClass()) ? curClass().name : '';
     return cdxDo(async () => { const c = await cdx.api.joinClass(code, cdx.user.uid, label); cdxSetCur(Object.assign(c, { role: 'subj' })); await cdxRefresh(); toast(`已加入「${c.name}」：名單和個人小魚會跟導師同步`); }); }
   if (act === 'cdxKick') { const c = cdxCur(); if (!c) return; return cdxDo(async () => { await cdx.api.removeSubj(c.id, v); await cdxRefresh(); }); }
-  if (act === 'cdxApprove') return cdxDo(async () => { await cdx.api.approve(v); await cdxRefresh(); });
+  if (act === 'cdxKind') { cdxFormKeep(); cdx.form.kind = v; cdx.err = ''; return cdxRender(); }
+  if (act === 'cdxApply') { const f = cdxFormKeep(); if (!f.name || !f.school) { cdx.err = '請填姓名和學校'; return cdxRender(); }
+    return cdxDo(async () => { await cdx.api.setP('users/' + cdx.user.uid, { name: f.name, school: f.school, kind: f.kind, appliedAt: Date.now(), rejected: false }, true); cdx.form = null; await cdxRefresh(); }); }
+  if (act === 'cdxEdit') { const p = cdx.profile || {}; cdx.form = { name: p.name || '', school: p.school || '', kind: p.kind || '' }; return cdxRender(); }
   if (act === 'cdxMine') return cdxMineWins();
   if (act === 'cdxReload') return cdxDo(() => cdxRefresh());
 }
 window.addEventListener('storage', e => { try { if (CDX_ON && e.key === cdxNs() + 'class' && e.newValue && e.newValue !== e.oldValue) { if (cdx.status === 'off') cdxStart(); else if (cdx.status === 'in') cdxRefresh(); } } catch (x) {} });   // 在 Bubble Check 登入選好班級：這裡也跟著連上
 if (CDX_ON) setTimeout(() => { try { if (cdxCur()) cdxStart(); } catch (e) {} }, 1500);   // 這台已經選過雲端班級：開機就連上，不用先打開控制台
+const CDX_MAX = 6;   // 每個帳號最多建立幾個班（用邀請碼加入導師的班不算）
+function cdxFull() { return !cdxIsAdmin() && cdx.classes.filter(c => c.owner === (cdx.user || {}).uid).length >= CDX_MAX; }
+function cdxFormKeep() { const g = id => ((document.getElementById(id) || {}).value || '').trim(), k = cdx.form && cdx.form.kind; return (cdx.form = { name: g('cdxName').slice(0, 20), school: g('cdxSchool').slice(0, 30), kind: k || (CD_KIND === 's' ? '科任' : '導師') }); }
+let cdxMeOff = null, cdxMeId = '';
+function cdxWatchMe() {   // 等待開通時：管理者一按開通，這裡自動就能用，不用一直按重新整理
+  const id = cdx.user && cdx.profile && !cdxApproved() ? cdx.user.uid : ''; if (id === cdxMeId) return; if (cdxMeOff) { try { cdxMeOff(); } catch (e) {} cdxMeOff = null; } cdxMeId = id; if (!id) return;
+  cdxMeOff = cdx.api.onP('users/' + id, d => { if (!d || !cdx.user || cdx.user.uid !== id) return; const p = cdx.profile || {}; if (!!d.approved !== !!p.approved || !!d.rejected !== !!p.rejected) cdxRefresh(); }, () => {}); }
+function cdxApplyHtml(E, dis) {
+  const p = cdx.profile || {}, f = cdx.form;
+  if (p.appliedAt && !p.rejected && !f) return `<div class="info-box mt-2"><b>申請已送出，等待開通</b><p class="note" style="margin:4px 0 8px">${E(p.name)}　${E(p.school)}　${E(p.kind)}</p><p class="note" style="margin:0 0 8px">陳老師開通後，這裡會自動變成可以使用。等待時，儀表板原本的功能都能照常用。</p><button class="btn sm" data-act="cdxEdit" ${dis}>修改申請資料</button></div>`;
+  const v = f || { name: p.name || (cdx.user && cdx.user.displayName) || '', school: p.school || '', kind: p.kind || '' }, k = v.kind || (CD_KIND === 's' ? '科任' : '導師');
+  return `${p.rejected ? '<p class="note mt-2" style="color:#ffe2b0">這次申請沒有通過。請確認姓名和學校後，再送一次。</p>' : ''}<div class="info-box mt-2"><b>申請使用雲端同步</b><p class="note" style="margin:4px 0 10px">填好送出，陳老師確認後就會開通。這些資料只用來確認申請人是老師。</p>
+    <label class="note" for="cdxName">姓名</label><input class="field" id="cdxName" maxlength="20" autocomplete="name" value="${E(v.name)}" style="width:100%;margin:2px 0 8px">
+    <label class="note" for="cdxSchool">學校（請寫縣市和全名）</label><input class="field" id="cdxSchool" maxlength="30" placeholder="例如：金門縣○○國小" value="${E(v.school)}" style="width:100%;margin:2px 0 8px">
+    <div class="note">身分</div><div class="flex gap-2" style="margin:2px 0 12px">${['導師', '科任', '其他'].map(x => `<button class="btn ${k === x ? 'on' : ''}" style="flex:1" aria-pressed="${k === x}" data-act="cdxKind" data-v="${x}" ${dis}>${x}</button>`).join('')}</div>
+    <button class="btn primary" style="width:100%" data-act="cdxApply" ${dis}>送出申請</button></div>`;
+}
 function cdxRender() {
   const box = document.getElementById('cdxBox'); if (!box) return;
   const E = s => escapeHTML(String(s == null ? '' : s)), dis = cdx.busy ? 'disabled' : '', err = cdx.err ? `<p class="note mt-2" style="color:#ffb4a8">${E(cdx.err)}</p>` : '';
@@ -9675,7 +9693,7 @@ function cdxRender() {
     const u = cdx.user, cur = cdxCur();
     h = `<div class="info-box">已登入：<b>${E(u.email || u.displayName || '')}</b>${cdxIsAdmin() ? '　<span class="tag ok">管理者</span>' : ''}</div>`;
     if (!cdx.profile) h += '<p class="note mt-2">讀取帳號資料中…</p>';
-    else if (!cdxApproved()) h += `<p class="note mt-2">帳號<b>等待開通</b>中。管理者（陳老師）開通後，按「重新整理」就能建立班級。</p><button class="btn mt-2" data-act="cdxReload" ${dis}>重新整理</button>`;
+    else if (!cdxApproved()) h += cdxApplyHtml(E, dis);
     else {
       const SUBJ = CD_KIND === 's', lc = SUBJ && typeof curClass === 'function' && curClass();
       if (SUBJ && lc) h += `<p class="note mt-2">每個班各自連線。現在設定的是：<b>${E(lc.name)}</b>（換班級後，這裡會換成那一班）</p>`;
@@ -9693,8 +9711,7 @@ function cdxRender() {
           ${iv ? `<div style="margin:10px 0;text-align:center"><div style="font:700 40px var(--mono);letter-spacing:.3em;color:#ffe2a0">${E(iv.code)}</div><p class="note" style="margin:2px 0 0">把這 6 碼給科任老師，${new Date(iv.exp).getMonth() + 1}/${new Date(iv.exp).getDate()} 前有效。科任只會共用名單和個人小魚，不能改名單和設定。</p></div>` : ''}
           <button class="btn mt-2" style="width:100%" data-act="cdxInvite" ${dis}>${iv ? '再產生一組' : '產生科任邀請碼'}</button></div>`;
       }
-      h += `<div class="flex gap-2 mt-2"><input class="field" id="cdxClassName" maxlength="20" placeholder="班級名稱，例如：五年甲班" style="flex:1"><button class="btn primary" data-act="cdxNew" ${dis}>建立班級</button></div>`;
-      if (cdxIsAdmin()) h += `<h3 class="mt-2" style="margin-top:18px">PENDING · 待開通老師</h3>${cdx.pending.length ? cdx.pending.map(p => `<div class="row"><span class="st">${E(p.email || p.name || p.id)}</span><button class="btn sm gold-sm" data-act="cdxApprove" data-v="${E(p.id)}" ${dis}>開通</button></div>`).join('') : '<p class="note">目前沒有待開通的帳號。</p>'}<button class="btn sm mt-2" data-act="cdxReload" ${dis}>重新整理</button>`;
+      h += cdxFull() ? `<p class="note mt-2">已經建立 ${CDX_MAX} 個班，這是每個帳號的上限。用邀請碼加入導師的班不算在內。</p>` : `<div class="flex gap-2 mt-2"><input class="field" id="cdxClassName" maxlength="20" placeholder="班級名稱，例如：五年甲班" style="flex:1"><button class="btn primary" data-act="cdxNew" ${dis}>建立班級</button></div>`;
     }
     h += `${err}<button class="btn mt-2" style="width:100%" data-act="cdxOut" ${dis}>登出</button>`;
   }

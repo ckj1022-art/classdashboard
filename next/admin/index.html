@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<title>老師帳號審核</title>
+<style>
+:root{--bg:#eef2ee;--card:#fff;--ink:#1f2f2a;--sub:#5b6b65;--soft:#e1e9e3;--go:#1f7a5c;--goink:#fff;--no:#f1dfd6;--noink:#7c3218;--warn:#fbe9c4;--warnink:#6b4a08}
+@media (prefers-color-scheme:dark){:root{--bg:#131b19;--card:#1e2926;--ink:#e9f1ed;--sub:#a3b4ad;--soft:#2a3733;--go:#4cc79a;--goink:#08261b;--no:#47302a;--noink:#ffc9b4;--warn:#43381c;--warnink:#ffe0a0;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding-block:28px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}h1{font-size:26px;line-height:1.3;margin:0;flex:1 1 200px}
+button,input{font:inherit;color:inherit;border:0;border-radius:14px}button{min-height:46px;padding:8px 18px;font-weight:700;background:var(--soft);cursor:pointer}button:disabled{opacity:.5;cursor:default}button:focus-visible,input:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.go{background:var(--go);color:var(--goink)}.no{background:var(--no);color:var(--noink)}
+.tabs{display:flex;gap:6px;background:var(--soft);padding:6px;border-radius:18px;margin-bottom:16px}.tabs button{flex:1;min-width:0;padding:8px 6px;background:none}.tabs button[aria-selected=true]{background:var(--card)}
+.tabs b{font-variant-numeric:tabular-nums;margin-left:4px}
+.list{display:grid;gap:12px}.card{background:var(--card);border-radius:20px;padding:18px 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}.who{flex:1 1 260px;min-width:0}
+.nm{font-size:20px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}.chip{display:inline-block;font-size:14px;font-weight:700;background:var(--soft);border-radius:999px;padding:1px 12px;margin-left:8px;vertical-align:2px}.sub{color:var(--sub);font-size:15px;overflow-wrap:anywhere}
+.act{display:flex;gap:8px;flex:0 1 auto}.box{background:var(--card);border-radius:20px;padding:26px 22px}.box p{margin:0 0 14px}.warn{background:var(--warn);color:var(--warnink);border-radius:14px;padding:10px 16px;margin-bottom:14px;font-weight:600}
+input{width:100%;min-height:46px;padding:8px 16px;background:var(--card);margin-bottom:12px}footer{color:var(--sub);font-size:14px;text-align:center;margin-top:34px}
+@media (max-width:560px){.act{flex:1 1 100%}.act button{flex:1}.tabs button{font-size:15px}}
+</style></head><body><main><header><h1>老師帳號審核</h1><div id="me"></div></header><div id="err" role="alert"></div><div id="app"><div class="box">連線中…</div></div><footer>班級儀表板・Bubble Check（測試版）<br>Design by Ray Chen／陳耿睿</footer></main>
+<script>
+(function(){
+'use strict';
+var FB={ apiKey: 'AIzaSyASHVXOoiGzcmmRjuaiQNQIO0oOyYMwSbE', authDomain: 'classdashboard-next.firebaseapp.com', projectId: 'classdashboard-next', storageBucket: 'classdashboard-next.firebasestorage.app', messagingSenderId: '387172022877', appId: '1:387172022877:web:bafe2c3cb81697d3e82bb4' }, S={st:'load',user:null,list:null,tab:'wait',q:'',sure:'',busy:'',err:'',cnt:null}, api=null, off=null, $=function(i){return document.getElementById(i)};
+var E=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+async function load(){ if(window.__ADM_MOCK__) return window.__ADM_MOCK__();
+  var b='https://www.gstatic.com/firebasejs/10.12.2/', r=await Promise.all([import(b+'firebase-app.js'),import(b+'firebase-auth.js'),import(b+'firebase-firestore.js')]), a=r[0],au=r[1],f=r[2];
+  var app=a.initializeApp(FB,'cd-admin'), auth=au.getAuth(app), db=f.getFirestore(app);   // 名稱和儀表板不同：這裡登入、登出都不影響儀表板
+  return { onUser:function(c){return au.onAuthStateChanged(auth,c)}, login:function(){var p=new au.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return au.signInWithPopup(auth,p)}, logout:function(){return au.signOut(auth)},
+    users:function(n,e){return f.onSnapshot(f.collection(db,'users'),function(s){n(s.docs.map(function(d){return Object.assign({id:d.id},d.data())}))},e)},
+    set:function(id,ok){return f.updateDoc(f.doc(db,'users',id),ok==='yes'?{approved:true,rejected:false,approvedAt:f.serverTimestamp()}:ok==='no'?{approved:false,rejected:true,rejectedAt:f.serverTimestamp()}:{approved:false,rejected:false})},
+    counts:async function(){var o={};(await f.getDocs(f.collection(db,'classes'))).docs.forEach(function(d){var w=d.data().owner;o[w]=(o[w]||0)+1});return o} }; }
+function ms(p){var t=p.appliedAt||p.createdAt;return typeof t==='number'?t:t&&t.toMillis?t.toMillis():0}
+function day(t){if(!t)return'';var d=new Date(t);return (d.getFullYear()===new Date().getFullYear()?'':d.getFullYear()+'/')+(d.getMonth()+1)+'/'+d.getDate()}
+function kind(p){return p.approved===true?'ok':p.rejected===true?'no':p.appliedAt?'wait':'blank'}
+function why(e){var c=(e&&e.code)||'';return c==='permission-denied'?'這個帳號沒有審核權限。請登出後，改用管理者的 Google 帳號。':c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'?'登入視窗被關掉了，請再按一次。':c==='auth/popup-blocked'?'瀏覽器擋住了登入視窗，請允許彈出視窗後再按一次。':'連不上，請檢查網路後再試。'}
+function card(p){var k=kind(p),t=S.sure.split('|'),q=t[0]===p.id?t[1]:'',dis=S.busy===p.id?' disabled':'',B=function(a,c,x){return '<button class="'+c+'" data-a="'+a+'" data-id="'+E(p.id)+'"'+dis+'>'+x+'</button>'},btn='';
+  if(q==='no')btn=B('no!','no','確定不通過')+B('x','','取消'); else if(q==='back')btn=B('back!','no','確定取消開通')+B('x','','取消');
+  else if(k==='ok')btn=B('back','','取消開通'); else if(k==='no')btn=B('yes','go','改為開通'); else btn=B('yes','go','開通')+B('no','no','不通過');
+  var n=S.cnt&&k==='ok'?'　'+(S.cnt[p.id]||0)+' 個班':'';
+  return '<div class="card"><div class="who"><div class="nm">'+E(p.name||'（沒有填姓名）')+(p.kind?'<span class="chip">'+E(p.kind)+'</span>':'')+'</div><div>'+(p.school?E(p.school):'<span class="sub">'+(k==='ok'?'沒有學校資料（舊帳號）':'還沒填申請資料')+'</span>')+'</div><div class="sub">'+E(p.email||'')+'</div><div class="sub">'+(p.appliedAt?'申請 ':'登入 ')+day(ms(p))+n+'</div></div><div class="act">'+btn+'</div>'+(q==='back'?'<div class="sub" style="flex-basis:100%">取消後，這位老師的儀表板會停止同步，也不能建立新班級。班級資料不會刪除。</div>':'')+'</div>'}
+function draw(){var h='',L=S.list||[],by=function(k){return L.filter(function(p){return kind(p)===k}).sort(function(a,b){return k==='wait'||k==='blank'?ms(a)-ms(b):ms(b)-ms(a)})};
+  $('me').innerHTML=S.user?'<button data-a="out">登出</button>':''; $('err').innerHTML=S.err?'<div class="warn">'+E(S.err)+'</div>':'';
+  if(S.st==='load')h='<div class="box">連線中…</div>'; else if(S.st==='fail')h='<div class="box"><p>目前連不上帳號服務。</p><button data-a="retry">再試一次</button></div>';
+  else if(!S.user)h='<div class="box"><p>這一頁只給管理者使用。登入這裡，不會影響這台電腦的班級儀表板。</p><button class="go" data-a="in">用 Google 帳號登入</button></div>';
+  else if(!S.list)h=S.err?'<div class="box sub">目前登入：'+E(S.user.email||'')+'</div>':'<div class="box">讀取中…</div>';
+  else{var w=by('wait'),z=by('blank'),o=by('ok'),n=by('no'),T=function(k,x,c){return '<button role="tab" data-a="tab" data-id="'+k+'" aria-selected="'+(S.tab===k)+'">'+x+'<b>'+c+'</b></button>'};
+    h='<div class="tabs" role="tablist">'+T('wait','待審核',w.length)+T('ok','已開通',o.length)+T('no','未通過',n.length)+'</div>';
+    if(S.tab==='wait')h+=(w.length?'<div class="list">'+w.map(card).join('')+'</div>':'<div class="box">目前沒有等待審核的老師。有新申請時，這裡會自動出現。</div>')+(z.length?'<h2 style="font-size:17px;margin:26px 0 10px">登入過，還沒填申請資料（'+z.length+'）</h2><div class="list">'+z.map(card).join('')+'</div>':'');
+    else{var a=S.tab==='ok'?o:n,q=S.q.trim().toLowerCase(),r=q?a.filter(function(p){return [p.name,p.school,p.email,p.kind].join(' ').toLowerCase().indexOf(q)>=0}):a;h+=(a.length>5?'<input id="q" type="search" placeholder="找姓名、學校或 Email" aria-label="找老師" value="'+E(S.q)+'">':'')+(r.length?'<div class="list">'+r.map(card).join('')+'</div>':'<div class="box">'+(q?'找不到符合的老師。':'目前沒有。')+'</div>')}
+    document.title=(w.length?'('+w.length+') ':'')+'老師帳號審核'}
+  var f=document.activeElement&&document.activeElement.id==='q',c=f?document.activeElement.selectionStart:0;$('app').innerHTML=h;if(f&&$('q')){$('q').focus();try{$('q').setSelectionRange(c,c)}catch(e){}}}
+function watch(){if(off){try{off()}catch(e){}off=null}S.list=null;S.cnt=null;if(S.user)off=api.users(function(l){S.list=l;S.err='';draw()},function(e){S.err=why(e);S.list=null;draw()})}
+async function boot(){S.st='load';draw();try{api=await load()}catch(e){S.st='fail';draw();return}api.onUser(function(u){S.user=u||null;S.st='on';S.err='';S.sure='';document.title='老師帳號審核';watch();draw()})}
+async function put(id,v){S.busy=id;S.sure='';S.err='';draw();try{await api.set(id,v)}catch(e){S.err=why(e)}S.busy='';draw()}
+document.addEventListener('click',async function(e){var t=e.target.closest('[data-a]');if(!t)return;var a=t.dataset.a,id=t.dataset.id;
+  if(a==='retry')boot();else if(a==='in'){S.err='';try{await api.login()}catch(x){S.err=why(x);draw()}}else if(a==='out')api.logout();
+  else if(a==='tab'){S.tab=id;S.q='';S.sure='';draw();if(id==='ok'&&!S.cnt)try{S.cnt=await api.counts();draw()}catch(x){}}
+  else if(a==='yes')put(id,'yes');else if(a==='no!')put(id,'no');else if(a==='back!')put(id,'back');else if(a==='no'||a==='back'){S.sure=id+'|'+a;draw()}else if(a==='x'){S.sure='';draw()}});
+document.addEventListener('input',function(e){if(e.target.id==='q'){S.q=e.target.value;draw()}});
+boot();
+})();
+</script></body></html>
