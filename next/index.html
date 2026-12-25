@@ -7925,9 +7925,9 @@ function toggleFullscreen() {
 /* 二次確認視窗與提示 */
 let confirmQ = Promise.resolve();
 function confirmBox(...a) { const p = confirmQ.then(() => confirmShow(...a)); confirmQ = p.catch(() => {}); return p; }   // 同時有好幾個詢問：一個一個問，後面的不會蓋掉前面的
-function confirmShow(title, msg, ok = '確定') {
+function confirmShow(title, msg, ok = '確定', no = '取消') {
   return new Promise(res => {
-    $('#mTitle').textContent = twText(title); $('#mMsg').textContent = twText(msg); $('#mOk').textContent = twText(ok);
+    $('#mTitle').textContent = twText(title); $('#mMsg').textContent = twText(msg); $('#mOk').textContent = twText(ok); $('#mCancel').textContent = twText(no);
     const m = $('#modal'); m.classList.add('show');
     const done = v => { m.classList.remove('show'); $('#mOk').onclick = $('#mCancel').onclick = null; res(v); };
     $('#mOk').onclick = () => done(true); $('#mCancel').onclick = () => done(false);
@@ -8821,7 +8821,43 @@ function cdxRole() { const c = cdxCur(); return c && c.role === 'subj' ? 'subj' 
 function cdxBase(cid) { return cdxRole() === 'subj' && cdx.user ? `classes/${cid}/subj/${cdx.user.uid}` : `classes/${cid}`; }   // 科任自己的任務、打卡、金幣放在自己的資料夾；名單和個人小魚跟導師共用
 function cdxCur() { try { return JSON.parse(localStorage.getItem((cdxNs() + 'class')) || 'null'); } catch (e) { return null; } }
 function cdxSetCur(c) { try { c ? localStorage.setItem((cdxNs() + 'class'), JSON.stringify({ id: c.id, name: c.name, role: (c.role || (c.subj && cdx.user && c.subj[cdx.user.uid] ? 'subj' : 'own')) })) : localStorage.removeItem((cdxNs() + 'class')); } catch (e) {} }
-function cdxActive() { return CDX_ON && cdx.status === 'in' && cdxApproved() && !!cdxCur() && !!(cdx.api && cdx.api.pushRoster); }
+/* 登出時把這台的班級資料拍一張快照（放 IndexedDB，不佔 localStorage 的空間）。再登入時和現在比：
+   有變動就先問老師；選「不要」就整份放回去，之後照平常的方式接上雲端。網路斷線、瀏覽器關掉都不算登出，照舊自動補傳 */
+const cdxOutKey = () => STORE_KEY + '-out';
+function cdxOutMark() { try { const o = JSON.parse(localStorage.getItem(cdxOutKey()) || 'null'); return o && Array.isArray(o.c) ? o : null; } catch (e) { return null; } }
+function cdxOutHold() { const o = cdxOutMark(), c = o && cdxCur(); return !!(c && o.c.includes(c.id)); }   // 還沒問清楚以前，先不要同步
+function cdxOutClear() { try { localStorage.removeItem(cdxOutKey()); } catch (e) {} cdxOutDb('snap', null).catch(() => {}); }
+function cdxOutDb(k, v) { return new Promise((res, rej) => { const r = indexedDB.open('cd-logout', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => rej(r.error); r.onsuccess = () => { const db = r.result, tx = db.transaction('kv', v === undefined ? 'readonly' : 'readwrite'), st = tx.objectStore('kv'), key = STORE_KEY + ':' + k, q = v === undefined ? st.get(key) : v === null ? st.delete(key) : st.put(v, key); tx.oncomplete = () => { db.close(); res(q.result); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); }; }; }); }
+const cdxOutMine = k => k === STORE_KEY || k === BC_KEY || k === BC_INBOX_KEY || /^cd-bc/.test(k) || (CD_KIND === 's' ? /^(sfarm-|cd-s-)/ : /^(fishFarm|cd-next-)/).test(k);
+function cdxOutGrab() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (cdxOutMine(k)) o[k] = localStorage.getItem(k); } return o; }
+async function cdxOutSnap() {
+  try { if (tabPaused || saveLocked) return; saveNow(); const c = [], o = cdxOutGrab(); for (const k in o) if (/^cd-(next|s-.+)-class$/.test(k)) { const v = JSON.parse(o[k] || 'null'); if (v && v.id) c.push(v.id); } if (!c.length) return;
+    await cdxOutDb('snap', o); localStorage.setItem(cdxOutKey(), JSON.stringify({ at: Date.now(), c })); } catch (e) { console.warn('登出快照失敗', e); } }
+function cdxOutDiff(A, B) {   // 登出後變了什麼（只看老師會在意的）
+  const J = x => JSON.stringify(x === undefined ? null : x), P = s => { try { return JSON.parse(s || 'null'); } catch (e) { return null; } }, S = o => { const j = P(o[STORE_KEY]) || {}; return Array.isArray(j.classes) ? j.classes.map(c => Object.assign({ _id: c.id }, c.data)) : [j]; };
+  const a = S(A), b = S(B), out = []; let fish = 0, coin = 0, chk = 0, ms = 0, days = 0, tt = J((P(A[STORE_KEY]) || {}).shared && P(A[STORE_KEY]).shared.schedText) !== J((P(B[STORE_KEY]) || {}).shared && P(B[STORE_KEY]).shared.schedText), oth = a.length !== b.length; const pts = new Set();
+  b.forEach((y, i) => { const x = y._id ? a.find(z => z._id === y._id) : a[i]; if (!x) { oth = true; return; } const n = z => ((z.collection || []).length + (z.iceCol || []).length), ids = z => J((z.collection || []).concat(z.iceCol || []).map(c => [c.species, c.at, !!c.sold]).sort()); fish += n(y) - n(x); if (n(y) === n(x) && ids(y) !== ids(x)) oth = true; coin += (+y.coins || 0) - (+x.coins || 0);
+    const M = z => Object.fromEntries((z.missions || []).filter(q => !q.bc && !q.idle).map(q => [q.id, q])), p = M(x), q = M(y); for (const k of new Set([...Object.keys(p), ...Object.keys(q)])) { if (!p[k] || !q[k] || p[k].title !== q[k].title) ms++; const u = new Set((p[k] || {}).checked || []), v = new Set((q[k] || {}).checked || []); u.forEach(s => v.has(s) || chk++); v.forEach(s => u.has(s) || chk++); }
+    const N = z => z.notesBook || {}, T = l => J((l || []).map(r => [r.t, !!r.done])); for (const k of new Set([...Object.keys(N(x)), ...Object.keys(N(y))])) if (T(N(x)[k]) !== T(N(y)[k])) days++;
+    (y.students || []).forEach((s, j) => { const r = (x.students || [])[j] || {}, g = z => J([(z.bonus || []).map(e => [e.at, e.pts]), z.redeems || [], +z.spent || 0]); if (g(s) !== g(r)) pts.add(i + '-' + (j + 1)); });
+    if (J([x.schedText || '', x.weekTT || {}]) !== J([y.schedText || '', y.weekTT || {}])) tt = true; if (J([x.emptySeats || [], (x.settings || {}).classSize, x.countdowns, (x.settings || {}).marquee, x.rewards]) !== J([y.emptySeats || [], (y.settings || {}).classSize, y.countdowns, (y.settings || {}).marquee, y.rewards])) oth = true; });
+  for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (/^(fishFarm1|sfarm-[^-]+)$/.test(k)) { const g = o => (P(o[k]) || {}).kids || {}, x = g(A), y = g(B), z = v => v && J([v.sid, v.pts, v.st, v.tro, v.troSpent, v.skin, v.stage]); for (const s of new Set([...Object.keys(x), ...Object.keys(y)])) if (z(x[s]) !== z(y[s]) && !(!x[s] && y[s] && !y[s].pts)) { const i = CD_KIND === 's' ? Math.max(0, b.findIndex(c => 'sfarm-' + c._id === k)) : 0; pts.add(i + '-' + s); } }
+  const H = o => J(((P(o[BC_KEY]) || {}).classes || []).map(c => [c.id, (c.students || []).map(s => [s.id, (s.tasks || []).map(t => t.id)])])), sg = v => (v > 0 ? '多 ' : '少 ') + Math.abs(v);
+  if (fish) out.push('魚或角色' + sg(fish) + ' 隻'); if (coin) out.push('金幣' + sg(coin)); if (pts.size) out.push(pts.size + ' 位同學的點數或小魚'); if (chk) out.push('打卡 ' + chk + ' 個'); if (ms) out.push('任務清單'); if (days) out.push('聯絡簿 ' + days + ' 天'); if (tt) out.push('課表或作息'); if (H(A) !== H(B)) out.push('訂正作業'); if (oth && !out.length) out.push('名單或其他設定'); return out;
+}
+let cdxOutP = null;
+function cdxOutCheck() { if (!cdxOutHold() || !cdx.user || !cdxApproved()) return Promise.resolve(); return cdxOutP || (cdxOutP = cdxOutAsk().catch(e => { console.warn(e); }).finally(() => { cdxOutP = null; })); }
+async function cdxOutAsk() {
+  const A = await cdxOutDb('snap'); if (!A || !A[STORE_KEY]) { cdxOutClear(); return; } try { if (typeof missionBusy === 'function') for (let i = 0; i < 40 && missionBusy(); i++) await new Promise(r => setTimeout(r, 1000)); } catch (e) {}
+  saveNow(); const d = cdxOutDiff(A, cdxOutGrab()); if (!d.length) { cdxOutClear(); return; }
+  const o = cdxOutMark(), t = new Date((o && o.at) || Date.now()), yes = await confirmBox('登出期間的變動，要放進班級嗎？', `從 ${t.getMonth() + 1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())} 登出後，這台有變動：${d.join('、')}。「放進班級」：其他電腦也會跟著變。「不要」：這台回到登出前，再接上雲端最新的內容。`, '放進班級', '不要，回到登出前');
+  if (!cdx.user) return; if (yes) { cdxOutClear(); return; }
+  saveNow(); const B = cdxOutGrab(); try { await cdxOutDb('trial', B); } catch (e) {} saveLocked = true; clearTimeout(saveTimer);   // 先把目前的也留一份，萬一放回去失敗可以救回來
+  const put = X => { Object.keys(cdxOutGrab()).forEach(k => { if (!(k in X)) localStorage.removeItem(k); }); for (const k in X) localStorage.setItem(k, X[k]); };
+  try { put(A); } catch (e) { try { put(B); } catch (x) {} saveLocked = false; toast('放回登出前的資料失敗，先維持現在的內容，也還沒同步', 'bad', 6000); return; }
+  cdxOutClear(); await new Promise(r => setTimeout(r, 150)); location.reload(); await new Promise(() => {});
+}
+function cdxActive() { return CDX_ON && cdx.status === 'in' && cdxApproved() && !!cdxCur() && !cdxOutHold() && !!(cdx.api && cdx.api.pushRoster); }
 /* 第 2 階段之一：班級名單（人數、空號、今天請假）放在雲端的班級裡，每台儀表板都跟它一致，再順便把人數、空號同步給這台的訂正板 */
 var cdxLink = { cid: null, unsub: null, pushT: 0 };
 function cdxLinkClass() {
@@ -9299,7 +9335,7 @@ async function cdxRefresh() {
     cdx.classes = cdxApproved() ? await cdx.api.myClasses(u.uid) : [];
     cdx.pending = cdxIsAdmin() ? (await cdx.api.pending()).filter(p => p.id !== u.uid) : [];
     const cur = cdxCur(), hit = cur && cdx.classes.find(c => c.id === cur.id); if (cur && !hit) cdxSetCur(null); else if (hit) cdxSetCur(hit);
-    cdx.err = ''; cdxLinkClass();
+    cdx.err = ''; cdxOutCheck().then(() => { cdxLinkClass(); cdxRender(); });
   } catch (e) { cdx.err = cdxMsg(e); }
   cdxRender();
 }
@@ -9307,17 +9343,17 @@ async function cdxStart() {
   if (!CDX_ON || cdx.status !== 'off') return;
   cdx.status = 'loading';
   try { await cdxLoad(); } catch (e) { cdx.status = 'fail'; cdx.err = '連不上帳號服務（' + ((e && e.message) || e) + '）'; cdxRender(); return; }
-  cdx.api.onUser(async u => { cdx.user = u || null; cdx.profile = null; cdx.classes = []; cdx.pending = []; cdx.status = u ? 'in' : 'out'; cdxLinkClass(); cdxRender(); if (u) await cdxRefresh(); });
+  cdx.api.onUser(async u => { if (!u && cdx.user && !cdxOutMark()) await cdxOutSnap(); cdx.user = u || null; cdx.profile = null; cdx.classes = []; cdx.pending = []; cdx.status = u ? 'in' : 'out'; cdxLinkClass(); cdxRender(); if (u) await cdxRefresh(); });
 }
 async function cdxDo(fn) { if (cdx.busy) return; cdx.busy = true; cdx.err = ''; cdxRender(); try { await fn(); } catch (e) { cdx.err = cdxMsg(e); } cdx.busy = false; cdxRender(); }
 function cdxAction(act, v) {
   const val = id => ((document.getElementById(id) || {}).value || '').trim();
   if (act === 'cdxGoogle') return cdxDo(() => cdx.api.google());
   if (act === 'cdxLogin' || act === 'cdxSignup') { const e = val('cdxEmail'), p = (document.getElementById('cdxPw') || {}).value || ''; if (!e || !p) { cdx.err = '請輸入 Email 和密碼'; return cdxRender(); } return cdxDo(() => act === 'cdxLogin' ? cdx.api.login(e, p) : cdx.api.signup(e, p)); }
-  if (act === 'cdxOut') return cdxDo(async () => { await cdx.api.logout(); });
+  if (act === 'cdxOut') return cdxDo(async () => { await cdxOutSnap(); await cdx.api.logout(); });
   if (act === 'cdxNew') { const n = val('cdxClassName'); if (!n) { cdx.err = '請輸入班級名稱'; return cdxRender(); } if (n.length > 20) { cdx.err = '班級名稱最多 20 個字'; return cdxRender(); }
     return cdxDo(async () => { const id = await cdx.api.newClass(cdx.user.uid, n); cdxSetCur({ id, name: n }); await cdxRefresh(); }); }
-  if (act === 'cdxUse') { const c = cdx.classes.find(x => x.id === v); if (c) { cdxSetCur(c); cdxLinkClass(); cdxRender(); } return; }
+  if (act === 'cdxUse') { const c = cdx.classes.find(x => x.id === v); if (c) { cdxSetCur(c); const o = cdxOutMark(); if (o && CD_KIND === 't' && !o.c.includes(c.id)) cdxOutClear(); cdxOutCheck().then(() => { cdxLinkClass(); cdxRender(); }); cdxRender(); } return; }
   if (act === 'cdxInvite') { const c = cdxCur(); if (!c) return; return cdxDo(async () => { cdx.invite = await cdx.api.makeInvite(c.id, c.name, cdx.user.uid); }); }
   if (act === 'cdxJoin') { const code = val('cdxCode').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) { cdx.err = '邀請碼是 6 個英文字母或數字'; return cdxRender(); }
     const label = (typeof curClass === 'function' && curClass()) ? curClass().name : '';
@@ -9341,7 +9377,7 @@ function cdxRender() {
       <div class="flex gap-2"><input class="field" id="cdxEmail" type="email" placeholder="Email" autocomplete="username" style="flex:1"></div>
       <div class="flex gap-2 mt-2"><input class="field" id="cdxPw" type="password" placeholder="密碼（至少 6 個字）" autocomplete="current-password" style="flex:1"></div>
       <div class="flex gap-2 mt-2"><button class="btn" style="flex:1" data-act="cdxLogin" ${dis}>登入</button><button class="btn" style="flex:1" data-act="cdxSignup" ${dis}>註冊新帳號</button></div>${err}
-      <p class="note mt-2">測試中：選好班級後，人數空號、任務清單和打卡、訂正板的作業、金幣、魚的收藏、個人加點、「個人」頁的小魚、課表、聯絡簿、公告，會在登入同一班的電腦之間同步，不用邀請碼。</p>`;
+      <p class="note mt-2">測試中：選好班級後，人數空號、任務清單和打卡、訂正板的作業、金幣、魚的收藏、個人加點、「個人」頁的小魚、課表、聯絡簿、公告，會在登入同一班的電腦之間同步，不用邀請碼。</p>${cdxOutMark() ? '<p class="note mt-2">現在是登出狀態。登出後在這台做的變動，再登入時會先問你要不要放進班級。</p>' : ''}`;
   } else if (cdx.status === 'in') {
     const u = cdx.user, cur = cdxCur();
     h = `<div class="info-box">已登入：<b>${E(u.email || u.displayName || '')}</b>${cdxIsAdmin() ? '　<span class="tag ok">管理者</span>' : ''}</div>`;
