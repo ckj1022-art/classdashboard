@@ -1,0 +1,923 @@
+{
+  "version": 1,
+  "actions": {
+    "takeoff": [
+      1200,
+      false
+    ],
+    "fly": [
+      1200,
+      true
+    ],
+    "land": [
+      1100,
+      false
+    ],
+    "rest": [
+      3000,
+      true
+    ]
+  },
+  "dragons": [
+    {
+      "id": "dragon-001",
+      "name": "嫩芽枝龍",
+      "body": "鹿角長頸",
+      "rendererIndex": 0,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-001.png",
+      "icon": "icons/dragon-001.png"
+    },
+    {
+      "id": "dragon-002",
+      "name": "杏蜜枝龍",
+      "body": "鹿角長頸",
+      "rendererIndex": 1,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-002.png",
+      "icon": "icons/dragon-002.png"
+    },
+    {
+      "id": "dragon-003",
+      "name": "暮紫枝龍",
+      "body": "鹿角長頸",
+      "rendererIndex": 2,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-003.png",
+      "icon": "icons/dragon-003.png"
+    },
+    {
+      "id": "dragon-004",
+      "name": "霜雪枝龍",
+      "body": "鹿角長頸",
+      "rendererIndex": 3,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-004.png",
+      "icon": "icons/dragon-004.png"
+    },
+    {
+      "id": "dragon-005",
+      "name": "珊瑚枝龍",
+      "body": "鹿角長頸",
+      "rendererIndex": 4,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-005.png",
+      "icon": "icons/dragon-005.png"
+    },
+    {
+      "id": "dragon-006",
+      "name": "星夜枝龍",
+      "body": "鹿角長頸",
+      "rendererIndex": 5,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-006.png",
+      "icon": "icons/dragon-006.png"
+    },
+    {
+      "id": "dragon-007",
+      "name": "雨青枝龍",
+      "body": "鹿角長頸",
+      "rendererIndex": 6,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-007.png",
+      "icon": "icons/dragon-007.png"
+    },
+    {
+      "id": "dragon-008",
+      "name": "琥珀枝龍",
+      "body": "鹿角長頸",
+      "rendererIndex": 7,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-008.png",
+      "icon": "icons/dragon-008.png"
+    },
+    {
+      "id": "dragon-009",
+      "name": "薔薇枝龍",
+      "body": "鹿角長頸",
+      "rendererIndex": 8,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-009.png",
+      "icon": "icons/dragon-009.png"
+    },
+    {
+      "id": "dragon-010",
+      "name": "月白枝龍",
+      "body": "鹿角長頸",
+      "rendererIndex": 9,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-010.png",
+      "icon": "icons/dragon-010.png"
+    },
+    {
+      "id": "dragon-011",
+      "name": "嫩芽霄龍",
+      "body": "雲海蛇形",
+      "rendererIndex": 10,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-011.png",
+      "icon": "icons/dragon-011.png"
+    },
+    {
+      "id": "dragon-012",
+      "name": "杏蜜霄龍",
+      "body": "雲海蛇形",
+      "rendererIndex": 11,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-012.png",
+      "icon": "icons/dragon-012.png"
+    },
+    {
+      "id": "dragon-013",
+      "name": "暮紫霄龍",
+      "body": "雲海蛇形",
+      "rendererIndex": 12,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-013.png",
+      "icon": "icons/dragon-013.png"
+    },
+    {
+      "id": "dragon-014",
+      "name": "霜雪霄龍",
+      "body": "雲海蛇形",
+      "rendererIndex": 13,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-014.png",
+      "icon": "icons/dragon-014.png"
+    },
+    {
+      "id": "dragon-015",
+      "name": "珊瑚霄龍",
+      "body": "雲海蛇形",
+      "rendererIndex": 14,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-015.png",
+      "icon": "icons/dragon-015.png"
+    },
+    {
+      "id": "dragon-016",
+      "name": "星夜霄龍",
+      "body": "雲海蛇形",
+      "rendererIndex": 15,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-016.png",
+      "icon": "icons/dragon-016.png"
+    },
+    {
+      "id": "dragon-017",
+      "name": "雨青霄龍",
+      "body": "雲海蛇形",
+      "rendererIndex": 16,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-017.png",
+      "icon": "icons/dragon-017.png"
+    },
+    {
+      "id": "dragon-018",
+      "name": "琥珀霄龍",
+      "body": "雲海蛇形",
+      "rendererIndex": 17,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-018.png",
+      "icon": "icons/dragon-018.png"
+    },
+    {
+      "id": "dragon-019",
+      "name": "薔薇霄龍",
+      "body": "雲海蛇形",
+      "rendererIndex": 18,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-019.png",
+      "icon": "icons/dragon-019.png"
+    },
+    {
+      "id": "dragon-020",
+      "name": "月白霄龍",
+      "body": "雲海蛇形",
+      "rendererIndex": 19,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-020.png",
+      "icon": "icons/dragon-020.png"
+    },
+    {
+      "id": "dragon-021",
+      "name": "嫩芽糰龍",
+      "body": "圓腹幼龍",
+      "rendererIndex": 20,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-021.png",
+      "icon": "icons/dragon-021.png"
+    },
+    {
+      "id": "dragon-022",
+      "name": "杏蜜糰龍",
+      "body": "圓腹幼龍",
+      "rendererIndex": 21,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-022.png",
+      "icon": "icons/dragon-022.png"
+    },
+    {
+      "id": "dragon-023",
+      "name": "暮紫糰龍",
+      "body": "圓腹幼龍",
+      "rendererIndex": 22,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-023.png",
+      "icon": "icons/dragon-023.png"
+    },
+    {
+      "id": "dragon-024",
+      "name": "霜雪糰龍",
+      "body": "圓腹幼龍",
+      "rendererIndex": 23,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-024.png",
+      "icon": "icons/dragon-024.png"
+    },
+    {
+      "id": "dragon-025",
+      "name": "珊瑚糰龍",
+      "body": "圓腹幼龍",
+      "rendererIndex": 24,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-025.png",
+      "icon": "icons/dragon-025.png"
+    },
+    {
+      "id": "dragon-026",
+      "name": "星夜糰龍",
+      "body": "圓腹幼龍",
+      "rendererIndex": 25,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-026.png",
+      "icon": "icons/dragon-026.png"
+    },
+    {
+      "id": "dragon-027",
+      "name": "雨青糰龍",
+      "body": "圓腹幼龍",
+      "rendererIndex": 26,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-027.png",
+      "icon": "icons/dragon-027.png"
+    },
+    {
+      "id": "dragon-028",
+      "name": "琥珀糰龍",
+      "body": "圓腹幼龍",
+      "rendererIndex": 27,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-028.png",
+      "icon": "icons/dragon-028.png"
+    },
+    {
+      "id": "dragon-029",
+      "name": "薔薇糰龍",
+      "body": "圓腹幼龍",
+      "rendererIndex": 28,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-029.png",
+      "icon": "icons/dragon-029.png"
+    },
+    {
+      "id": "dragon-030",
+      "name": "月白糰龍",
+      "body": "圓腹幼龍",
+      "rendererIndex": 29,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-030.png",
+      "icon": "icons/dragon-030.png"
+    },
+    {
+      "id": "dragon-031",
+      "name": "嫩芽蝶龍",
+      "body": "蝶翼精靈",
+      "rendererIndex": 30,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-031.png",
+      "icon": "icons/dragon-031.png"
+    },
+    {
+      "id": "dragon-032",
+      "name": "杏蜜蝶龍",
+      "body": "蝶翼精靈",
+      "rendererIndex": 31,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-032.png",
+      "icon": "icons/dragon-032.png"
+    },
+    {
+      "id": "dragon-033",
+      "name": "暮紫蝶龍",
+      "body": "蝶翼精靈",
+      "rendererIndex": 32,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-033.png",
+      "icon": "icons/dragon-033.png"
+    },
+    {
+      "id": "dragon-034",
+      "name": "霜雪蝶龍",
+      "body": "蝶翼精靈",
+      "rendererIndex": 33,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-034.png",
+      "icon": "icons/dragon-034.png"
+    },
+    {
+      "id": "dragon-035",
+      "name": "珊瑚蝶龍",
+      "body": "蝶翼精靈",
+      "rendererIndex": 34,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-035.png",
+      "icon": "icons/dragon-035.png"
+    },
+    {
+      "id": "dragon-036",
+      "name": "星夜蝶龍",
+      "body": "蝶翼精靈",
+      "rendererIndex": 35,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-036.png",
+      "icon": "icons/dragon-036.png"
+    },
+    {
+      "id": "dragon-037",
+      "name": "雨青蝶龍",
+      "body": "蝶翼精靈",
+      "rendererIndex": 36,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-037.png",
+      "icon": "icons/dragon-037.png"
+    },
+    {
+      "id": "dragon-038",
+      "name": "琥珀蝶龍",
+      "body": "蝶翼精靈",
+      "rendererIndex": 37,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-038.png",
+      "icon": "icons/dragon-038.png"
+    },
+    {
+      "id": "dragon-039",
+      "name": "薔薇蝶龍",
+      "body": "蝶翼精靈",
+      "rendererIndex": 38,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-039.png",
+      "icon": "icons/dragon-039.png"
+    },
+    {
+      "id": "dragon-040",
+      "name": "月白蝶龍",
+      "body": "蝶翼精靈",
+      "rendererIndex": 39,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-040.png",
+      "icon": "icons/dragon-040.png"
+    },
+    {
+      "id": "dragon-041",
+      "name": "嫩芽甲龍",
+      "body": "短腿岩甲",
+      "rendererIndex": 40,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-041.png",
+      "icon": "icons/dragon-041.png"
+    },
+    {
+      "id": "dragon-042",
+      "name": "杏蜜甲龍",
+      "body": "短腿岩甲",
+      "rendererIndex": 41,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-042.png",
+      "icon": "icons/dragon-042.png"
+    },
+    {
+      "id": "dragon-043",
+      "name": "暮紫甲龍",
+      "body": "短腿岩甲",
+      "rendererIndex": 42,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-043.png",
+      "icon": "icons/dragon-043.png"
+    },
+    {
+      "id": "dragon-044",
+      "name": "霜雪甲龍",
+      "body": "短腿岩甲",
+      "rendererIndex": 43,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-044.png",
+      "icon": "icons/dragon-044.png"
+    },
+    {
+      "id": "dragon-045",
+      "name": "珊瑚甲龍",
+      "body": "短腿岩甲",
+      "rendererIndex": 44,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-045.png",
+      "icon": "icons/dragon-045.png"
+    },
+    {
+      "id": "dragon-046",
+      "name": "星夜甲龍",
+      "body": "短腿岩甲",
+      "rendererIndex": 45,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-046.png",
+      "icon": "icons/dragon-046.png"
+    },
+    {
+      "id": "dragon-047",
+      "name": "雨青甲龍",
+      "body": "短腿岩甲",
+      "rendererIndex": 46,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-047.png",
+      "icon": "icons/dragon-047.png"
+    },
+    {
+      "id": "dragon-048",
+      "name": "琥珀甲龍",
+      "body": "短腿岩甲",
+      "rendererIndex": 47,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-048.png",
+      "icon": "icons/dragon-048.png"
+    },
+    {
+      "id": "dragon-049",
+      "name": "薔薇甲龍",
+      "body": "短腿岩甲",
+      "rendererIndex": 48,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-049.png",
+      "icon": "icons/dragon-049.png"
+    },
+    {
+      "id": "dragon-050",
+      "name": "月白甲龍",
+      "body": "短腿岩甲",
+      "rendererIndex": 49,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-050.png",
+      "icon": "icons/dragon-050.png"
+    },
+    {
+      "id": "dragon-051",
+      "name": "嫩芽迅龍",
+      "body": "迅足雙翼",
+      "rendererIndex": 50,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-051.png",
+      "icon": "icons/dragon-051.png"
+    },
+    {
+      "id": "dragon-052",
+      "name": "杏蜜迅龍",
+      "body": "迅足雙翼",
+      "rendererIndex": 51,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-052.png",
+      "icon": "icons/dragon-052.png"
+    },
+    {
+      "id": "dragon-053",
+      "name": "暮紫迅龍",
+      "body": "迅足雙翼",
+      "rendererIndex": 52,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-053.png",
+      "icon": "icons/dragon-053.png"
+    },
+    {
+      "id": "dragon-054",
+      "name": "霜雪迅龍",
+      "body": "迅足雙翼",
+      "rendererIndex": 53,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-054.png",
+      "icon": "icons/dragon-054.png"
+    },
+    {
+      "id": "dragon-055",
+      "name": "珊瑚迅龍",
+      "body": "迅足雙翼",
+      "rendererIndex": 54,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-055.png",
+      "icon": "icons/dragon-055.png"
+    },
+    {
+      "id": "dragon-056",
+      "name": "星夜迅龍",
+      "body": "迅足雙翼",
+      "rendererIndex": 55,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-056.png",
+      "icon": "icons/dragon-056.png"
+    },
+    {
+      "id": "dragon-057",
+      "name": "雨青迅龍",
+      "body": "迅足雙翼",
+      "rendererIndex": 56,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-057.png",
+      "icon": "icons/dragon-057.png"
+    },
+    {
+      "id": "dragon-058",
+      "name": "琥珀迅龍",
+      "body": "迅足雙翼",
+      "rendererIndex": 57,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-058.png",
+      "icon": "icons/dragon-058.png"
+    },
+    {
+      "id": "dragon-059",
+      "name": "薔薇迅龍",
+      "body": "迅足雙翼",
+      "rendererIndex": 58,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-059.png",
+      "icon": "icons/dragon-059.png"
+    },
+    {
+      "id": "dragon-060",
+      "name": "月白迅龍",
+      "body": "迅足雙翼",
+      "rendererIndex": 59,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-060.png",
+      "icon": "icons/dragon-060.png"
+    },
+    {
+      "id": "dragon-061",
+      "name": "嫩芽潮龍",
+      "body": "深潭鰭尾",
+      "rendererIndex": 60,
+      "habitat": "水岸",
+      "sprite": "sprites/dragon-061.png",
+      "icon": "icons/dragon-061.png"
+    },
+    {
+      "id": "dragon-062",
+      "name": "杏蜜潮龍",
+      "body": "深潭鰭尾",
+      "rendererIndex": 61,
+      "habitat": "水岸",
+      "sprite": "sprites/dragon-062.png",
+      "icon": "icons/dragon-062.png"
+    },
+    {
+      "id": "dragon-063",
+      "name": "暮紫潮龍",
+      "body": "深潭鰭尾",
+      "rendererIndex": 62,
+      "habitat": "水岸",
+      "sprite": "sprites/dragon-063.png",
+      "icon": "icons/dragon-063.png"
+    },
+    {
+      "id": "dragon-064",
+      "name": "霜雪潮龍",
+      "body": "深潭鰭尾",
+      "rendererIndex": 63,
+      "habitat": "水岸",
+      "sprite": "sprites/dragon-064.png",
+      "icon": "icons/dragon-064.png"
+    },
+    {
+      "id": "dragon-065",
+      "name": "珊瑚潮龍",
+      "body": "深潭鰭尾",
+      "rendererIndex": 64,
+      "habitat": "水岸",
+      "sprite": "sprites/dragon-065.png",
+      "icon": "icons/dragon-065.png"
+    },
+    {
+      "id": "dragon-066",
+      "name": "星夜潮龍",
+      "body": "深潭鰭尾",
+      "rendererIndex": 65,
+      "habitat": "水岸",
+      "sprite": "sprites/dragon-066.png",
+      "icon": "icons/dragon-066.png"
+    },
+    {
+      "id": "dragon-067",
+      "name": "雨青潮龍",
+      "body": "深潭鰭尾",
+      "rendererIndex": 66,
+      "habitat": "水岸",
+      "sprite": "sprites/dragon-067.png",
+      "icon": "icons/dragon-067.png"
+    },
+    {
+      "id": "dragon-068",
+      "name": "琥珀潮龍",
+      "body": "深潭鰭尾",
+      "rendererIndex": 67,
+      "habitat": "水岸",
+      "sprite": "sprites/dragon-068.png",
+      "icon": "icons/dragon-068.png"
+    },
+    {
+      "id": "dragon-069",
+      "name": "薔薇潮龍",
+      "body": "深潭鰭尾",
+      "rendererIndex": 68,
+      "habitat": "水岸",
+      "sprite": "sprites/dragon-069.png",
+      "icon": "icons/dragon-069.png"
+    },
+    {
+      "id": "dragon-070",
+      "name": "月白潮龍",
+      "body": "深潭鰭尾",
+      "rendererIndex": 69,
+      "habitat": "水岸",
+      "sprite": "sprites/dragon-070.png",
+      "icon": "icons/dragon-070.png"
+    },
+    {
+      "id": "dragon-071",
+      "name": "嫩芽絨龍",
+      "body": "長耳絨獸",
+      "rendererIndex": 70,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-071.png",
+      "icon": "icons/dragon-071.png"
+    },
+    {
+      "id": "dragon-072",
+      "name": "杏蜜絨龍",
+      "body": "長耳絨獸",
+      "rendererIndex": 71,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-072.png",
+      "icon": "icons/dragon-072.png"
+    },
+    {
+      "id": "dragon-073",
+      "name": "暮紫絨龍",
+      "body": "長耳絨獸",
+      "rendererIndex": 72,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-073.png",
+      "icon": "icons/dragon-073.png"
+    },
+    {
+      "id": "dragon-074",
+      "name": "霜雪絨龍",
+      "body": "長耳絨獸",
+      "rendererIndex": 73,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-074.png",
+      "icon": "icons/dragon-074.png"
+    },
+    {
+      "id": "dragon-075",
+      "name": "珊瑚絨龍",
+      "body": "長耳絨獸",
+      "rendererIndex": 74,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-075.png",
+      "icon": "icons/dragon-075.png"
+    },
+    {
+      "id": "dragon-076",
+      "name": "星夜絨龍",
+      "body": "長耳絨獸",
+      "rendererIndex": 75,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-076.png",
+      "icon": "icons/dragon-076.png"
+    },
+    {
+      "id": "dragon-077",
+      "name": "雨青絨龍",
+      "body": "長耳絨獸",
+      "rendererIndex": 76,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-077.png",
+      "icon": "icons/dragon-077.png"
+    },
+    {
+      "id": "dragon-078",
+      "name": "琥珀絨龍",
+      "body": "長耳絨獸",
+      "rendererIndex": 77,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-078.png",
+      "icon": "icons/dragon-078.png"
+    },
+    {
+      "id": "dragon-079",
+      "name": "薔薇絨龍",
+      "body": "長耳絨獸",
+      "rendererIndex": 78,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-079.png",
+      "icon": "icons/dragon-079.png"
+    },
+    {
+      "id": "dragon-080",
+      "name": "月白絨龍",
+      "body": "長耳絨獸",
+      "rendererIndex": 79,
+      "habitat": "草地",
+      "sprite": "sprites/dragon-080.png",
+      "icon": "icons/dragon-080.png"
+    },
+    {
+      "id": "dragon-081",
+      "name": "嫩芽翎龍",
+      "body": "羽冠鳥龍",
+      "rendererIndex": 80,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-081.png",
+      "icon": "icons/dragon-081.png"
+    },
+    {
+      "id": "dragon-082",
+      "name": "杏蜜翎龍",
+      "body": "羽冠鳥龍",
+      "rendererIndex": 81,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-082.png",
+      "icon": "icons/dragon-082.png"
+    },
+    {
+      "id": "dragon-083",
+      "name": "暮紫翎龍",
+      "body": "羽冠鳥龍",
+      "rendererIndex": 82,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-083.png",
+      "icon": "icons/dragon-083.png"
+    },
+    {
+      "id": "dragon-084",
+      "name": "霜雪翎龍",
+      "body": "羽冠鳥龍",
+      "rendererIndex": 83,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-084.png",
+      "icon": "icons/dragon-084.png"
+    },
+    {
+      "id": "dragon-085",
+      "name": "珊瑚翎龍",
+      "body": "羽冠鳥龍",
+      "rendererIndex": 84,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-085.png",
+      "icon": "icons/dragon-085.png"
+    },
+    {
+      "id": "dragon-086",
+      "name": "星夜翎龍",
+      "body": "羽冠鳥龍",
+      "rendererIndex": 85,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-086.png",
+      "icon": "icons/dragon-086.png"
+    },
+    {
+      "id": "dragon-087",
+      "name": "雨青翎龍",
+      "body": "羽冠鳥龍",
+      "rendererIndex": 86,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-087.png",
+      "icon": "icons/dragon-087.png"
+    },
+    {
+      "id": "dragon-088",
+      "name": "琥珀翎龍",
+      "body": "羽冠鳥龍",
+      "rendererIndex": 87,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-088.png",
+      "icon": "icons/dragon-088.png"
+    },
+    {
+      "id": "dragon-089",
+      "name": "薔薇翎龍",
+      "body": "羽冠鳥龍",
+      "rendererIndex": 88,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-089.png",
+      "icon": "icons/dragon-089.png"
+    },
+    {
+      "id": "dragon-090",
+      "name": "月白翎龍",
+      "body": "羽冠鳥龍",
+      "rendererIndex": 89,
+      "habitat": "樹枝",
+      "sprite": "sprites/dragon-090.png",
+      "icon": "icons/dragon-090.png"
+    },
+    {
+      "id": "dragon-091",
+      "name": "嫩芽嶺龍",
+      "body": "古樹巨翼",
+      "rendererIndex": 90,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-091.png",
+      "icon": "icons/dragon-091.png"
+    },
+    {
+      "id": "dragon-092",
+      "name": "杏蜜嶺龍",
+      "body": "古樹巨翼",
+      "rendererIndex": 91,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-092.png",
+      "icon": "icons/dragon-092.png"
+    },
+    {
+      "id": "dragon-093",
+      "name": "暮紫嶺龍",
+      "body": "古樹巨翼",
+      "rendererIndex": 92,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-093.png",
+      "icon": "icons/dragon-093.png"
+    },
+    {
+      "id": "dragon-094",
+      "name": "霜雪嶺龍",
+      "body": "古樹巨翼",
+      "rendererIndex": 93,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-094.png",
+      "icon": "icons/dragon-094.png"
+    },
+    {
+      "id": "dragon-095",
+      "name": "珊瑚嶺龍",
+      "body": "古樹巨翼",
+      "rendererIndex": 94,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-095.png",
+      "icon": "icons/dragon-095.png"
+    },
+    {
+      "id": "dragon-096",
+      "name": "星夜嶺龍",
+      "body": "古樹巨翼",
+      "rendererIndex": 95,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-096.png",
+      "icon": "icons/dragon-096.png"
+    },
+    {
+      "id": "dragon-097",
+      "name": "雨青嶺龍",
+      "body": "古樹巨翼",
+      "rendererIndex": 96,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-097.png",
+      "icon": "icons/dragon-097.png"
+    },
+    {
+      "id": "dragon-098",
+      "name": "琥珀嶺龍",
+      "body": "古樹巨翼",
+      "rendererIndex": 97,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-098.png",
+      "icon": "icons/dragon-098.png"
+    },
+    {
+      "id": "dragon-099",
+      "name": "薔薇嶺龍",
+      "body": "古樹巨翼",
+      "rendererIndex": 98,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-099.png",
+      "icon": "icons/dragon-099.png"
+    },
+    {
+      "id": "dragon-100",
+      "name": "月白嶺龍",
+      "body": "古樹巨翼",
+      "rendererIndex": 99,
+      "habitat": "岩台",
+      "sprite": "sprites/dragon-100.png",
+      "icon": "icons/dragon-100.png"
+    }
+  ]
+}

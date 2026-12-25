@@ -3253,25 +3253,52 @@ try { if (window.top !== window) document.documentElement.classList.add('emb'); 
 const FM_Q = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new Map(); } })();   // 科任版用 ?k=每班自己的培育場&d=s&c=班級代號
 const FM_KEY = /^[\w-]{1,40}$/.test(FM_Q.get('k') || '') ? FM_Q.get('k') : 'fishFarm1', FM_SUBJ = FM_Q.get('d') === 's', FM_CLS = FM_Q.get('c') || '';
 const DASH_KEY = FM_SUBJ ? 'class-dashboard-subject-v1' : 'aquarium-classroom-v1', FM_UNDO = FM_KEY === 'fishFarm1' ? 'fishFarmUndo' : FM_KEY + '-undo';
+const FM_RSBAK = FM_KEY === 'fishFarm1' ? 'fishFarmRestartBak' : FM_KEY + '-restartBak';   // 科任版每班各自備份
 const FM_EVO = [0, 15, 40], FM_STAGE = ['幼魚', '成魚', '王者'], FM_SCOL = ['#5aaed0', '#3f78d8', '#e09a10'], FM_CAP = [60, 80, 99];
 let FARM = { n:26, names:{}, kids:{}, teams:4, wOff:0, week:null, boss:null, bossWins:0, hist:[], bsync:{}, hall:[], log:[], cls:'', tix:3, fmode:'auto', buff:0, bait:0, decor:{} };
 try { const s = JSON.parse(localStorage.getItem(FM_KEY) || 'null'); if (s) FARM = Object.assign(FARM, s); } catch (e) {}
 /* 小魚資料三方合併（雲端同步用）：以「上次同步的版本」比對，兩邊各自改的都留下 */
+/* 每位同學記著「哪幾筆加點已經算進小魚」（bset：加點編號 → 點數，0＝已撤銷；bfl：比這更早的都算過了）。
+   兩台各自加點時點數相加；同一筆兩台都帶入過，只算一次 */
+function farmKid(b, l, r, ex) {
+  const J = x => JSON.stringify(x === undefined ? null : x); if (!l) return r; if (!r) return l;
+  if (J(l) === J(r)) return r; if (b && J(l) === J(b)) return r; if (b && J(r) === J(b)) return l;
+  const B = b || { pts: 0, st: {}, at: r.at }, nw = b && l.at !== b.at, nr = b && r.at !== b.at, rk = k => (k.stage || 0) * 100 + (k.aw || 0) * 10 + (k.sid !== 'proto' ? 1 : 0);
+  const W = nr ? r : nw ? l : rk(l) > rk(r) || (!b && rk(l) === rk(r) && (l.pts || 0) > (r.pts || 0)) ? l : r, o = {}, whole = nr || nw || !b;
+  const D = k => (+l[k] || 0) + (+r[k] || 0) - (+B[k] || 0);
+  new Set([...Object.keys(W), ...Object.keys(r), ...Object.keys(l)]).forEach(k => { const v = whole ? W[k] : J(l[k]) === J(B[k]) ? r[k] : J(r[k]) === J(B[k]) ? l[k] : W[k]; if (v !== undefined) o[k] = v; });
+  o.pts = Math.max(0, D('pts') - ex); if (!b) return o;
+  ['tro', 'wins', 'troSpent'].forEach(k => { if (k in o) o[k] = Math.max(0, D(k)); });
+  if (!whole && l.st && r.st) { const cap = [60, 80, 99][o.stage || 0] || 99, st = {}; for (const x in r.st) { const lv = +l.st[x] || 0, rv = +r.st[x] || 0, bv = +((B.st || {})[x]) || 0; st[x] = ex > 0 && lv >= bv && rv >= bv || l.stage !== r.stage ? Math.max(lv, rv) : Math.max(1, Math.min(Math.max(cap, lv, rv), lv + rv - bv)); } o.st = st; }
+  return o;
+}
+function farmSets(b, l, r) {   // 合併「已經算過的加點」，並算出兩台重複算了幾點
+  const out = { bset: {}, bfl: {}, ex: {} }, S = [b, l, r].map(x => (x && x.bset) || {}), F = [b, l, r].map(x => (x && x.bfl) || {}), c = v => v > 0 ? v : 0;
+  F.slice(1).forEach(f => { for (const s in f) out.bfl[s] = Math.max(+out.bfl[s] || 0, +f[s] || 0); });
+  new Set([...Object.keys(S[1]), ...Object.keys(S[2])]).forEach(s => { const bs = S[0][s] || {}, ls = S[1][s] || {}, rs = S[2][s] || {}, fl = +out.bfl[s] || 0, o = {}; let ex = 0;
+    [...new Set([...Object.keys(ls), ...Object.keys(rs)])].map(Number).sort((x, y) => x - y).forEach(a => { const bv = bs[a], lv = a in ls ? ls[a] : bv, rv = a in rs ? rs[a] : bv;
+      const m = lv === rv ? lv : lv === bv ? rv : rv === bv ? lv : lv === 0 || rv === 0 ? 0 : lv < 0 ? lv : rv < 0 ? rv : rv;
+      ex += c(lv) + c(rv) - c(bv) - c(m); if (a > fl) o[a] = m; });
+    out.bset[s] = o; if (ex) out.ex[s] = ex; });
+  return out;
+}
 function farmMerge(b, l, r) {
-  if (!b) return r; const J = x => JSON.stringify(x === undefined ? null : x), o = {};
+  if (!b) return r; const J = x => JSON.stringify(x === undefined ? null : x), o = {}, Z = farmSets(b, l || {}, r || {});
   const ob3 = (bb, ll, rr) => J(ll) !== J(bb) ? ll : rr;
-  const per = (bb, ll, rr) => { bb = bb || {}; ll = ll || {}; rr = rr || {}; const out = {}; new Set([...Object.keys(ll), ...Object.keys(rr), ...Object.keys(bb)]).forEach(k => { const lv = ll[k], rv = rr[k], bv = bb[k];
-    if (!(k in ll) && (k in bb)) { if (J(rv) === J(bv)) return; out[k] = rv; return; }   // 這台刪掉、雲端沒改 → 刪
+  const per = (bb, ll, rr, f) => { bb = bb || {}; ll = ll || {}; rr = rr || {}; const out = {}; new Set([...Object.keys(ll), ...Object.keys(rr), ...Object.keys(bb)]).forEach(k => { const lv = ll[k], rv = rr[k], bv = bb[k];
+    if (!(k in ll) && (k in bb)) { if (J(rv) === J(bv)) return; if (rv !== undefined) out[k] = rv; return; }   // 這台刪掉、雲端沒改 → 刪
     if (!(k in rr) && (k in bb)) { if (J(lv) === J(bv)) return; out[k] = lv; return; }
-    const v = ob3(bv, lv, rv); if (v !== undefined) out[k] = v; }); return out; };
+    const v = f ? f(bv, lv, rv, k) : ob3(bv, lv, rv); if (v !== undefined) out[k] = v; }); return out; };
   const arr = (bb, ll, rr, key) => { const K = a => new Map((a || []).map(x => [key(x), x])), bm = K(bb), lm = K(ll), seen = new Set(), out = [];
     for (const x of rr || []) { const k = key(x); if (seen.has(k)) continue; seen.add(k); if (bm.has(k) && !lm.has(k)) continue; out.push(x); }
     for (const x of ll || []) { const k = key(x); if (seen.has(k) || bm.has(k)) continue; seen.add(k); out.push(x); } return out; };
-  new Set([...Object.keys(l || {}), ...Object.keys(r || {})]).forEach(k => {
-    if (k === 'kids' || k === 'names') o[k] = per(b[k], l[k], r[k]);
+  new Set([...Object.keys(r || {}), ...Object.keys(l || {})]).forEach(k => {
+    if (k === 'kids') o[k] = per(b[k], l[k], r[k], (bv, lv, rv, s) => farmKid(bv, lv, rv, Z.ex[s] || 0));
+    else if (k === 'names') o[k] = per(b[k], l[k], r[k]);
+    else if (k === 'bset' || k === 'bfl') o[k] = Z[k];
     else if (k === 'log') o[k] = arr(b[k], l[k], r[k], x => `${x.t}|${x.s}|${x.n}|${x.r}`).sort((x, y) => (y.t || 0) - (x.t || 0)).slice(0, 500);
     else if (k === 'hall' || k === 'hist') o[k] = arr(b[k], l[k], r[k], x => J(x));
-    else if (k === 'bsync') { const m = Object.assign({}, r[k] || {}); for (const s in (l[k] || {})) m[s] = Math.max(+m[s] || 0, +l[k][s] || 0); o[k] = m; }
+    else if (k === 'bsync' || k === 'bsn') { const m = Object.assign({}, r[k] || {}); for (const s in (l[k] || {})) m[s] = Math.max(+m[s] || 0, +l[k][s] || 0); o[k] = m; }
     else o[k] = ob3(b[k], l[k], r[k]);
   });
   return o;
@@ -3299,7 +3326,7 @@ function dashState(){ try { let s = JSON.parse(localStorage.getItem(DASH_KEY) ||
   return s && Array.isArray(s.students) ? s : null; } catch (e) { return null; } }
 if (!localStorage.getItem(FM_KEY)){ const d = dashState(); if (d) FARM.n = d.students.length; }
 /* 人數和空號跟著班級儀表板（儀表板改人數、或登入後從雲端帶來人數，這裡也一起變）；已經有的魚不會刪 */
-function fmFollowDash(){ try { const d = dashState(); if (!d) return false; const n = Math.max(1, Math.min(40, parseInt(d.settings && d.settings.classSize) || d.students.length || FARM.n));
+function fmFollowDash(){ try { const d = dashState(); if (!d) return false; const n = Math.max(1, Math.min(50, parseInt(d.settings && d.settings.classSize) || d.students.length || FARM.n));
   const em = (Array.isArray(d.emptySeats) ? d.emptySeats : []).filter(x => x <= n).sort((a, b) => a - b), ch = n !== FARM.n || JSON.stringify(em) !== JSON.stringify(FARM.empty || []);
   if (ch){ FARM.n = n; FARM.empty = em; fmSave(); } return ch; } catch (e) { return false; } }
 const fmEmpty = s => (FARM.empty || []).includes(s);
@@ -3458,14 +3485,52 @@ function drawFarmBg(){
 addEventListener('resize', () => { if ($('#farm').classList.contains('on')) drawFarmBg(); });
 function openFarm(v){ fmFollowDash(); fmWeek(); FM.view = v || 'grid'; const fm = $('#farm'); fm.classList.add('on'); if (ROOM.on){ fm.classList.remove('boot'); void fm.offsetWidth; fm.classList.add('boot'); setTimeout(() => fm.classList.remove('boot'), 700); } renderFarm(); drawDecor();  setTimeout(fmAutoBonus, 600); }
 /* 儀表板的「個人加點」自動帶進來：不用再按「帶入儀表板加點」。只有已經有小魚的座號才帶入，還沒有小魚的等有了再帶 */
+/* ===== 加點統一：小魚點數和儀表板的兌換點數一起加 =====
+   每一筆加點用「時間」當編號，FARM.bset[座號][編號]＝已經算進小魚的點數（0＝撤銷了，負的＝舊版已經算過）。
+   在這一頁加的點，寫通知（FM_KEY-o-…）給儀表板收進兌換點；儀表板撤銷的，也用通知（FM_KEY-u-…）告訴這一頁扣回 */
+const FM_O = FM_KEY + '-o-', FM_U = FM_KEY + '-u-', FM_KEEP = 30 * 864e5; let fmSeq = 0, fmLastAt = 0;
+const fmNow = () => (fmLastAt = Math.max(Date.now(), fmLastAt + 1));
+const fmHash = k => { const t = JSON.stringify(k); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+const fmReason2 = r => String(r || '加點').slice(0, 20);
+function fmTell(list){ if (!list.length || !dashState()) return; try { localStorage.setItem(FM_O + Date.now().toString(36) + '-' + String(++fmSeq).padStart(4, '0'), JSON.stringify(list)); } catch (e) {} }
+function fmMark(s, at, v){ if (!FARM.bset) FARM.bset = {}; const B = FARM.bset[s] || {}, o = {}; B[at] = v; Object.keys(B).map(Number).sort((a, b) => a - b).forEach(a => { o[a] = B[a]; }); FARM.bset[s] = o; }
+const fmMarkOf = (s, at) => ((FARM.bset || {})[s] || {})[at];
+function fmMig(s, bs){                               // 第一次用新算法：以前帶入過的都當成算過了；舊版電腦帶入的也認得出來
+  ['bsync', 'bset', 'bfl', 'bsn'].forEach(k => { if (!FARM[k]) FARM[k] = {}; }); const w = +FARM.bsync[s] || 0;
+  if (FARM.bfl[s] === undefined){ FARM.bfl[s] = w; FARM.bsn[s] = w; return true; }
+  const n = +FARM.bsn[s] || 0; if (w <= n) return false;
+  (bs || []).forEach(x => { if (x.at > n && x.at <= w && x.at > FARM.bfl[s] && fmMarkOf(s, x.at) === undefined) fmMark(s, x.at, -(+x.pts || 1)); }); FARM.bsn[s] = w; return true; }
+function fmWater(s, at){ if (at > (+FARM.bsync[s] || 0)) FARM.bsync[s] = at; FARM.bsn[s] = FARM.bsync[s]; }
+const fmBonusOf = (d, s) => ((d && d.students[s - 1] && d.students[s - 1].bonus) || []).filter(x => x && x.at > 0);
+function fmLogDrop(s, at, p){ const L = FARM.log || [], i = L.findIndex(x => +x.s === +s && x.i && x.i.includes(at)); if (i < 0) return; const x = L[i];
+  if (x.i.length < 2 || x.n <= p) L.splice(i, 1); else L[i] = Object.assign({}, x, { n:x.n - p, i:x.i.filter(a => a !== at) }); }
+const fmFresh = () => { try { const c = localStorage.getItem(FM_KEY); if (c && c !== fmRaw) fmSave(); } catch (e) {} };   // 先拿到最新的小魚（儀表板剛從雲端寫進來的），再算哪幾筆還沒帶入
+function fmPullUndo(){                               // 儀表板撤銷的加點：小魚跟著扣回；撤銷的扣點：小魚加回來
+  const ks = []; try { for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k && k.startsWith(FM_U)) ks.push(k); } } catch (e) { return 0; } if (!ks.length || !FARM || !FARM.kids) return 0;
+  fmFresh(); ks.sort(); let n = 0; const d = dashState();
+  ks.forEach(key => { let L = null; try { L = JSON.parse(localStorage.getItem(key)); } catch (e) {} (Array.isArray(L) ? L : []).forEach(o => { const s = +o.s, at = +o.at, p = Math.max(0, Math.round(+o.p || 0)), k = FARM.kids[s]; if (!s || !at) return;
+    fmMig(s, fmBonusOf(d, s));
+    if (o.sub){ if (k){ k.pts = (k.pts || 0) + p; n++; } FARM.log = (FARM.log || []).filter(x => !(+x.s === s && x.u === at)); return; }
+    const old = at <= (+FARM.bfl[s] || 0), v = fmMarkOf(s, at); if (v === 0) return; if (!old) fmMark(s, at, 0); if (!old && v === undefined) return;   // 還沒算進小魚：記下來，之後也不會帶入
+    if (!k) return; const q = v ? Math.abs(v) : p, ui = FM.undo.findIndex(u => u._i && u._i[s] && u._i[s].length === 1 && u._i[s][0] === at), u = FM.undo[ui];
+    if (u && u._h && u._h[s] === fmHash(k)) FARM.kids[s] = JSON.parse(u[s]); else k.pts = Math.max(0, (k.pts || 0) - q);   // 之後沒有別的變化：連能力一起回到加點前
+    if (u){ delete u[s]; delete u._i[s]; if (!Object.keys(u).some(x => x[0] !== '_')) FM.undo.splice(ui, 1); }
+    fmLogDrop(s, at, q); n++; }); });
+  fmSave(); fmUndoSave(); ks.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); return n; }
 function fmAutoBonus(){ try {
-  const d = dashState(); if (!d || !FARM || !FARM.kids) return; FARM.bsync = FARM.bsync || {};
-  const add = []; let tot = 0;
-  d.students.forEach((st, i) => { const s = i + 1; if (!FARM.kids[s]) return; const last = FARM.bsync[s] || 0, b = (st.bonus || []).filter(x => x && x.at > last); if (!b.length) return;
-    FARM.bsync[s] = Math.max(...b.map(x => x.at)); const p = b.reduce((a, x) => a + (+x.pts || 1), 0); if (p > 0){ add.push([s, p]); tot += p; } });
-  if (!add.length) return; fmSave(); add.forEach(([s, p]) => fmAdd([s], p, null, '儀表板加點'));
-  try { renderFarm(); } catch (e) {} fmToast(`已帶入儀表板加點：${add.length} 位同學、共 ${tot} 分`);
-} catch (e) {} }
+  if (!FARM || !FARM.kids) return 0; fmFresh(); const un = fmPullUndo(), d = dashState(); if (!d){ if (un) renderFarm(); return 0; }
+  const add = [], lim = Date.now() - FM_KEEP; let tot = 0, dirty = false;
+  d.students.forEach((st, i) => { const s = i + 1; if (!FARM.kids[s]) return; const bs = fmBonusOf(d, s); if (!bs.length && FARM.bfl && FARM.bfl[s] !== undefined) return;
+    if (fmMig(s, bs)) dirty = true; const fl = +FARM.bfl[s] || 0, by = {};
+    bs.forEach(x => { if (x.at > fl && fmMarkOf(s, x.at) === undefined){ const y = by[x.at] || (by[x.at] = { p:0, w:x.why }); y.p += Math.round(+x.pts || 1); } });
+    const at = Object.keys(by).map(Number).sort((a, b) => a - b), p = at.reduce((a, x) => a + by[x].p, 0); if (!at.length || p <= 0) return;
+    at.forEach(a => { fmMark(s, a, by[a].p); fmWater(s, a); }); const w = [...new Set(at.map(a => by[a].w || ''))]; add.push([s, p, at, w.length === 1 && w[0] && w[0] !== '累計' ? w[0] : '儀表板加點']); tot += p; });
+  for (const s in FARM.bset || {}){ const B = FARM.bset[s], old = Object.keys(B).map(Number).filter(a => a < lim); if (old.length){ old.forEach(a => delete B[a]); FARM.bfl[s] = Math.max(+FARM.bfl[s] || 0, ...old); dirty = true; } }   // 一個月以前的不用一筆一筆記
+  if (!add.length){ if (dirty) fmSave(); if (un) renderFarm(); return 0; }
+  add.forEach(([s, p, at, w]) => fmAdd([s], p, null, w, { sys:true, ids:{ [s]:at } }));
+  try { renderFarm(); } catch (e) {} fmToast(`已帶入儀表板加點：${add.length} 位同學、共 ${tot} 分`); return tot;
+} catch (e) { console.warn('帶入加點失敗', e); return 0; } }
+window.addEventListener('storage', e => { if (e.key && e.newValue && e.key.startsWith(FM_U)){ clearTimeout(window.__fmPU); window.__fmPU = setTimeout(() => { try { if (fmPullUndo()){ renderFarm(); miniAll(true); } } catch (x) {} }, 120); } });
 window.addEventListener('storage', e => { if (e.key === DASH_KEY && $('#farm') && $('#farm').classList.contains('on')) { clearTimeout(window.__fmAB); window.__fmAB = setTimeout(() => { if (fmFollowDash()) { try { renderFarm(); } catch (x) {} } fmAutoBonus(); }, 800); } });
 
 /* ---------- 點船艙的「班級魚群系統」螢幕：鏡頭先推近螢幕，再像打開老電視一樣（一條亮線 → 撐開 → 閃一下）進到培育場；關掉時反過來 ---------- */
@@ -3739,9 +3804,17 @@ function renderSide(){                               // 右側快速加點
   if (side.querySelector('#sdNext')) side.querySelector('#sdNext').onclick = () => { const ks = fmKids(), i = ks.indexOf(FM.cur); FM.cur = ks[(i + 1) % ks.length]; $('#fmBody').querySelectorAll('[data-seat]').forEach(x => x.classList.toggle('cur', +x.dataset.seat === FM.cur)); const el = $('#fmBody').querySelector(`[data-seat="${FM.cur}"]`); if (el) el.scrollIntoView({ block:'nearest' }); renderSide(); };
   side.querySelector('#fmUndo').onclick = fmUndo; side.querySelector('#sdMore').onclick = () => { FM.view = 'log'; renderFarm(); };
 }
-function fmUndo(){ const u = FM.undo.pop(); if (!u) return fmToast('沒有可以復原的加點了'); for (const k in u) if (k[0] !== '_') FARM.kids[k] = JSON.parse(u[k]); if (u._t) FARM.log = (FARM.log || []).filter(x => x.t !== u._t); else FARM.log.splice(0, u._log || 0); fmSave(); fmUndoSave(); fmUndoBar(); fmToast('↶ 已復原：' + (u._m || '上一次加點')); renderFarm(); }
+function fmUndo(){                                   // 復原最後一次加點／扣點：小魚和兌換點數一起回去；中間小魚又有別的變化，就只把那幾點加減回去
+  if (!fmGate()) return; const u = FM.undo.pop(); if (!u) return fmToast('沒有可以復原的加點了'); const tell = [], t = Date.now();
+  for (const s in u){ if (s[0] === '_') continue; const cur = FARM.kids[s], ids = (u._i && u._i[s]) || [], live = ids.filter(a => fmMarkOf(s, a) !== 0), sd = u._s && u._s[s];
+    if (ids.length && !live.length) continue;   // 已經在儀表板撤銷過了
+    if (!u._h || !cur || (u._h[s] === fmHash(cur) && live.length === ids.length)) FARM.kids[s] = JSON.parse(u[s]);
+    else cur.pts = Math.max(0, (cur.pts || 0) + (sd ? sd : -(live.length ? live.reduce((a, x) => a + Math.abs(fmMarkOf(s, x) || 0), 0) : u._n || 0)));
+    live.forEach(a => { tell.push({ k:'del', s:+s, at:a, p:Math.abs(fmMarkOf(s, a) || 0), t }); if (a > (+(FARM.bfl || {})[s] || 0)) fmMark(s, a, 0); });
+    if (sd) tell.push({ k:'unsub', s:+s, at:u._t, t }); }
+  if (u._t) FARM.log = (FARM.log || []).filter(x => x.t !== u._t); else FARM.log.splice(0, u._log || 0); fmSave(); fmUndoSave(); fmTell(tell); fmUndoBar(); fmToast('↶ 已復原：' + (u._m || '上一次加點')); renderFarm(); }
 /* ===== 🫧 小泡泡加分：視窗縮很小（或按「🫧 小泡泡」浮出成永遠在最上層的小視窗）時，只剩座號泡泡，方便老師一邊開電子書一邊加分 ===== */
-const MINI = { amt:1, pip:null, force:false, sig:'', picked:new Set(), last:0, win:0, rolling:false };
+const MINI = { ok:false, act:false, amt:1, pip:null, force:false, sig:'', picked:new Set(), last:0, win:0, rolling:false };
 const MINI_CSS = `
 .mbWrap{position:fixed;inset:0;z-index:9000;display:flex;padding:8px;box-sizing:border-box;background:linear-gradient(180deg,rgba(40,110,140,.55),rgba(14,50,70,.7));font-family:'PingFang TC','Microsoft JhengHei','Noto Sans TC',system-ui,sans-serif;color:#dbe9f2;user-select:none;-webkit-user-select:none}
 .mbPanel{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:12px 12px 8px;border-radius:16px;background:rgba(22,48,68,.72);border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
@@ -3806,11 +3879,11 @@ function miniRender(root, force){
     const gp = W < 260 ? 5 : 8; g.style.rowGap = gp + 'px'; for (; bb > 24; bb--){ cc = Math.max(1, Math.floor((W + gp) / (bb + gp))); if (Math.ceil(n / cc) * (bb + gp) - gp <= H) break; }
     g.style.setProperty('--b', bb + 'px'); g.style.gridTemplateColumns = `repeat(${cc},${bb}px)`; g.style.columnGap = Math.max(gp, Math.floor((W - cc * bb) / Math.max(cc, 1))) + 'px'; }
   root.querySelectorAll('[data-a]').forEach(x => x.onclick = () => { MINI.amt = +x.dataset.a; miniRender(root, true); });
-  root.querySelector('[data-u]').onclick = () => { fmUndo(); miniAll(true); };
+  root.querySelector('[data-u]').onclick = () => { MINI.act = true; try { fmUndo(); } finally { MINI.act = false; } miniAll(true); };
   root.querySelector('[data-x]').onclick = () => miniExit();
   root.querySelector('[data-r]').onclick = () => miniRoll(root);
   if (MINI.win) miniWin(root);
-  root.querySelectorAll('.mb').forEach(x => x.onclick = () => { const s = +x.dataset.s; fmAdd([s], MINI.amt, null, fmReason()); miniAll(true);
+  root.querySelectorAll('.mb').forEach(x => x.onclick = () => { const s = +x.dataset.s; const p0 = (FARM.kids[s] || {}).pts; MINI.act = true; try { fmAdd([s], MINI.amt, null, fmReason()); } finally { MINI.act = false; } if ((FARM.kids[s] || {}).pts === p0){ const mm = root.querySelector('.mbMsg'); if (mm) mm.textContent = '已上鎖：請在大螢幕輸入教師密碼'; return; } miniAll(true);
     const nb = root.querySelector(`.mb[data-s="${s}"]`); if (nb){ nb.dataset.p = MINI.amt; nb.classList.add('pop'); } const m = root.querySelector('.mbMsg'); if (m) m.textContent = `✓ ${fmName(s)} +${MINI.amt}（${fmReason()}）`; });
 }
 function miniRoll(root){                              // 小視窗的「抽號」：泡泡輪流亮、慢慢停下，再把抽到的座號放大；這次開小視窗抽過的先不重複
@@ -3846,7 +3919,7 @@ function miniAttach(w, opt){                          // 把座號泡泡畫進�
 window.miniAttach = miniAttach;
 function miniPipApi(){ try { if (window.top !== window && window.top.documentPictureInPicture) return window.top.documentPictureInPicture; } catch (e) {} return window.documentPictureInPicture || null; }   // 放在儀表板裡面時，要由最外層開小視窗
 async function miniOpen(){                            // 🫧 浮出：Chrome／Edge 會開一個永遠在最上層的小視窗；不支援的瀏覽器就改成在本頁顯示小泡泡（把視窗縮小即可）
-  if (MINI.pip && !MINI.pip.closed){ fmToast('小視窗已經開著了'); return; }
+  if (MINI.pip && !MINI.pip.closed){ fmToast('小視窗已經開著了'); return; } if (!fmGate()) return; MINI.ok = true;
   const P = miniPipApi();
   if (P){
     try { const w = await P.requestWindow({ width:320, height:440 }); miniAttach(w); return; } catch (e) {} }
@@ -3862,8 +3935,8 @@ function fmSetTotal(s, v){                           // 直接改總分：加高
   const k = FARM.kids[s]; v = Math.round(+v); if (!k || !isFinite(v) || v < 0) return fmToast('請輸入 0 以上的數字');
   v = Math.min(9999, v); const d = v - k.pts; if (!d){ renderSide(); return; }
   if (d > 0) return fmAdd([s], d, null, '修改總分');
-  const snap = { [s]:JSON.stringify(k) }, now = Date.now(); k.pts = v;
-  FARM.log = FARM.log || []; FARM.log.unshift({ t:now, s:+s, n:d, r:'修改總分' }); snap._log = 1; snap._t = now; snap._m = `${fmName(s)} 總分改成 ${v}`;
+  if (!fmGate()) return; const snap = { [s]:JSON.stringify(k) }, now = fmNow(); k.pts = v; snap._h = { [s]:fmHash(k) }; snap._s = { [s]:-d };
+  FARM.log = FARM.log || []; FARM.log.unshift({ t:now, s:+s, n:d, r:'修改總分', u:now }); fmTell([{ k:'sub', s:+s, at:now, p:-d, why:'修改總分', t:now }]); snap._log = 1; snap._t = now; snap._m = `${fmName(s)} 總分改成 ${v}`;
   FM.undo.push(snap); if (FM.undo.length > 20) FM.undo.shift(); fmSave(); fmUndoSave();
   fmToast(`${fmName(s)} 總分改成 ${v}（${d}）`); fmUndoBar(); renderFarm(); }
 function fmUndoSave(){ try { localStorage.setItem(FM_UNDO, JSON.stringify(FM.undo.slice(-20))); } catch (e) {} }
@@ -3875,9 +3948,11 @@ function fmUndoBar(hide){                                 // 加完分，下方�
 try { const U = JSON.parse(localStorage.getItem(FM_UNDO) || '[]'); if (Array.isArray(U)) FM.undo = U.slice(-20); } catch (e) {}
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && $('#farm').classList.contains('on') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); fmUndo(); } });
 function fmWithdraw(i, btn){                               // 加點紀錄：撤回某一筆（扣回點數，能力與進化不倒退）
-  const L = FARM.log || [], x = L[i]; if (!x) return;
+  const L = FARM.log || [], x = L[i]; if (!x || !fmGate()) return;
   if (!btn.classList.contains('sure')){ btn.classList.add('sure'); btn.textContent = '確定扣回？'; setTimeout(() => { btn.classList.remove('sure'); btn.textContent = '撤回'; }, 3000); return; }
   const k = FARM.kids[x.s]; if (k) k.pts = Math.max(0, (k.pts || 0) - x.n);   // 負的（改低總分）撤回＝加回去
+  const t = Date.now(), tell = (x.i || []).filter(a => fmMarkOf(x.s, a) !== 0).map(a => { const p = Math.abs(fmMarkOf(x.s, a) || 0) || (x.i.length === 1 ? x.n : 0); if (a > (+(FARM.bfl || {})[x.s] || 0)) fmMark(x.s, a, 0); return { k:'del', s:+x.s, at:a, p, t }; });
+  if (x.u) tell.push({ k:'unsub', s:+x.s, at:x.u, t }); fmTell(tell);   // 儀表板的兌換點數也一起退回
   L.splice(i, 1); FM.undo = FM.undo.filter(u => u._t !== x.t || !(String(x.s) in u)); fmSave(); fmUndoSave();
   fmToast(`已撤回：${fmName(x.s)} ${x.n < 0 ? '+' + (-x.n) : '−' + x.n}（${x.r}）`); renderFarm(); }
 function renderShop(body){                          // 遊戲所：班級金幣買全班的東西＋釣魚模式＋獎盃換造型
@@ -3946,10 +4021,13 @@ function renderStats(body){                          // 📊 成長統計：長�
     <div class="bpSec"><h4>這 7 天還沒被加過點（${zero.length} 人）</h4><div class="stZero">${zero.length ? zero.map(s => `<span>${fmName(s)}</span>`).join('') : '全班都有被加到點 👍'}</div><div class="bpNote">可以多留意這些同學的好表現</div></div></div>`;
   body.querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { FM.stSort = b.dataset.ss; renderStats(body); });
 }
-function fmAdd(seats, n, el, reason){
-  const snap = {}, evos = []; seats.forEach(s => { if (FARM.kids[s]) snap[s] = JSON.stringify(FARM.kids[s]); });
+function fmAdd(seats, n, el, reason, opt){
+  opt = opt || {}; if (!opt.sys && !fmGate()) return;
+  const snap = {}, evos = [], ids = {}, tell = [], ds = !opt.ids && !opt.local && dashState(); seats.forEach(s => { if (FARM.kids[s]) snap[s] = JSON.stringify(FARM.kids[s]); });
   if (!Object.keys(snap).length) return; FM.undo.push(snap); if (FM.undo.length > 20) FM.undo.shift();
-  FARM.log = FARM.log || []; const now = Date.now(); Object.keys(snap).forEach(x => FARM.log.unshift({ t:now, s:+x, n, r:reason || '加點' })); snap._log = Object.keys(snap).length - 0; snap._t = now; snap._m = seats.length > 1 ? `${Object.keys(snap).length - 2} 位各 +${n}` : `${fmName(seats[0])} +${n}`; fmUndoSave(); if (FARM.log.length > 500) FARM.log.length = 500;
+  FARM.log = FARM.log || []; const now = fmNow();
+  if (opt.ids) Object.assign(ids, opt.ids); else if (ds) Object.keys(snap).forEach(s => { fmMig(s, fmBonusOf(ds, s)); ids[s] = [now]; fmMark(s, now, n); fmWater(s, now); tell.push({ k:'add', s:+s, at:now, p:n, why:fmReason2(reason), t:now }); });
+  Object.keys(snap).forEach(x => FARM.log.unshift({ t:now, s:+x, n, r:reason || '加點', ...(ids[x] ? { i:ids[x] } : {}) })); snap._log = Object.keys(snap).length - 0; snap._t = now; snap._m = seats.length > 1 ? `${Object.keys(snap).length - 2} 位各 +${n}` : `${fmName(seats[0])} +${n}`; fmUndoSave(); if (FARM.log.length > 500) FARM.log.length = 500;
   let msg = '';
   for (const s in snap){ if (s[0] === '_') continue; const k = FARM.kids[s], r = fmGrow(k, n);
     const gs = Object.entries(r.gain).map(([x, g]) => `${STATS.find(t => t[0] === x)[1]}+${g}`).join(' ');
@@ -3963,7 +4041,8 @@ function fmAdd(seats, n, el, reason){
       const sc = card.querySelector('.nm span'); if (sc) sc.textContent = `⭐ ${k.pts}`;   // 分數馬上改，不用等整頁重畫
       card.classList.remove('fmHit'); void card.offsetWidth; card.classList.add('fmHit'); }
   }
-  fmSave(); if (seats.length > 1) msg = `${seats.length} 位同學各 +${n}（${reason || '加點'}）`;
+  snap._i = ids; snap._n = n; snap._h = {}; for (const s in snap) if (s[0] !== '_') snap._h[s] = fmHash(FARM.kids[s]);
+  fmSave(); fmUndoSave(); fmTell(tell); if (seats.length > 1) msg = `${seats.length} 位同學各 +${n}（${reason || '加點'}）`;
   try { const ac = sndInit(); if (ac){ if (ac.state === 'suspended') ac.resume(); const t0 = ac.currentTime + .01; tone(SND.nodes.master, 988, t0, .12, .09, 'triangle'); tone(SND.nodes.master, 1480, t0 + .07, .18, .08, 'triangle'); } } catch (e) {}   // 加點的「叮」
   fmToast(msg); fmUndoBar(); clearTimeout(FM.rt); const rr = () => { if (FM.dragging) FM.rt = setTimeout(rr, 300); else if (FM.view === 'grid') renderFarm(); }; FM.rt = setTimeout(rr, 1500);   // 連續點的時候等停下來才重畫，不會把 +1 動畫切掉
   if (evos.length && !document.body.classList.contains('mini') && !MINI.pip) setTimeout(() => playEvolve(evos, () => renderFarm()), 500);
@@ -3972,18 +4051,19 @@ function fmAdd(seats, n, el, reason){
 function fmShrink(k, n){ const loss = {}; for (let i = 0; i < n; i++){ const r = Math.random(); if (r < 0.75){ const ks = STATS.map(t => t[0]).filter(x => (k.st[x] || 0) > 1); if (ks.length){ const x = ks[Math.floor(Math.random() * ks.length)], g = Math.min(r < 0.1 ? 2 : 1, k.st[x] - 1); k.st[x] -= g; loss[x] = (loss[x] || 0) + g; } } } return loss; }
 function fmSubReason(){ return FM.reason === '自訂' && (FM.custom || '').trim() ? (FM.custom || '').trim() : '扣點'; }
 function fmSub(seats, n, el, reason){
-  const snap = {}, now = Date.now(); let tot = 0, lsOne = ''; seats.forEach(s => { const k = FARM.kids[s]; if (k && k.pts > 0) snap[s] = JSON.stringify(k); });
+  if (!fmGate()) return; const snap = {}, tell = [], sd = {}, now = fmNow(); let tot = 0, lsOne = ''; seats.forEach(s => { const k = FARM.kids[s]; if (k && k.pts > 0) snap[s] = JSON.stringify(k); });
   if (!Object.keys(snap).length) return fmToast(seats.length > 1 ? '勾選的同學都是 0 點，沒有可以扣的' : `${fmName(seats[0])} 已經是 0 點了`);
   FARM.log = FARM.log || [];
-  for (const s in snap){ const k = FARM.kids[s], d = Math.min(n, k.pts); k.pts -= d; tot += d; FARM.log.unshift({ t:now, s:+s, n:-d, r:reason || '扣點' });
+  for (const s in snap){ const k = FARM.kids[s], d = Math.min(n, k.pts); k.pts -= d; tot += d; sd[s] = d; FARM.log.unshift({ t:now, s:+s, n:-d, r:reason || '扣點', u:now }); tell.push({ k:'sub', s:+s, at:now, p:d, why:fmReason2(reason || '扣點'), t:now });
     const ls = Object.entries(fmShrink(k, d)).map(([x, g]) => `${STATS.find(t => t[0] === x)[1]}−${g}`).join(' '); if (seats.length === 1) lsOne = ls;
     const card = (seats.length === 1 && el) || document.querySelector(`#fmBody [data-seat="${s}"]`);
     if (card){ const p = document.createElement('span'); p.className = 'fmPlus sub'; p.textContent = `−${d}`; card.appendChild(p); setTimeout(() => p.remove(), 1300); if (ls){ const p2 = document.createElement('span'); p2.className = 'fmPlus g sub2'; p2.textContent = ls; card.appendChild(p2); setTimeout(() => p2.remove(), 1500); }
       const sc = card.querySelector('.nm span'); if (sc) sc.textContent = `⭐ ${k.pts}`; card.classList.remove('fmHit', 'fmShake'); void card.offsetWidth; card.classList.add('fmShake'); } }
-  snap._log = Object.keys(snap).length; snap._t = now; snap._m = seats.length > 1 ? `${Object.keys(snap).length} 位各扣 ${n}` : `${fmName(seats[0])} −${tot}`;
-  FM.undo.push(snap); if (FM.undo.length > 20) FM.undo.shift(); fmSave(); fmUndoSave();
+  const hh = {}; for (const s in snap) hh[s] = fmHash(FARM.kids[s]);
+  snap._log = Object.keys(snap).length; snap._t = now; snap._s = sd; snap._h = hh; snap._m = seats.length > 1 ? `${Object.keys(hh).length} 位各扣 ${n}` : `${fmName(seats[0])} −${tot}`;
+  FM.undo.push(snap); if (FM.undo.length > 20) FM.undo.shift(); fmSave(); fmUndoSave(); fmTell(tell);
   try { const ac = sndInit(); if (ac){ if (ac.state === 'suspended') ac.resume(); const t0 = ac.currentTime + .01; tone(SND.nodes.master, 330, t0, .16, .09, 'triangle'); tone(SND.nodes.master, 247, t0 + .09, .22, .08, 'triangle'); } } catch (e) {}
-  fmToast(seats.length > 1 ? `${Object.keys(snap).length} 位同學各扣 ${n} 點（${reason || '扣點'}）` : `${fmName(seats[0])} 扣 ${tot} 點（${reason || '扣點'}）${lsOne ? '・' + lsOne : ''}・進化不會退`); fmUndoBar();
+  fmToast(seats.length > 1 ? `${Object.keys(hh).length} 位同學各扣 ${n} 點（${reason || '扣點'}）` : `${fmName(seats[0])} 扣 ${tot} 點（${reason || '扣點'}）${lsOne ? '・' + lsOne : ''}・進化不會退`); fmUndoBar();
   clearTimeout(FM.rt); const rr = () => { if (FM.dragging) FM.rt = setTimeout(rr, 300); else if (FM.view === 'grid') renderFarm(); }; FM.rt = setTimeout(rr, 1500);
 }
 function fmCard(s){                               // 卡牌：沿用釣魚卡的版型，換成培育場的資訊
@@ -4103,44 +4183,43 @@ function renderPick(body){
   if (body.querySelector('#pkDel')) body.querySelector('#pkDel').onclick = () => { const old = FARM.kids[s]; if (!old) return;
     fmConfirm(`要讓 <b>${fmName(s)}</b> 先不上場嗎？<br>${fmDesc(old)} 會先換下來保管，之後可以再選回來。`, '先換下來', () => { fmBox(s).unshift(old); delete FARM.kids[s]; fmSave(); fmToast(`${fmName(s)} 的魚先換下來了`); FM.view = 'grid'; renderFarm(); }); };
 }
+function fmRsBak(){ try { const b = JSON.parse(localStorage.getItem(FM_RSBAK) || 'null'); return b && b.kids && (!b.k || b.k === FM_KEY) ? b : null; } catch (e) { return null; } }
 function renderFmSet(body){
   const d = dashState();
   body.innerHTML = `<div class="bpSec" style="max-width:720px">
     <h4>班級設定</h4>
     <div style="margin:6px 0">班級名稱 <input id="stCls" value="${(FARM.cls || '').replace(/"/g, '&quot;')}" placeholder="例如：五年甲班" style="width:160px;font:inherit"></div>
-    <div style="margin:6px 0">全班人數 <input id="stN" type="number" min="2" max="40" value="${FARM.n}" style="width:70px;font:inherit"> 人　分成 <select id="stT">${[2, 3, 4, 5, 6].map(n => `<option ${n === FARM.teams ? 'selected' : ''}>${n}</option>`).join('')}</select> 組（打魔王用，依座號連號分組）</div>
+    <div style="margin:6px 0">全班人數 <input id="stN" type="number" min="1" max="50" value="${FARM.n}" style="width:70px;font:inherit"> 人　分成 <select id="stT">${[2, 3, 4, 5, 6].map(n => `<option ${n === FARM.teams ? 'selected' : ''}>${n}</option>`).join('')}</select> 組（打魔王用，依座號連號分組）</div>
     <div style="margin:6px 0">名字（一行一位，照座號順序；空白就顯示「幾號」）<br><textarea id="stNames" rows="8" style="width:100%;font:inherit">${Array.from({ length:FARM.n }, (_, i) => FARM.names[i + 1] || '').join('\n')}</textarea></div>
     <div class="liteHide"><h4 style="margin-top:12px">釣魚券（每週一自動發）</h4>
     <div style="margin:6px 0">每週發 <input id="stTixW" type="number" min="0" max="20" value="${FARM.tixW ?? 5}" style="width:60px;font:inherit"> 張　用不完 <select id="stTixK"><option value="1" ${FARM.tixKeep !== false ? 'selected' : ''}>保留</option><option value="0" ${FARM.tixKeep === false ? 'selected' : ''}>歸零</option></select>　最多存 <input id="stTixC" type="number" min="1" max="60" value="${FARM.tixCap ?? 10}" style="width:60px;font:inherit"> 張</div>
     <div class="bpNote">班級金幣只在儀表板使用，遊戲不會讀取或改動儀表板的金幣。</div></div>
     <h4 style="margin-top:12px">班級儀表板</h4>
-    <div class="bpNote">${d ? `已讀到儀表板：${d.students.length} 位同學、全班圖鑑 ${(d.collection || []).length} 隻魚。` : '沒有讀到儀表板資料（這個遊戲要和儀表板放在同一個網站，才讀得到同一台電腦的儀表板資料）。'}<br>「帶入儀表板加點」：把儀表板上老師幫同學加的點（上次帶入之後的）變成培育場的分數。</div>
-    <div class="mfBtns"><button id="stSync" ${d ? '' : 'disabled'}>⬇ 帶入儀表板加點</button><button id="stN2" ${d ? '' : 'disabled'}>人數跟儀表板一樣</button></div>
+    <div class="bpNote">${d ? `已讀到儀表板：${d.students.length} 位同學、全班圖鑑 ${(d.collection || []).length} 隻魚。` : '沒有讀到儀表板資料（這個遊戲要和儀表板放在同一個網站，才讀得到同一台電腦的儀表板資料）。'}<br>小魚點數和兌換點數一起算：在儀表板、小視窗或這一頁加點、扣點、復原，兩邊都會一起變，不用再手動帶入。（在儀表板「兌換」只扣兌換點數，小魚不會變小。）</div>
+    <div class="mfBtns"><button id="stSync" ${d ? '' : 'disabled'}>⬇ 馬上對一次加點</button><button id="stN2" ${d ? '' : 'disabled'}>人數跟儀表板一樣</button></div>
     <h4 style="margin-top:12px">🌱 全班重新開始</h4>
     <div class="bpNote">全班每人變回原型小魚、點數和能力歸零，加到 10 點再隨機進化。<b>獎盃、比賽戰績、加點紀錄、大魚缸的魚都會保留</b>。按之前會自動備份，弄錯了可以按「還原」回到重新開始之前。</div>
-    <div class="mfBtns"><button class="warn" id="stRestart">🌱 全班重新開始</button><button id="stUndoRs" ${(() => { try { return localStorage.getItem('fishFarmRestartBak') ? '' : 'disabled'; } catch (e) { return 'disabled'; } })()}>↶ 還原到重新開始之前</button></div>
+    <div class="mfBtns"><button class="warn" id="stRestart">🌱 全班重新開始</button><button id="stUndoRs" ${(() => { try { return fmRsBak() ? '' : 'disabled'; } catch (e) { return 'disabled'; } })()}>↶ 還原到重新開始之前</button></div>
     <h4 style="margin-top:12px">測試用</h4>
-    <div class="mfBtns"><button id="stRnd">🧪 沒選魚的同學隨機選</button><button id="stTix">🧪 釣魚券 +5</button><button id="stTro">🧪 全班獎盃 +50</button><button id="stP5">🧪 全班 +5 分</button><button id="stWk">🧪 跳到下一週</button><button id="stMode">🧪 本週改成${fmWeek().mode === 'race' ? '魔王戰' : '個人賽'}</button><button class="warn" id="stReset">清空培育場</button></div>
+    <div class="mfBtns"><button id="stRnd">🧪 沒選魚的同學隨機選</button><button id="stTix">🧪 釣魚券 +5</button><button id="stTro">🧪 全班獎盃 +50</button><button id="stP5">🧪 全班 +5 分（只加小魚）</button><button id="stWk">🧪 跳到下一週</button><button id="stMode">🧪 本週改成${fmWeek().mode === 'race' ? '魔王戰' : '個人賽'}</button><button class="warn" id="stReset">清空培育場</button></div>
     <div class="mfBtns" style="margin-top:12px"><button class="pri" id="stOk">儲存並回培育場</button></div></div>`;
-  const save = () => { FARM.tixW = Math.max(0, Math.min(20, Math.round(+$('#stTixW').value || 0))); FARM.tixCap = Math.max(1, Math.min(60, Math.round(+$('#stTixC').value || 10))); FARM.tixKeep = $('#stTixK').value === '1'; FARM.cls = $('#stCls').value.trim(); FARM.n = Math.max(2, Math.min(40, +$('#stN').value || FARM.n)); FARM.teams = +$('#stT').value; const L = $('#stNames').value.split('\n'); FARM.names = {}; L.forEach((n, i) => { n = n.trim(); if (n && i < FARM.n) FARM.names[i + 1] = n; }); fmSave(); };
+  const save = () => { FARM.tixW = Math.max(0, Math.min(20, Math.round(+$('#stTixW').value || 0))); FARM.tixCap = Math.max(1, Math.min(60, Math.round(+$('#stTixC').value || 10))); FARM.tixKeep = $('#stTixK').value === '1'; FARM.cls = $('#stCls').value.trim(); FARM.n = Math.max(1, Math.min(50, +$('#stN').value || FARM.n)); FARM.teams = +$('#stT').value; const L = $('#stNames').value.split('\n'); FARM.names = {}; L.forEach((n, i) => { n = n.trim(); if (n && i < FARM.n) FARM.names[i + 1] = n; }); fmSave(); };
   $('#stOk').onclick = () => { save(); FM.view = 'grid'; renderFarm(); };
   $('#stN2').onclick = () => { $('#stN').value = d.students.length; };
-  $('#stSync').onclick = () => { save(); let tot = 0, who = 0; const add = [];
-    d.students.forEach((st, i) => { const s = i + 1, last = FARM.bsync[s] || 0, b = (st.bonus || []).filter(x => x && x.at > last); if (!b.length) return; FARM.bsync[s] = Math.max(...b.map(x => x.at)); const p = b.reduce((a, x) => a + (+x.pts || 1), 0); if (FARM.kids[s]){ add.push([s, p]); tot += p; who++; } });
-    fmSave(); FM.view = 'grid'; renderFarm(); add.forEach(([s, p]) => fmAdd([s], p, null, '儀表板加點')); fmToast(tot ? `帶入 ${who} 位同學、共 ${tot} 分` : '儀表板上沒有新的加點'); };
+  $('#stSync').onclick = () => { save(); FM.view = 'grid'; renderFarm(); if (!fmAutoBonus()) fmToast('儀表板上沒有新的加點'); };
   $('#stTix').onclick = () => { save(); FARM.tix = (FARM.tix || 0) + 5; fmSave(); fmToast('釣魚券 +5'); };
   $('#stTro').onclick = () => { save(); fmKids().forEach(s => FARM.kids[s].tro += 50); fmSave(); fmToast('全班獎盃 +50'); };
   $('#stRnd').onclick = () => { save(); const P = fmPool().list; for (let s = 1; s <= FARM.n; s++) if (!FARM.kids[s]) FARM.kids[s] = fmNewKid(P[Math.floor(Math.random() * P.length)].sp); fmSave(); FM.view = 'grid'; renderFarm(); };
-  $('#stP5').onclick = () => { save(); FM.view = 'grid'; renderFarm(); fmAdd(fmKids(), 5, null, '測試'); };
+  $('#stP5').onclick = () => { save(); FM.view = 'grid'; renderFarm(); fmAdd(fmKids(), 5, null, '測試', { local:true }); };
   $('#stWk').onclick = () => { save(); FARM.wOff++; fmSave(); fmWeek(); fmToast(`現在是 ${FARM.week.key}（${FARM.week.mode === 'race' ? '個人賽週' : '魔王週'}）`); FM.view = 'grid'; renderFarm(); };
   $('#stMode').onclick = () => { save(); const w = fmWeek(); w.mode = w.mode === 'race' ? 'boss' : 'race'; w.done = false; fmSave(); FM.view = 'grid'; renderFarm(); };
   $('#stRestart').onclick = () => { save(); const n = fmKids().length;
     fmConfirm(`確定要讓<b>全班 ${n} 位同學</b>重新開始嗎？<br>大家會<b>重新隨機抽一隻魚、0 點</b>（能力、天賦、階段都歸零）。<br>獎盃、戰績、加點紀錄、大魚缸會保留，也會先自動備份，可以還原。`, '🌱 重新開始', () => {
-      try { localStorage.setItem('fishFarmRestartBak', JSON.stringify({ at:Date.now(), kids:FARM.kids, hall:FARM.hall || null })); } catch (e) { return fmToast('備份失敗，沒有重新開始'); }
+      try { localStorage.setItem(FM_RSBAK, JSON.stringify({ at:Date.now(), k:FM_KEY, kids:FARM.kids, hall:FARM.hall || null })); } catch (e) { return fmToast('備份失敗，沒有重新開始'); }
       const nk = {}; for (let s = 1; s <= FARM.n; s++){ const o = FARM.kids[s], k = fmNewProto(); if (o){ k.tro = o.tro || 0; k.wins = o.wins || 0; } nk[s] = k; }
       FARM.kids = nk; FM.cur = null; FM.sel.clear(); FM.undo = []; fmSave(); FM.view = 'grid'; renderFarm(); fmToast('全班重新開始了！每人都抽到一隻新魚 🌱'); }); };
-  $('#stUndoRs').onclick = () => { let b = null; try { b = JSON.parse(localStorage.getItem('fishFarmRestartBak') || 'null'); } catch (e) {} if (!b) return fmToast('沒有可以還原的備份');
-    fmConfirm(`要還原到 <b>${new Date(b.at).toLocaleString('zh-TW')}</b> 重新開始之前的樣子嗎？<br>那之後加的點會不見。`, '↶ 還原', () => { FARM.kids = b.kids; if (b.hall) FARM.hall = b.hall; fmSave(); try { localStorage.removeItem('fishFarmRestartBak'); } catch (e) {} FM.view = 'grid'; renderFarm(); fmToast('已經還原了'); }); };
+  $('#stUndoRs').onclick = () => { const b = fmRsBak(); if (!b) return fmToast('沒有可以還原的備份');
+    fmConfirm(`要還原到 <b>${new Date(b.at).toLocaleString('zh-TW')}</b> 重新開始之前的樣子嗎？<br>那之後加的點會不見。`, '↶ 還原', () => { FARM.kids = b.kids; if (b.hall) FARM.hall = b.hall; fmSave(); try { localStorage.removeItem(FM_RSBAK); } catch (e) {} FM.view = 'grid'; renderFarm(); fmToast('已經還原了'); }); };
   $('#stReset').onclick = () => { if ($('#stReset').dataset.ok){ FARM.kids = {}; FARM.boss = null; FARM.bossWins = 0; FARM.hist = []; FARM.week = null; FARM.log = []; FARM.hall = []; FARM.box = {}; FARM.buff = null; FM.undo = []; FM.sel.clear(); FM.cur = null; fmSave(); FM.view = 'grid'; renderFarm(); fmToast('培育場清空了（加點紀錄、名人堂、換下來的魚也一起清掉）'); } else { $('#stReset').dataset.ok = 1; $('#stReset').textContent = '確定清空？再按一次'; } };
 }
 /* ---------- 進化動畫：光包住魚 → 大小剪影交替閃爍（越來越快）→ 一道白光 → 新樣子＋光環＋天賦 ---------- */
@@ -4827,7 +4906,7 @@ function freeSetup(kids, cv){
   E.rxGuessUI = () => rxGuess(E, R, cv);
   E.R = R; E.cam = cam;
   E.finish = () => { raceFinish(E, R); if (E.guess && FM.res){ const hit = E.guess.includes(E.order[0] && E.order[0].s); FM.res.guess = { hit, picks:E.guess, win:E.order[0] && E.order[0].s };
-      if (hit && !FM.res.practice){ fmAdd(fmKids(), 1, null, '猜中冠軍'); } FM.view = 'result'; renderFarm(); } };
+      if (hit && !FM.res.practice){ fmAdd(fmKids(), 1, null, '猜中冠軍', { sys:true }); } FM.view = 'result'; renderFarm(); } };
   return E;
 }
 
@@ -4905,12 +4984,18 @@ function renderResult(body){
   body.querySelector('#rsAgain').onclick = () => { FM.view = 'event'; renderFarm(); };
 }
 $('#fmClose').onclick = closeFarm;
-$('#fmAddS').onclick = () => { if (dashState()) return fmToast('人數跟著班級儀表板：請到儀表板的「控制台 → 學生」修改人數或空號'); FARM.n = Math.min(40, FARM.n + 1); fmSave(); FM.view = 'grid'; renderFarm(); fmToast(`新增 ${FARM.n} 號同學`); };
+$('#fmAddS').onclick = () => { if (dashState()) return fmToast('人數跟著班級儀表板：請到儀表板的「控制台 → 學生」修改人數或空號'); FARM.n = Math.min(50, FARM.n + 1); fmSave(); FM.view = 'grid'; renderFarm(); fmToast(`新增 ${FARM.n} 號同學`); };
 $('#fmStu').onclick = () => { FM.stu = true; FM.cur = null; FM.view = 'grid'; renderFarm(); fmToast('學生檢視：點自己的魚，右邊會出現自己的加分說明'); };
-function fmLocked(){ try { return window.top !== window && typeof window.top.tpinLocked === 'function' && window.top.tpinLocked(); } catch (e) { return false; } }
-function fmLockCheck(){ if (fmLocked() && !FM.stu){ FM.stu = true; FM.cur = null; FM.view = 'grid'; renderFarm(); } }   // 儀表板設了教師密碼而且鎖住：「個人」頁只能看（學生檢視）
+function fmPin(){ try { const p = JSON.parse(localStorage.getItem(DASH_KEY + '-pin') || 'null'); return !!(p && p.h); } catch (e) { return false; } }
+function fmLocked(){ try { if (window.top !== window && typeof window.top.tpinLocked === 'function') return window.top.tpinLocked(); } catch (e) {} return fmPin(); }   // 單獨開這一頁：有設密碼就只能看
+async function fmAsk(why){ try { if (window.top !== window && typeof window.top.tpinAsk === 'function') return await window.top.tpinAsk(why); } catch (e) {} fmToast('已設教師密碼：請從班級儀表板的「個人」打開這一頁，才能加點'); return false; }
+function fmGate(){                                   // 加點、扣點、復原、撤回、改總分都要先過這關
+  if (!fmLocked()){ try { window.top.tpinTouch && window.top.tpinTouch(); } catch (e) {} return true; }
+  if (MINI.act && MINI.ok) return true; try { if (MINI.act && window.top.ckmPtOk && window.top.ckmPtOk()) return true; } catch (e) {}
+  fmLockCheck(); fmAsk('加扣點數').then(ok => { if (ok){ FM.stu = false; renderFarm(); fmToast('已解鎖，請再按一次'); } }); return false; }
+function fmLockCheck(hard){ if (hard) MINI.ok = false; if (fmLocked() && !FM.stu && (hard || FM.view !== 'event')){ FM.stu = true; FM.cur = null; FM.sel.clear(); FM.view = 'grid'; renderFarm(); } }   // 儀表板設了教師密碼而且鎖住：「個人」頁只能看（學生檢視）
 window.fmLockCheck = fmLockCheck;
-$('#fmTch').onclick = async () => { if (fmLocked()){ let ok = false; try { ok = await window.top.tpinAsk('切換到教師模式'); } catch (e) {} if (!ok) return; } FM.stu = false; renderFarm(); };
+$('#fmTch').onclick = async () => { if (fmLocked() && !(await fmAsk('切換到教師模式'))) return; FM.stu = false; renderFarm(); };
 document.querySelectorAll('[data-nav]').forEach(b => { if (!['evt', 'hall', 'set'].includes(b.dataset.nav)) b.onclick = () => { FM.view = b.dataset.nav; renderFarm(); }; });
 document.querySelectorAll('[data-vm]').forEach(b => b.onclick = () => { FM.vm = b.dataset.vm; renderFarm(); });
 $('#fmQ').oninput = e => { FM.q = e.target.value; renderFarm(); };
