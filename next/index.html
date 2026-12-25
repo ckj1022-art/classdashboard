@@ -4692,7 +4692,7 @@ function fishApply(o) {   // 回傳 false＝先留著，等雲端同步到再處
   const st = state.students[(+o.s || 0) - 1]; if (!st) return true; const at = +o.at || 0, p = Math.round(+o.p || 0); if (!at) return true;
   if (!Array.isArray(st.bonus)) st.bonus = []; if (!Array.isArray(st.redeems)) st.redeems = [];
   if (o.k === 'add') { if (p > 0 && !st.bonus.some(r => r && r.at === at)) st.bonus.push({ at, pts: p, why: String(o.why || '').slice(0, 20) }); }
-  else if (o.k === 'del') { const i = st.bonus.findIndex(r => r && r.at === at && !r.z); if (i >= 0) { st.bonus.splice(i, 1); return true; }
+  else if (o.k === 'del') { const i = st.bonus.findIndex(r => r && r.at === at && !r.z); if (i >= 0) { bcCancel(+o.s, st.bonus[i]); st.bonus.splice(i, 1); return true; }
     if (cdxSync && Date.now() - (+o.t || 0) < 60000) return false;
     const z = st.bonus.findIndex(r => r && r.z && r.z === bzWk(at) && r.pts > p); if (z >= 0) st.bonus[z] = Object.assign({}, st.bonus[z], { pts: st.bonus[z].pts - p }); }
   else if (o.k === 'sub') { const q = Math.min(p, ptsLeft(st)); if (q > 0 && !st.redeems.some(r => r && r.fm && r.at === at)) { st.redeems.push({ at, pts: q, item: ('扣點' + (o.why && o.why !== '扣點' ? '：' + o.why : '')).slice(0, 20), fm: p }); st.spent = (st.spent || 0) + q; } }
@@ -4712,7 +4712,8 @@ function fishDrain() {
 window.addEventListener('storage', e => { try { if (e.key && e.newValue && e.key.startsWith(FARM_LS + '-o-')) setTimeout(fishDrain, 30); } catch (x) {} });
 setInterval(() => { try { fishDrain(); } catch (e) {} }, 3000);
 /* 兩週以前的加點，每週合成一筆「累計」：總點數不變，資料不會越積越大（每人最多存 500 筆，超過會掉點） */
-function bonusZfix(a) { const best = {}; a.forEach(r => { if (r && r.z && (!best[r.z] || r.pts > best[r.z].pts)) best[r.z] = r; }); return a.filter(r => !(r && r.z) || best[r.z] === r); }
+function bonusZfix(a) { const best = {}, fx = new Set(); a = a.filter(r => { if (!r || !/^訂正/.test(r.why || '')) return true; if (fx.has(r.at)) return false; fx.add(r.at); return true; });   // 同一次訂正只留一筆
+  a.forEach(r => { if (r && r.z && (!best[r.z] || r.pts > best[r.z].pts)) best[r.z] = r; }); return a.filter(r => !(r && r.z) || best[r.z] === r); }
 function bonusPack() {
   let locked = true; try { locked = saveLocked || !!LOAD_FAIL; } catch (e) {} if (locked) return;
   if (cdxActive() || cdxSync) { if (!cdxSync || !bank.ready || !bank.base || bank.asking || bankJ(bank.base) !== bankJ(bankGet())) return; }   // 有雲端：全部同步好才整理，兩台算出來才會一樣
@@ -7236,7 +7237,7 @@ async function onDrawerAction(act, v, el) {
     case 'hwTitleSave': state.homework.title = $('#hwTitle').value.trim() || '今日任務'; save(); updateTimeViews(); renderRoster(); renderDrawer(); toast('任務名稱已儲存'); break;
     case 'emptySeat': toggleEmptySeat(+v); break;
     case 'redeem': openRedeem(+v); break;
-    case 'bonusUndo': { const st = state.students[+v - 1], r = st && st.bonus[+el.dataset.i]; if (r && !r.z) { bonusDel(+v, r.at); save(); renderDrawer(); toast(`已撤銷加點，小魚和兌換點數都扣回 ${r.pts} 點`); } break; }
+    case 'bonusUndo': { const st = state.students[+v - 1], r = st && st.bonus[+el.dataset.i]; if (r && !r.z) { bcCancel(+v, r); bonusDel(+v, r.at); save(); renderDrawer(); toast(`已撤銷加點，小魚和兌換點數都扣回 ${r.pts} 點`); } break; }
     case 'rdUndo': if (await confirmBox('撤銷這筆兌換？', '點數會退回給這位同學。', '撤銷')) undoRedeem(+v, +el.dataset.i); break;
     case 'rwAdd': { const n = ($('#rwName').value || '').trim(), c = parseInt($('#rwCost').value);
       if (!n) { toast('請輸入兌換品名稱'); break; } if (!(c >= 1 && c <= 999)) { toast('點數請輸入 1～999'); break; }
@@ -7446,9 +7447,10 @@ const BC_INBOX_KEY = 'rcl-bc-inbox';
 const bcTaskOn = () => !!state.settings.bcShow && state.settings.bcTask !== false;   // 任務打卡的「訂正」分頁：跟著 Bubble Check 串連，可以單獨關掉
 function readInbox() { try { const a = JSON.parse(localStorage.getItem(BC_INBOX_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function writeInbox(a) { try { localStorage.setItem(BC_INBOX_KEY, JSON.stringify(a)); } catch (e) {} }
+function bcPickCur(d) { const id = cdxSync ? cdxBcLink()[cdxBase(cdxSync.cid)] : null; return (id && d.classes.find(c => c.id === id)) || bcPickClass(d); }   // 登入雲端班級：訂正一律看連著的那一班
 const bcMission = () => (state.missions || []).find(m => m.bc) || null;
 const isBcCur = () => !!(state.missions && state.missions[state.missionIdx] && state.missions[state.missionIdx].bc);
-function bcCur() { const d = bcData(); return d && d.classes.length ? bcPickClass(d) : null; }
+function bcCur() { const d = bcData(); return d && d.classes.length ? bcPickCur(d) : null; }
 const bcLive = t => t && (t.status === 'pending' || t.status === 'reviewing');
 const bcLabel = t => String(t.subject || '作業') + (t.page != null && t.page !== '' ? ` p.${t.page}` : '');
 const bcBatch = t => t.batch || `${t.subject}|${t.page}`;   // 跟 Bubble Check 的 batchOf 一樣
@@ -7501,11 +7503,144 @@ function bcRoundDone() {
   hwRevealPending = false; state.students.forEach(s => s.checked = false); state.round.achieved = false; state.bcSel = null;
   bcLink(true); save(); renderHwTank(); renderRoster(); if (drawerOpen) renderDrawer();
 }
+var cdxSync = null;   // 雲端班級同步（後面的程式才會真的連上）
+/* ===== 訂正共用核心（Bubble Check 和班級儀表板用同一份）=====
+   BCJ：訂正紀錄本。每位同學的每份作業記一個數字：正的＝那個時間訂正好了、負的＝那個時間收回了，永遠以比較新的為準。
+        加點完全照這本算：同一筆收到幾次都只有一點，少收到的之後補上也不會漏。存在這台電腦（cd-bcj:班級），登入雲端就和其他裝置互補。
+   BcSync：訂正板的作業和紀錄本一起和雲端同步。用「上次同步的樣子」比對，兩邊各自新增、訂正的都會留下；沒網路就先留在這台，連上再補送。 */
+var CD_SYNC_V = 2;   // 同步規則的版本：雲端比這台新，代表這台還是舊程式，要先重新整理
+var BCJ = (function () {
+  var KEEP = 30 * 864e5, K = function (c) { return 'cd-bcj:' + c; }, SK = function (c) { return 'cd-bcsnap:' + c; };
+  function get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  /* 每一頁只寫自己那一份（me），讀的時候全部合起來、以比較新的為準：兩頁同一瞬間寫，也不會互相蓋掉
+     m＝訂正好（正）或收回（負）、x＝老師撤銷的那一點、p＝這台改過的、q＝已經送到雲端的 */
+  var me = 'dash', G = ['m', 'x', 'p', 'q'], mine = {};
+  function mix(o, z, lim) { G.forEach(function (g) { for (var b in (z && z[g]) || {}) for (var s in z[g][b]) { var v = +z[g][b][s], w = (o[g][b] && o[g][b][s]) || 0; if (v && Math.abs(v) > lim && (Math.abs(v) > Math.abs(w) || (v < 0 && v === -w))) (o[g][b] || (o[g][b] = {}))[s] = v; } }); return o; }
+  function read(c) { var lim = Date.now() - KEEP, o = { m: {}, x: {}, p: {}, q: {} }; ['app', 'dash'].forEach(function (w) { mix(o, get(K(c) + ':' + w), lim); }); if (mine[c]) mix(o, mine[c], lim);
+    for (var b in o.p) for (var s in o.p[b]) if (Math.abs((o.q[b] || {})[s] || 0) >= Math.abs(o.p[b][s])) delete o.p[b][s]; return o; }
+  function val(c, b, s, g) { var o = read(c)[g || 'm'][b]; return (o && +o[s]) || 0; }
+  function put(c, list) {   // list：[組, 作業批號, 座號, 數字]；只收比較新的
+    if (!list.length) return 0; var o = read(c), n = 0, z = { m: {}, x: {}, p: {}, q: {} };
+    list.forEach(function (x) { var v = +x[3], w = +((o[x[0]][x[1]] || {})[x[2]]) || 0; if (v && (Math.abs(v) > Math.abs(w) || (v < 0 && v === -w))) { (z[x[0]][x[1]] || (z[x[0]][x[1]] = {}))[x[2]] = v; n++; } });
+    if (n) { var lim = Date.now() - KEEP, u = mix(mix({ m: {}, x: {}, p: {}, q: {} }, get(K(c) + ':' + me), lim), mine[c], lim); mine[c] = mix(u, z, lim); set(K(c) + ':' + me, mine[c]); } return n; }
+  function next(c, b, s) { return Math.max(Date.now(), Math.abs(val(c, b, s)) + 1); }
+  function mark(c, b, s, ok) { var v = next(c, b, s) * (ok ? 1 : -1); put(c, [['m', b, s, v], ['p', b, s, v]]); return v; }
+function sent(c, P) { var L = []; for (var b in P) for (var s in P[b]) L.push(['q', b, s, P[b][s]]); put(c, L); }
+  function batch(t) { return String(t.batch || ((t.subject || '') + '|' + (t.page == null ? t.page : t.page))); }
+  function label(b) { var p = String(b).split('|'), pg = p.length > 1 ? p.pop() : ''; if (p.length > 1 && /^\d{10,}$/.test(p[0])) p.shift(); return '訂正 ' + (p.join('|') || '作業') + (pg && pg !== 'null' && pg !== 'undefined' ? ' p.' + pg : ''); }
+  function snap(cls) { var t = {}, ok = {}; (cls.students || []).forEach(function (s) { (s.tasks || []).forEach(function (k) { if (k && k.id) t[s.id + '~' + k.id] = [batch(k), +k.createdAt || 0, String(k.subject || '')]; }); });
+    (cls.log || []).forEach(function (e) { if (e && e.k === 'ok' && e.id) ok[e.id] = 1; }); return { t: t, ok: ok }; }
+  /* 比對「剛剛」和「現在」：作業不見又多了訂正紀錄＝訂正好了；作業回來了＝收回。已經記過的不會再記 */
+  function diff(c, a, cls) {
+    var b = snap(cls), J = read(c), out = [], left = {}, gone = {}, back = {}, oks = [];
+    for (var k in b.t) left[k.split('~')[0] + '~' + b.t[k][0]] = 1;
+    for (k in a.t) if (!b.t[k]) { var s = k.split('~')[0], x = a.t[k], g = s + '~' + x[0]; if (!left[g]) { if (!gone[g]) gone[g] = { s: +s, b: x[0], c: 0, sub: x[2] }; gone[g].c = Math.max(gone[g].c, x[1]); } }
+    for (k in b.t) if (!a.t[k]) { var s2 = k.split('~')[0], y = b.t[k], v2 = ((J.m[y[0]] || {})[s2]) || 0; if (v2 > 0 && !(y[1] > v2 && !/^\d{10,}\|/.test(y[0]))) back[s2 + '~' + y[0]] = [+s2, y[0]]; }
+    (cls.log || []).forEach(function (e) { if (e && e.k === 'ok' && e.id && !a.ok[e.id] && e.via !== 'cd') oks.push({ s: e.s, n: +e.n || 1 }); });
+    var use = function (sub) { var e = oks.find(function (o) { return o.n > 0 && o.s === sub; }) || oks.find(function (o) { return o.n > 0 && o.s === '多科'; }); if (e) e.n--; return !!e; };
+    var list = Object.keys(gone).map(function (q) { return gone[q]; }), open = [];
+    list.forEach(function (g) { var v = ((J.m[g.b] || {})[g.s]) || 0; if (v > 0 && v >= g.c) { if (use(g.sub)) out.push(['p', g.b, g.s, v]); } else open.push(g); });
+    open.forEach(function (g) { if (use(g.sub)) { var nv = next(c, g.b, g.s); out.push(['m', g.b, g.s, nv], ['p', g.b, g.s, nv]); } });
+    for (k in back) { var bv = -next(c, back[k][1], back[k][0]); out.push(['m', back[k][1], back[k][0], bv], ['p', back[k][1], back[k][0], bv]); }
+    return put(c, out);
+  }
+  function fromDoc(c, doc) { var L = []; for (var id in (doc && doc.c) || {}) { var g = id.slice(0, 3) === 'bc~' ? 'm' : id.slice(0, 3) === 'bx~' ? 'x' : ''; if (!g) continue; for (var s in doc.c[id]) { var v = +doc.c[id][s]; if (v && Math.abs(v) > Date.now() - KEEP) L.push([g, id.slice(3), s, v]); } } return put(c, L); }
+  function toDoc(c, doc) { var J = read(c), o = {}, n = 0, D = (doc && doc.c) || {}; [['m', 'bc~'], ['x', 'bx~']].forEach(function (p) { for (var b in J[p[0]]) for (var s in J[p[0]][b]) { var v = J[p[0]][b][s], w = +((D[p[1] + b] || {})[s]) || 0;
+    if (Math.abs(v) > Math.abs(w)) { (o[p[1] + b] || (o[p[1] + b] = {}))[s] = v; n++; } } }); return n ? o : null; }
+  return { key: K, role: function (w) { me = w; }, read: read, val: val, put: put, next: next, mark: mark, sent: sent, batch: batch, label: label, snap: snap, diff: diff, fromDoc: fromDoc, toDoc: toDoc,
+    snapGet: function (c) { return get(SK(c)); }, snapSet: function (c, s) { set(SK(c), s); } };
+})();
+/* 兩個網頁同時開著時，只由一個負責和雲端同步（Bubble Check 開著就由它，關掉自動換儀表板） */
+function BcLead(name, app, cb) {
+  var L = navigator.locks, stop = false, rel = null, on = false, W = 'cdbc-who:' + name;
+  function who() { try { return localStorage.getItem(W); } catch (e) { return null; } }
+  function say(v) { on = v; if (v) try { localStorage.setItem(W, app ? 'app' : 'dash'); } catch (e) {} cb(v); }
+  if (!L) { say(true); return { stop: function () { cb(false); }, app: function () { return false; } }; }
+  function go(steal) { if (stop) return; L.request('cdbc:' + name, steal ? { steal: true } : {}, function () { if (stop) return; say(true); return new Promise(function (r) { rel = r; }); })
+    .then(function () { if (on) say(false); }, function () { if (on) say(false); if (!stop) go(false); }); }
+  go(app); var iv = app ? setInterval(function () { if (!on && !stop && who() === 'dash') go(true); }, 4000) : 0;
+  return { stop: function () { stop = true; clearInterval(iv); if (rel) rel(); }, app: function () { return !on && who() === 'app'; } };
+}
+/* o：base（雲端資料夾）、cid、api、app、read()→{id,students}、apply(fn)、onJ()、onState(狀態) */
+function BcSync(o) {
+  var RK = 'cd-bcrec:' + o.base, S = { lead: false, busy: false, again: false, seats: null, ck: null, s1: false, s2: false, rec: {}, off: false, bad: 0, wait: 0 }, chan = null, soonT = false;
+  var jp = function (x) { try { return JSON.parse(x); } catch (e) { return null; } };
+  var nt = function (a) { var u = {}; return (Array.isArray(a) ? a : []).filter(function (t) { if (!t || typeof t.id !== 'string' || u[t.id]) return false; u[t.id] = 1; return true; }).map(function (t) { return t.status === 'reviewing' ? Object.assign({}, t, { status: 'pending' }) : t; }); };
+  var ser = function (a) { return JSON.stringify(nt(a).sort(function (x, y) { return x.id < y.id ? -1 : 1; })); };
+  var ids = function (a) { var m = {}; a.forEach(function (t) { m[t.id] = t; }); return m; };
+  var best = function (J, D, b, s) { var v = +((J.m[b] || {})[s]) || 0, w = +((D['bc~' + b] || {})[s]) || 0; return Math.abs(w) > Math.abs(v) ? w : v; };
+  function m3(b, l, r) { var B = ids(b), L = ids(l), R = ids(r), out = [];
+    r.forEach(function (t) { if (B[t.id] && !L[t.id]) return; var x = L[t.id]; out.push(x && B[t.id] && JSON.stringify(x) !== JSON.stringify(B[t.id]) ? x : t); });
+    l.forEach(function (t) { if (!B[t.id] && !R[t.id]) out.push(t); }); return out; }
+  function loadRec() { var r = null; try { r = jp(localStorage.getItem(RK)); } catch (e) {} if (r && r.s) { S.rec = r.s; return; } S.rec = {};
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (!/bcsync$/.test(k || '')) continue; var q = jp(localStorage.getItem(k)); if (!q || q.cid !== o.cid || !q.s || o.sub) continue;   // 上一版的紀錄只有比對碼：和這台現在一樣的，就當成上次同步的樣子
+      var L = o.read(); if (!L) return; L.students.forEach(function (st) { var z = q.s[st.id]; if (z && z.h === JSON.stringify((st.tasks || []).slice().sort(function (a, b) { return String(a.id) < String(b.id) ? -1 : 1; }))) S.rec[st.id] = { t: nt(st.tasks), at: z.at }; }); return; } } catch (e) {} }
+  function saveRec() { try { localStorage.setItem(RK, JSON.stringify({ s: S.rec })); } catch (e) {} }
+  function calc(L, seats, ck, sure) {
+    var loc = {}, all = {}, res = {}, out = {}, n = 0, stale = false, src = (seats && seats.s) || {}, J = BCJ.read(L.id), D = (ck && ck.c) || {}, now = Date.now();
+    L.students.forEach(function (s) { loc[s.id] = nt(s.tasks); all[s.id] = 1; }); for (var k in src) if (/^\d+$/.test(k) && +k >= 1 && +k <= 60) all[k] = 1;
+    for (k in all) { var c = src[k] ? jp(src[k]) : null, C = c ? nt(c.t) : [], at = (c && +c.at) || 0, r = S.rec[k], l = loc[k] || [], m;
+      if (!sure && r && ser(C) !== ser(r.t) && at < r.at) { stale = true; C = r.t; at = r.at; }   // 收到的是比較舊的通知：直接去雲端讀最新的
+      if (r) { m = m3(r.t, l, C);
+        if (sure) { var mi = ids(m), Ci = ids(C), Li = ids(l), pv = function (t) { return +((J.p[BCJ.batch(t)] || {})[k]) || 0; }, bv = function (t) { return best(J, D, BCJ.batch(t), k); };
+          l.forEach(function (t) { if (!mi[t.id] && !Ci[t.id] && pv(t) < 0 && bv(t) === pv(t)) m.push(t); });   // 別台訂正了、這台剛剛收回：放回來
+          C.forEach(function (t) { if (!mi[t.id] && !Li[t.id] && pv(t) > 0 && bv(t) < 0) m.push(t); }); } }   // 這台訂正了、別台後來收回：還是掛著，不會兩邊都沒有
+      else { var h = ids(C); m = C.concat(l.filter(function (t) { return !h[t.id]; })); }   // 第一次連上：兩邊合在一起
+      m = m.filter(function (t) { var b = BCJ.batch(t), v = best(J, D, b, k); return !(v > 0 && v >= (+t.createdAt || 0) && /^\d{10,}\|/.test(b)); });   // 紀錄本說已經訂正好了：就不再掛著
+      if (!m.length && !C.length && !l.length) { if (r) res[k] = { t: m, at: at }; continue; }
+      if (ser(m) !== ser(C)) { at = Math.max(now, at + 1); out[k] = JSON.stringify({ t: m, at: at }); n++; } res[k] = { t: m, at: at }; }
+    return { res: res, P: J.p, out: n ? out : null, jo: BCJ.toDoc(L.id, ck), stale: stale };
+  }
+  function commit(L, a) {
+    var was = {}, need = {}, raw = {}, any = false, J2 = BCJ.read(L.id); L.students.forEach(function (s) { was[s.id] = nt(s.tasks); raw[s.id] = was[s.id].length !== (s.tasks || []).length; });
+    for (var k in a.res) if (ser(a.res[k].t) !== ser(was[k] || []) || raw[k]) { need[k] = 1; any = true; }
+    if (any) o.apply(function (sts) { var have = {}; var out = sts.map(function (s) { have[s.id] = 1; if (!need[s.id]) return s; var R = {}; (s.tasks || []).forEach(function (t) { if (t.status === 'reviewing') R[t.id] = 1; });
+      var cur = nt(s.tasks), fin = m3(was[s.id] || [], cur, a.res[s.id].t), hv = ids(fin); cur.forEach(function (t) { if (!hv[t.id] && +((J2.p[BCJ.batch(t)] || {})[s.id]) < 0) fin.push(t); });   // 上傳的那一下老師又收回：以剛剛的為準
+      return Object.assign({}, s, { tasks: fin.map(function (t) { return R[t.id] ? Object.assign({}, t, { status: 'reviewing' }) : t; }) }); });
+      for (var k in need) if (!have[k] && a.res[k].t.length) out.push({ id: +k, tasks: a.res[k].t }); return out.sort(function (x, y) { return x.id - y.id; }); }, L.id);
+    BCJ.sent(L.id, a.P); S.rec = Object.assign({}, S.rec, a.res); saveRec();   // 先寫作業、再記「上次同步的樣子」：中途關掉也不會被當成老師刪掉
+    var N = o.read(); if (N && N.id === L.id && N.students.some(function (s) { return ser(s.tasks) !== ser((a.res[s.id] || { t: [] }).t); })) soon();
+  }
+  function state(x) { if (S.st === x) return; S.st = x; if (o.onState) o.onState(x); }
+  function run() {
+    soonT = false; if (S.off || !S.lead) return; if (S.busy) { S.again = true; return; } if (!S.s1 || !S.s2) return;
+    var L = o.read(); if (!L) { if (o.none) o.none(); return; }
+    var a = calc(L, S.seats, S.ck, false);
+    if (!a.stale && !a.out && !a.jo) { commit(L, a); S.bad = 0; state('ok'); return; }
+    S.busy = true; if (!S.bad) state('send'); var got = null, last = null;
+    o.api.txM([o.base + '/bc/seats', o.base + '/cd/checks'], function (d) { got = d; last = calc(L, d[0], d[1], true); return [last.out ? { s: last.out } : null, last.jo ? { c: last.jo } : null]; }).then(function () {
+      S.busy = false; if (S.off) return; var n = BCJ.fromDoc(L.id, got[1]); commit(L, last); S.seats = { s: Object.assign({}, (got[0] && got[0].s) || {}, last.out || {}) };
+      S.ck = { c: Object.assign({}, (got[1] && got[1].c) || {}) }; for (var k in last.jo || {}) S.ck.c[k] = Object.assign({}, S.ck.c[k] || {}, last.jo[k]);
+      S.bad = 0; state('ok'); if (n && o.onJ) o.onJ(); if (S.again) { S.again = false; soon(); }
+    }, function (e) { S.busy = false; S.again = false; if (S.off) return; S.bad++; state('wait'); clearTimeout(S.rt); S.rt = setTimeout(run, Math.min(60000, 3000 * S.bad)); });
+  }
+  function soon() { if (soonT || S.off) return; soonT = true; if (!chan) { chan = new MessageChannel(); chan.port1.onmessage = run; } chan.port2.postMessage(0); }   // 不用計時器：網頁被切到背景也不會變慢
+  var online = function () { S.bad = 0; soon(); }; window.addEventListener('online', online);
+  var iv = setInterval(function () { if (!S.bad) soon(); }, 20000);
+  return { soon: soon, st: function () { return S.st; }, lead: function () { return S.lead; }, setLead: function (v) { S.lead = v; if (v) { loadRec(); soon(); } },
+    seats: function (d) { S.seats = d; S.s1 = true; soon(); },
+    checks: function (d) { S.ck = d; S.s2 = true; var L = o.read(); if (L && BCJ.fromDoc(L.id, d) && o.onJ) o.onJ(); soon(); },
+    forget: function () { S.rec = {}; saveRec(); }, stop: function () { S.off = true; clearInterval(iv); clearTimeout(S.rt); window.removeEventListener('online', online); } };
+}
 /* 訂正的人：自己的小魚 +1、兌換點 +1（記在 students[].bonus，「個人」頁會自動加到他的魚） */
-function bcBonus(seat, h, at) { const st = state.students[seat - 1], tap = h.taps[seat]; if (!st || !tap || tap.bid) return;
-  if (!Array.isArray(st.bonus)) st.bonus = []; at = bonusAt(st, at); st.bonus.push({ at, pts: 1, why: '訂正 ' + (h.label || '') }); tap.bid = at; }
 function bcBonusUndo(seat, tap) { const st = state.students[seat - 1]; if (!st || !tap || !tap.bid || !Array.isArray(st.bonus)) return;
   if (st.bonus.some(r => r && r.at === tap.bid && /^訂正/.test(r.why || ''))) bonusDel(seat, tap.bid); }
+/* 照紀錄本對一次加點：訂正好的一定有一點、收回的一定沒有。每台都照同一本算，編號一樣，同步後只會留一筆 */
+function bcSettle() {
+  if (!bcTaskOn()) { state.bcPtAt = 0; return 0; } let lk = true; try { lk = saveLocked || !!LOAD_FAIL || bank.asking || bank.applying; } catch (e) {} if (lk) return 0;
+  if ((typeof cdxActive === 'function' && cdxActive()) || cdxSync) { if (!cdxSync || !bank.ready) return 0; }   // 有雲端：等金幣和加點先對好
+  const raw = bcCur(); if (!raw) return 0; let n = 0;
+  if (!state.bcPtAt) { state.bcPtAt = state.students.some(s => (s.bonus || []).some(r => r && /^訂正/.test(r.why || ''))) ? Date.now() : Date.now() - 3 * 864e5; n++; }   // 改用紀錄本之前的訂正已經加過，不再重算
+  const J = BCJ.read(raw.id), lim = Date.now() - 10 * 864e5;
+  for (const b in J.m) for (const k in J.m[b]) { const v = J.m[b][k], s = +k, st = state.students[s - 1]; if (!st || Math.abs(v) < lim || (v > 0 && v <= state.bcPtAt)) continue; if (!Array.isArray(st.bonus)) st.bonus = [];
+    const want = v > 0 && ((J.x[b] || {})[k] || 0) !== v;
+    if (want && !st.bonus.some(r => r && r.at === v && (r.bc === b || /^訂正/.test(r.why || '')))) { st.bonus.push({ at: v, pts: 1, why: BCJ.label(b), bc: b }); n++; }
+    st.bonus.filter(r => r && r.bc === b && (r.at < Math.abs(v) || (r.at === v && !want))).forEach(r => { bonusDel(s, r.at); n++; }); }   // 比紀錄本還新的先留著：別台的點先到、紀錄本晚一點才到
+  return n;
+}
+function bcCancel(seat, r) {   // 老師在紀錄裡撤銷某一點訂正加點：記下來，之後不會又自己加回去
+  const raw = bcCur(); if (r && r.bc && raw) { BCJ.put(raw.id, [['x', r.bc, seat, r.at]]); try { cdxSync && cdxSync.bc && cdxSync.bc.soon(); } catch (e) {} } }
 /* 全班訂正完成：魚群繞成一圈游、冒愛心泡泡，畫面中間跳出「XX 全班訂正完成！」 */
 var CDP = { until: 0, t0: null };
 function playBcCele(label) {
@@ -7520,24 +7655,16 @@ function playBcCele(label) {
   });
 }
 const bcOkList = cls => (cls.log || []).filter(e => e && e.k === 'ok' && e.id);
-/* 訂正的點擊也放進雲端的打卡文件（任務代號寫成 bc~作業批號），登入同一班的電腦進度一樣；加點只由點的那台記一次，跟著金幣同步 */
+function bcOutLive(raw) { if (bcCloud.status === 'live' && !(cdxSync && cdxSync.bcLead && cdxSync.bcLead.app())) return [];
+  return (state.bcOut || []).filter(n => { if (n.c !== raw.id) return false; const v = BCJ.val(raw.id, String(n.b).slice(String(raw.id).length + 1), n.s), still = bcPend(raw, n.s).some(t => t.id === n.t); return n.k === 'done' ? v > 0 && still : v < 0 && !still && Math.abs(v) - n.at < 2000; }); }
 const bcCkBatch = h => String(h.key).slice(String(h.c).length + 1);
-function bcCkSend(h, seat, v) { const S = cdxSync; if (!S) return; const L = cdxBcLocal(); if (!L || L.cls.id !== h.c) return; const b = bcCkBatch(h); if (!b) return;
-  if (!h.sy) h.sy = {}; h.sy[seat] = v; Promise.resolve(cdx.api.setP(`${cdxBase(S.cid)}/cd/checks`, { c: { ['bc~' + b]: { [seat]: v } } }, true)).catch(() => {}); }
-function bcCkPull(doc) {
-  if (!doc || !doc.c || !state.bcHw || !bcTaskOn() || hwRevealPending) return; const L = cdxBcLocal(); if (!L) return; const pend = {}; let n = 0;
-  for (const mid in doc.c) { if (!mid.startsWith('bc~')) continue; const h = state.bcHw[L.cls.id + '|' + mid.slice(3)]; if (!h) continue; if (!h.sy) h.sy = {}; const cm = doc.c[mid] || {};
-    for (const k in cm) { const s = Number(k), v = +cm[k]; if (!v || !Number.isInteger(s) || s < 1 || s > N || Math.abs(v) <= Math.abs(+h.sy[s] || 0)) continue;
-      const tap = h.taps[s];
-      if (v > 0) {
-        const p = pend[h.key] || (pend[h.key] = bcPendOf(L.cls, h.key)), ts = p.get(s);
-        if (ts) { if (ts.some(t => (t.createdAt || 0) > v)) h.sy[s] = v; continue; }   // 這台的訂正板還沒跟上：等下一次；後來又登記新的：這一下是舊的
-        h.sy[s] = v; if (tap && tap.bid !== v) bcBonusUndo(s, tap);   // 兩台剛好點到同一位：只留一筆加點
-        if (!h.owe[s]) h.owe[s] = (h.was || {})[s] || { tasks: [] };
-        h.taps[s] = Object.assign({}, tap || {}, { at: v, kind: 'fix', via: (tap && tap.via) || 'sync', bid: v }); if (h.gw) delete h.gw[s]; }
-      else { h.sy[s] = v; if (!tap) continue; delete h.taps[s]; }
-      h.last = Date.now(); n++; } }
-  if (n) { bcTick(); save(); renderRoster(); renderBc(); }
+function bcMark(h, seat, ok) { const v = BCJ.mark(h.c, bcCkBatch(h), seat, ok); try { cdxSync && cdxSync.bc && cdxSync.bc.soon(); } catch (e) {} return v; }
+function bcWatch(raw) {   // 訂正板被改過：由 Bubble Check 自己記；舊版 Bubble Check 不會記，這裡幫它比對
+  const s = BCJ.snap(raw); let a = BCJ.snapGet(raw.id); const first = !a;
+  if (!a) { a = { t: {}, ok: {} }; bcHwList(raw.id).forEach(h => { for (const k in h.owe) if (!h.taps[k]) (h.owe[k].tasks || []).forEach(t => { a.t[k + '~' + t.id] = [bcCkBatch(h), +t.createdAt || 0, String(t.subject || '')]; }); }); const ok = (state.bcSeenOk || {})[raw.id]; (ok || Object.keys(s.ok)).forEach(id => { a.ok[id] = 1; }); }
+  const x = JSON.stringify(a), y = JSON.stringify(s); if (x === y) { if (first) BCJ.snapSet(raw.id, s); return 0; } let n = 0;
+  if (!(cdxSync && cdxSync.bcLead && cdxSync.bcLead.app())) n = BCJ.diff(raw.id, a, raw);
+  BCJ.snapSet(raw.id, s); if (n) try { cdxSync && cdxSync.bc && cdxSync.bc.soon(); } catch (e) {} return n;
 }
 function bcTick() {
   if (!bcTaskOn()) { if (isBcCur() && !missionBusy()) { const k = state.missions.findIndex(m => !m.bc); if (k >= 0) switchMission(k); } return; }
@@ -7570,30 +7697,24 @@ function bcTick() {
     if (oldest < h.at) h.at = oldest; h.last = now;
     m.forEach((list, seat) => { const o = h.owe[seat]; if (!o || o.tasks.length !== list.length || o.tasks.some((t, i) => t.id !== list[i].id)) { h.owe[seat] = { tasks: list.map(t => ({ ...t })) }; dirty = true; } });
   });
-  // 3) 每份作業：又變成要訂正的 → 取消打勾；不見的那幾筆，要分「戳掉（訂正好了）」還是「刪掉（登記錯了）」
-  //    Bubble Check 戳掉一定會多一筆 'ok' 紀錄，刪掉不會：這次新出現的 'ok' 份數 ≥ 不見的筆數 → 當作戳掉；一筆都沒有 → 當作刪掉
-  if (!state.bcSeenOk) state.bcSeenOk = {};
-  const mineIds = new Set(); Object.values(state.bcHw).forEach(h => Object.values(h.taps || {}).forEach(t => t && t.notes && Object.values(t.notes).forEach(id => mineIds.add(id))));
-  const seen = state.bcSeenOk[raw.id], seenSet = new Set(seen || []);
-  const newOk = seen ? bcOkList(raw).filter(e => !seenSet.has(e.id) && !mineIds.has(e.id)).reduce((a, e) => a + (e.n || 1), 0) : Infinity;   // 第一次看到這個班：當作都是戳掉
-  const gone = [];
+  // 紙條可能被 Bubble Check 同時寫入蓋掉：6 秒還沒處理就再放一次（同一張不會重複處理）
+  if (bcOutLive(raw).length) { const box = readInbox(), ids = new Set(box.map(x => x.id)), again = bcOutLive(raw).filter(n => !ids.has(n.id) && now - (n.rt || n.at) > 6000 && (n.rn || 0) < 5); if (again.length) { again.forEach(n => { n.rt = now; n.rn = (n.rn || 0) + 1; }); writeInbox([...box, ...again.map(({ via, rt, rn, ...x }) => x)]); dirty = true; } }
+  // 3) 每份作業：訂正好了沒，一律看紀錄本；作業不見了、紀錄本也沒有＝老師刪掉登記
+  bcWatch(raw); const J = BCJ.read(raw.id);
   bcHwList(raw.id).forEach(h => {
-    const m = pend.get(h.key) || new Map();
-    for (const s in h.taps) if (m.has(+s)) { const tp = h.taps[s]; bcBonusUndo(+s, tp); delete h.taps[s]; if (tp.via !== 'sync') bcCkSend(h, +s, -Math.max(now, Math.abs((h.sy || {})[s] || 0) + 1)); dirty = true; }   // 在 Bubble Check 按了復原或退回：剛剛的加點也收回，不會越按越多
-    for (const s in h.owe) {
-      const n = +s; if (m.has(n) || h.taps[s]) continue;
-      if (state.bcOut.some(x => x.c === raw.id && x.s === n && x.k === 'undo' && x.b === h.key)) continue;   // 正在收回
-      gone.push([h, s]);
-    }
+    const m = pend.get(h.key) || new Map(), b = bcCkBatch(h), jm = J.m[b] || {};
+    for (const s in jm) { const v = jm[s], tap = h.taps[s], n = +s; if (n < 1 || n > N) continue;
+      if (v < 0) { if (tap && Math.abs(v) > (tap.at || 0)) { bcBonusUndo(n, tap); delete h.taps[s]; dirty = true; } continue; }
+      if (m.has(n)) { if (tap && m.get(n).some(t => (t.createdAt || 0) > v)) { delete h.taps[s]; dirty = true; } continue; }   // 又登記了新的
+      if (tap && tap.bid === v) continue;
+      if (!h.owe[s]) h.owe[s] = (h.was || {})[s] || { tasks: [] };
+      h.taps[s] = Object.assign({}, tap || {}, { at: v, kind: 'fix', via: (tap && tap.via) || 'j', bid: v }); if (h.gw) delete h.gw[s]; dirty = true; }
+    for (const s in h.owe) { const n = +s, wt = h.gw && h.gw[s];
+      if (m.has(n) || h.taps[s] || state.bcOut.some(x => x.c === raw.id && x.s === n && x.k === 'undo' && x.b === h.key)) { if (wt) delete h.gw[s]; continue; }
+      if (cdxSync && !(wt && now - wt > 8000)) { if (!wt) { (h.gw || (h.gw = {}))[s] = now; dirty = true; } continue; }   // 別台處理的：先等一下，看是「訂正好了」還是「刪掉」
+      (h.was || (h.was = {}))[s] = h.owe[s]; delete h.owe[s]; if (h.gw) delete h.gw[s]; dirty = true; }
   });
-  const asPop = newOk > 0;
-  bcHwList(raw.id).forEach(h => { for (const s in h.gw || {}) if (!gone.some(g => g[0] === h && g[1] === s)) delete h.gw[s]; });
-  gone.forEach(([h, s]) => { const wt = h.gw && h.gw[s];
-    if (asPop && !wt) { h.taps[s] = { at: now, kind: 'fix', via: 'bc' }; bcBonus(+s, h, now); bcCkSend(h, +s, h.taps[s].bid || now); }
-    else if (cdxSync && !(wt && now - wt > 8000)) { if (!wt) (h.gw || (h.gw = {}))[s] = now; else return; }   // 別台處理的：先等 8 秒，看是「訂正好了」還是「刪掉」
-    else { (h.was || (h.was = {}))[s] = h.owe[s]; delete h.owe[s]; if (h.gw) delete h.gw[s]; }
-    dirty = true; });
-  state.bcSeenOk[raw.id] = bcOkList(raw).map(e => e.id);
+  if (bcSettle()) dirty = true;
   bcHwList(raw.id).forEach(h => {
     const m = pend.get(h.key) || new Map(); if (Object.keys(h.gw || {}).length) return;
     // 整份作業在 Bubble Check 被刪掉（沒人要訂正、也沒有人訂正好過）：這份打卡跟著拿掉，魚吃的也退回
@@ -7639,15 +7760,15 @@ function bcSeatClick(seat, btn) {
       state.bcOut = state.bcOut.filter(n => !mine.includes(n));
       needUndo.forEach(t => { const ref = sent.find(n => n.t === t.id), rid = ref ? ref.id : (tap.notes || {})[t.id] || null; bcPost({ id: bcNoteId(), k: 'undo', c: raw.id, s: seat, t: t.id, b: h.key, task: t, ref: rid, at: now }); });
     }
-    bcBonusUndo(seat, tap); delete h.taps[seat]; bcCkSend(h, seat, -Math.max(now, Math.abs((h.sy || {})[seat] || 0) + 1)); h.last = now; bcSyncFish(h); save(); shake(); Sound.note && Sound.note(440, 0, .15, .06);
+    bcMark(h, seat, false); bcBonusUndo(seat, tap); delete h.taps[seat]; bcSettle(); h.last = now; bcSyncFish(h); save(); shake(); Sound.note && Sound.note(440, 0, .15, .06);
     renderRoster(); renderBc(); toast(`已收回 ${pad(seat)} 號`); return;
   }
   if (ts && ts.length) {
     if (bcCloud.code && bcCloud.status !== 'live') { toast('Bubble Check 的雲端還沒連上，等一下再點'); return; }
     const ids = {}; ts.forEach(t => { const id = bcNoteId(); ids[t.id] = id; bcPost({ id, k: 'done', c: raw.id, s: seat, t: t.id, b: h.key, at: now }); });
-    h.taps[seat] = { at: now, kind: 'fix', via: 'cd', notes: ids }; toast(`${pad(seat)} 號訂正好了 🐟`);
+    const jv = bcMark(h, seat, true); h.taps[seat] = { at: jv, kind: 'fix', via: 'cd', notes: ids, bid: jv }; toast(`${pad(seat)} 號訂正好了 🐟`);
   } else { toast(`${pad(seat)} 號這份不用訂正 👍`); shake(); return; }
-  h.last = now; bcBonus(seat, h, now); bcCkSend(h, seat, h.taps[seat].bid || now); bcSyncFish(h); save(); Sound.pop();
+  h.last = now; bcSettle(); bcSyncFish(h); save(); Sound.pop();
   btn.classList.remove('pulse'); void btn.offsetWidth; btn.classList.add('pulse');
   renderRoster(); renderBc();
 }
@@ -7726,7 +7847,7 @@ function renderBc() {
   P.classList.toggle('has-bc', on); P.classList.toggle('show-bc', on && state.settings.rightTab === 'bc');
   document.querySelectorAll('.rp-tab').forEach(b => b.classList.toggle('on', b.dataset.rp === state.settings.rightTab));
   if (!on) return;
-  const d = bcData(), cls = d && d.classes.length ? bcFilt(bcPickClass(d)) : null, gs = cls ? bcGroups(cls) : [], n = new Set(gs.flatMap(g => g.seats)).size, live = bcCloud.status === 'live';
+  const d = bcData(), cls = d && d.classes.length ? bcFilt(bcPickCur(d)) : null, gs = cls ? bcGroups(cls) : [], n = new Set(gs.flatMap(g => g.seats)).size, live = bcCloud.status === 'live';
   const vw = bcView(); document.querySelectorAll('#bcSeg button').forEach(b => { b.classList.toggle('on', b.dataset.v === vw); b.setAttribute('aria-checked', b.dataset.v === vw); });
   const bd = $('#bcBadge'); bd.textContent = n; bd.classList.toggle('on', n > 0 && state.settings.rightTab !== 'bc');
   $('#bcClass').textContent = cls ? (cls.name || '待訂正') + (d.classes.length > 1 ? ' ▾' : '') : '作業訂正';
@@ -7737,7 +7858,7 @@ function renderBc() {
     : vw === 'student' ? bcStudents(cls).map(x => `<div class="bc-srow${x.max >= BC_RED ? ' old' : ''}"><span class="bc-no">${escapeHTML(String(x.id))}</span><div class="bc-tasks">${x.tasks.map(t => `<em class="${bcAgeCls(t.age)}">${escapeHTML(t.label)}${t.age == null ? '' : `<i>・${t.age ? t.age + ' 天' : '今天'}</i>`}</em>`).join('')}</div></div>`).join('')
     : gs.map(g => `<div class="bc-row${g.age >= BC_RED ? ' old' : ''}" data-hwk="${escapeHTML(g.key)}" title="點一下：到任務打卡收這份訂正"><b>${escapeHTML(g.label)}${g.age == null ? '' : `<i class="bc-age ${bcAgeCls(g.age)}">${g.age ? `已 ${g.age} 天` : '今天'}</i>`}<em>${g.seats.length} 人</em></b><div class="bc-seats">${g.seats.map(x => `<span>${escapeHTML(String(x))}</span>`).join('')}</div></div>`).join('');
 }
-function bcNextClass() { const d = bcData(); if (!d || d.classes.length < 2) return; const cur = bcPickClass(d), i = d.classes.indexOf(cur); state.settings.bcClass = d.classes[(i + 1) % d.classes.length].id; save(); renderBc(); }
+function bcNextClass() { const d = bcData(); if (!d || d.classes.length < 2) return; const cur = bcPickCur(d), i = d.classes.indexOf(cur); state.settings.bcClass = d.classes[(i + 1) % d.classes.length].id; save(); renderBc(); }
 function setRightTab(t) { state.settings.rightTab = t === 'bc' ? 'bc' : 'amb'; save(); renderBc(); }
 function applySettings() { applySkin(); renderBc(); document.body.classList.toggle('bg-paused', state.settings.bgPaused); applyBpmf(); renderMarquee(); }
 function editMarquee(on) {
@@ -8040,7 +8161,7 @@ function init() {
   $('#bcSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.settings.bcView = b.dataset.v; save(); renderBc(); } });
   { const o = $('#bcOpen'); o.removeAttribute('href'); o.removeAttribute('target'); o.setAttribute('role', 'button'); o.tabIndex = 0; o.style.cursor = 'pointer';   // 訂正板在儀表板裡整頁打開，不再另開新分頁
     o.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ovOpen('bc'); } }); }
-  window.addEventListener('storage', e => { if (e.key === BC_KEY || e.key === BC_INBOX_KEY) bcAfter(); else if (e.key === BC_VIEW_KEY) renderBc(); else if (e.key === BC_SYNC_KEY && !state.settings.bcCode) bcConnect(); });
+  window.addEventListener('storage', e => { if (e.key === BC_KEY || e.key === BC_INBOX_KEY || /^cd-bcj:/.test(e.key || '')) { bcAfter(); try { cdxSync && cdxSync.bc && cdxSync.bc.soon(); } catch (x) {} } else if (e.key === BC_VIEW_KEY) renderBc(); else if (e.key === BC_SYNC_KEY && !state.settings.bcCode) bcConnect(); });
   bcConnect();
   $('#drBody').addEventListener('change', e => {
     if (e.target.id === 'skinSelect') {
@@ -8711,14 +8832,15 @@ function cdxPushRoster() { if (!cdxActive()) return false; const cid = cdxCur().
   if (cdxRole() === 'subj') { cdxLink.pushT = setTimeout(() => { toast('名單（人數、空號、請假）由導師管理，已改回導師的名單'); if (cdxLink.last) rosterFromCloud(cdxLink.last); }, 300); return true; }
   cdxLink.pushT = setTimeout(() => { try { cdx.api.pushRoster(cid, { v: rosterSer(), at: state.rosterAt || Date.now() }); } catch (e) {} cdxBcRosterSoon(); }, 600); return true; }
 var cdxBcT = 0; function cdxBcRosterSoon() { clearTimeout(cdxBcT); cdxBcT = setTimeout(cdxBcRoster, 400); }
+function cdxBcLink(base, id) { let o = {}; try { o = JSON.parse(localStorage.getItem('cd-bclink') || '{}') || {}; } catch (e) {} if (base && o[base] !== id) { o[base] = id; try { localStorage.setItem('cd-bclink', JSON.stringify(o)); } catch (e) {} } return o; }   // 哪個雲端班級對應訂正板的哪一班（和 Bubble Check 共用）
 function cdxBcRoster() {   // 只調整這台訂正板的座號：補上缺的座號、拿掉空號和多出來的座號（那位還有作業就不拿掉）
-  if (!cdxActive() || !rosterReady()) return;
+  if (!cdxActive() || !rosterReady()) return; if (cdxSync && cdxSync.bcLead && cdxSync.bcLead.app()) return;   // Bubble Check 開著：座號由它自己對
   let d = null; try { d = JSON.parse(localStorage.getItem(BC_KEY) || 'null'); } catch (e) { return; }
   if (!d || !Array.isArray(d.classes)) d = Object.assign(d || {}, { classes: [] });
-  const map = (() => { try { return JSON.parse(localStorage.getItem((cdxNs() + 'bcmap')) || '{}'); } catch (e) { return {}; } })(), cur = cdxCur();
-  let cls = d.classes.find(c => c.id === map[cur.id]) || (d.classes.length === 1 ? d.classes[0] : d.classes.find(c => c.id === state.settings.bcClass) || d.classes.find(c => c.id === d.currentId));
+  const map = (() => { try { return JSON.parse(localStorage.getItem((cdxNs() + 'bcmap')) || '{}'); } catch (e) { return {}; } })(), cur = cdxCur(), lk = cdxBcLink()[cdxBase(cur.id)];
+  let cls = d.classes.find(c => c.id === lk) || d.classes.find(c => c.id === map[cur.id]) || (d.classes.length === 1 ? d.classes[0] : d.classes.find(c => c.id === state.settings.bcClass) || d.classes.find(c => c.id === d.currentId));
   if (!cls) { cls = { id: 'cd' + Date.now().toString(36), name: cur.name, students: [] }; d.classes.push(cls); if (!d.currentId) d.currentId = cls.id; }
-  if (map[cur.id] !== cls.id) { map[cur.id] = cls.id; try { localStorage.setItem((cdxNs() + 'bcmap'), JSON.stringify(map)); } catch (e) {} }
+  cdxBcLink(cdxBase(cur.id), cls.id); if (map[cur.id] !== cls.id) { map[cur.id] = cls.id; try { localStorage.setItem((cdxNs() + 'bcmap'), JSON.stringify(map)); } catch (e) {} }
   const want = []; for (let i = 1; i <= N; i++) if (!isEmptySeat(i)) want.push(i);
   const have = Array.isArray(cls.students) ? cls.students.filter(x => x && Number.isInteger(x.id)) : [], keep = [], blocked = [];
   have.forEach(x => { if (want.includes(x.id) || (x.tasks || []).length) { keep.push(x); if (!want.includes(x.id)) blocked.push(x.id); } });
@@ -8736,54 +8858,28 @@ function cdxSpaceApi(cid) {
     pushSched: put('sched'), listenSched: on('sched'), pushNotes: put('notes'), listenNotes: on('notes'),
     pushMissions: put('missions'), listenMissions: on('missions'),
     pushKV: (n, d) => A.setP(P('kv_' + n), d), listenKV: (n, next, err) => A.onP(P('kv_' + n), next, err),
-    addNote: n => { cdxBcApplyNote(n); return Promise.resolve(); }, delNote: () => Promise.resolve(),   // 訂正好了：直接改這台的訂正板，再同步到雲端
+    addNote: n => { if (cdxSync && cdxSync.bcLead && cdxSync.bcLead.app()) writeInbox([...readInbox(), n]); else cdxBcApplyNote(n); return Promise.resolve(); }, delNote: () => Promise.resolve(),   // 訂正好了：直接改這台的訂正板，再同步到雲端
     listenInbox: next => { setTimeout(() => next([]), 0); return () => {}; } };
 }
 var cdxSync = null;
-const cdxTH = ts => JSON.stringify((Array.isArray(ts) ? ts : []).slice().sort((a, b) => String(a.id) < String(b.id) ? -1 : 1));
 function cdxBcLocal() {   // 這台訂正板裡、對應到這個雲端班級的那一班
   let d = null; try { d = JSON.parse(localStorage.getItem(BC_KEY) || 'null'); } catch (e) { return null; }
   if (!d || !Array.isArray(d.classes) || !cdxSync) return null;
   let map = {}; try { map = JSON.parse(localStorage.getItem((cdxNs() + 'bcmap')) || '{}'); } catch (e) {}
-  const cls = d.classes.find(c => c.id === map[cdxSync.cid]); if (!cls) return null;
+  const cls = d.classes.find(c => c.id === (cdxBcLink()[cdxBase(cdxSync.cid)] || map[cdxSync.cid])) || d.classes.find(c => c.id === map[cdxSync.cid]); if (!cls) return null;
   if (!Array.isArray(cls.students)) cls.students = [];
   return { d, cls };
 }
 function cdxBcWrite(d) { try { localStorage.setItem(BC_KEY, JSON.stringify(d)); return true; } catch (e) { return false; } }
-function cdxRecSave() { try { localStorage.setItem((cdxNs() + 'bcsync'), JSON.stringify(cdxSync.rec)); } catch (e) {} }
-function cdxBcSend(out) { const S = cdxSync; if (!S || !Object.keys(out).length) return;
-  Promise.resolve(cdx.api.setP(`${cdxBase(S.cid)}/bc/seats`, { s: out }, true)).catch(() => { S.fail = Date.now(); }); }
-function cdxBcPush() {   // 這台的訂正板有改：只把改過的座號送上雲端
-  const S = cdxSync; if (!S || !S.ready) return; const L = cdxBcLocal(); if (!L) return;
-  const out = {}, now = Date.now();
-  for (const st of L.cls.students) { if (!st || !Number.isInteger(st.id)) continue;
-    const h = cdxTH(st.tasks), r = S.rec.s[st.id];
-    if (!r || r.h !== h) { S.rec.s[st.id] = { at: now, h }; out[st.id] = JSON.stringify({ t: st.tasks || [], at: now }); } }
-  if (Object.keys(out).length) { cdxRecSave(); cdxBcSend(out); }
-}
-function cdxBcPull(doc) {   // 雲端有新的：比較每個座號的修改時間，新的才套用到這台訂正板
-  const S = cdxSync; if (!S) return; S.bcDoc = doc;
-  const L = cdxBcLocal(); if (!L) { clearTimeout(S.retry); S.retry = setTimeout(() => { if (cdxSync === S) { try { cdxBcRoster(); } catch (e) {} cdxBcPull(S.bcDoc); } }, 1500); return; }
-  const src = (doc && doc.s) || {}, out = {}, now = Date.now(); let changed = false;
-  for (const k in src) {
-    const id = Number(k); if (!Number.isInteger(id) || id < 1 || id > 60) continue;
-    let o = null; try { o = JSON.parse(src[k]); } catch (e) { continue; } if (!o) continue;
-    const ts = Array.isArray(o.t) ? o.t.filter(t => t && typeof t.id === 'string') : [], at = +o.at || 0, h = cdxTH(ts), r = S.rec.s[id];
-    let st = L.cls.students.find(x => x.id === id);
-    if (!r) {   // 這台第一次對這個座號：兩邊的作業合在一起，不會少
-      const loc = st ? st.tasks || [] : [], uni = ts.concat(loc.filter(t => !ts.some(x => x.id === t.id))), uh = cdxTH(uni);
-      if (uni.length && !st) { st = { id, tasks: [] }; L.cls.students.push(st); }
-      if (st && uh !== cdxTH(loc)) { st.tasks = uni; changed = true; }
-      if (uh !== h) { S.rec.s[id] = { at: now, h: uh }; out[id] = JSON.stringify({ t: uni, at: now }); } else S.rec.s[id] = { at, h };
-    } else if (at > r.at) {
-      if (!st && ts.length) { st = { id, tasks: [] }; L.cls.students.push(st); }
-      if (st && cdxTH(st.tasks) !== h) { st.tasks = ts; changed = true; }
-      S.rec.s[id] = { at, h };
-    }
-  }
-  if (changed) { L.cls.students.sort((a, b) => a.id - b.id); cdxBcWrite(L.d); }
-  S.ready = true; cdxRecSave(); cdxBcSend(out); cdxBcPush();
-  if (changed) bcAfter();
+function cdxBcPush() { const S = cdxSync; if (S && S.bc) S.bc.soon(); }
+function cdxBcStart(S) {
+  const base = cdxBase(S.cid);
+  S.bc = BcSync({ base, cid: S.cid, sub: cdxRole() === 'subj', api: cdx.api,
+    read: () => { const L = cdxBcLocal(); return L ? { id: L.cls.id, students: L.cls.students } : null; },
+    none: () => { try { cdxBcRoster(); } catch (e) {} setTimeout(() => S.bc.soon(), 1500); },
+    apply: fn => { const L = cdxBcLocal(); if (!L) return; L.cls.students = fn(L.cls.students); if (cdxBcWrite(L.d)) { BCJ.snapSet(L.cls.id, BCJ.snap(L.cls)); setTimeout(bcAfter, 0); } },
+    onJ: () => setTimeout(bcAfter, 0) });
+  S.bcLead = BcLead(base, false, v => { if (S.bc) S.bc.setLead(v); });
 }
 function cdxBcApplyNote(o) {   // 和 Bubble Check 處理紙條的方式一樣：訂正好了＝拿掉那筆作業；收回＝放回去
   const L = (() => { let d = null; try { d = JSON.parse(localStorage.getItem(BC_KEY) || 'null'); } catch (e) {} const cls = d && Array.isArray(d.classes) ? d.classes.find(c => c.id === o.c) : null; return cls ? { d, cls } : null; })();
@@ -8937,9 +9033,11 @@ async function bankFromCloud(doc) {
 /* 小魚資料三方合併（雲端同步用）：以「上次同步的版本」比對，兩邊各自改的都留下 */
 /* 每位同學記著「哪幾筆加點已經算進小魚」（bset：加點編號 → 點數，0＝已撤銷；bfl：比這更早的都算過了）。
    兩台各自加點時點數相加；同一筆兩台都帶入過，只算一次 */
-function farmKid(b, l, r, ex) {
+function farmKid(b, l, r, z) {   // z：這一台、另一台、合起來，各有幾點是「有編號的加點」
   const J = x => JSON.stringify(x === undefined ? null : x); if (!l) return r; if (!r) return l;
-  if (J(l) === J(r)) return r; if (b && J(l) === J(b)) return r; if (b && J(r) === J(b)) return l;
+  const tl = z ? z[0] : 0, tr = z ? z[1] : 0, tm = z ? z[2] : 0, ex = tl + tr - tm, fix = (k, p) => (k.pts || 0) === p ? k : Object.assign({}, k, { pts: Math.max(0, p) });
+  if (J(l) === J(r)) return fix(r, (r.pts || 0) - tr + tm);   // 看起來一樣，也可能是兩台各加了不同的一點：照編號算
+  if (b && J(l) === J(b)) return fix(r, (r.pts || 0) - ex); if (b && J(r) === J(b)) return fix(l, (l.pts || 0) - ex);
   const B = b || { pts: 0, st: {}, at: r.at }, nw = b && l.at !== b.at, nr = b && r.at !== b.at, rk = k => (k.stage || 0) * 100 + (k.aw || 0) * 10 + (k.sid !== 'proto' ? 1 : 0);
   const W = nr ? r : nw ? l : rk(l) > rk(r) || (!b && rk(l) === rk(r) && (l.pts || 0) > (r.pts || 0)) ? l : r, o = {}, whole = nr || nw || !b;
   const D = k => (+l[k] || 0) + (+r[k] || 0) - (+B[k] || 0);
@@ -8952,11 +9050,11 @@ function farmKid(b, l, r, ex) {
 function farmSets(b, l, r) {   // 合併「已經算過的加點」，並算出兩台重複算了幾點
   const out = { bset: {}, bfl: {}, ex: {} }, S = [b, l, r].map(x => (x && x.bset) || {}), F = [b, l, r].map(x => (x && x.bfl) || {}), c = v => v > 0 ? v : 0;
   F.slice(1).forEach(f => { for (const s in f) out.bfl[s] = Math.max(+out.bfl[s] || 0, +f[s] || 0); });
-  new Set([...Object.keys(S[1]), ...Object.keys(S[2])]).forEach(s => { const bs = S[0][s] || {}, ls = S[1][s] || {}, rs = S[2][s] || {}, fl = +out.bfl[s] || 0, o = {}; let ex = 0;
+  new Set([...Object.keys(S[1]), ...Object.keys(S[2])]).forEach(s => { const bs = S[0][s] || {}, ls = S[1][s] || {}, rs = S[2][s] || {}, fl = +out.bfl[s] || 0, o = {}; let tl = 0, tr = 0, tm = 0;
     [...new Set([...Object.keys(ls), ...Object.keys(rs)])].map(Number).sort((x, y) => x - y).forEach(a => { const bv = bs[a], lv = a in ls ? ls[a] : bv, rv = a in rs ? rs[a] : bv;
       const m = lv === rv ? lv : lv === bv ? rv : rv === bv ? lv : lv === 0 || rv === 0 ? 0 : lv < 0 ? lv : rv < 0 ? rv : rv;
-      ex += c(lv) + c(rv) - c(bv) - c(m); if (a > fl) o[a] = m; });
-    out.bset[s] = o; if (ex) out.ex[s] = ex; });
+      tl += c(lv) - c(bv); tr += c(rv) - c(bv); tm += c(m) - c(bv); if (a > fl) o[a] = m; });
+    out.bset[s] = o; if (tl || tr || tm) out.ex[s] = [tl, tr, tm]; });
   return out;
 }
 function farmMerge(b, l, r) {
@@ -8970,7 +9068,7 @@ function farmMerge(b, l, r) {
     for (const x of rr || []) { const k = key(x); if (seen.has(k)) continue; seen.add(k); if (bm.has(k) && !lm.has(k)) continue; out.push(x); }
     for (const x of ll || []) { const k = key(x); if (seen.has(k) || bm.has(k)) continue; seen.add(k); out.push(x); } return out; };
   new Set([...Object.keys(r || {}), ...Object.keys(l || {})]).forEach(k => {
-    if (k === 'kids') o[k] = per(b[k], l[k], r[k], (bv, lv, rv, s) => farmKid(bv, lv, rv, Z.ex[s] || 0));
+    if (k === 'kids') o[k] = per(b[k], l[k], r[k], (bv, lv, rv, s) => farmKid(bv, lv, rv, Z.ex[s]));
     else if (k === 'names') o[k] = per(b[k], l[k], r[k]);
     else if (k === 'bset' || k === 'bfl') o[k] = Z[k];
     else if (k === 'log') o[k] = arr(b[k], l[k], r[k], x => `${x.t}|${x.s}|${x.n}|${x.r}`).sort((x, y) => (y.t || 0) - (x.t || 0)).slice(0, 500);
@@ -9050,11 +9148,20 @@ function ckDetect() {
     for (const n of b) if (!a.has(n)) ch[n] = t; for (const n of a) if (!b.has(n)) ch[n] = -t;
     if (Object.keys(ch).length) { out[mid] = ch; state.ckAt[mid] = Object.assign(state.ckAt[mid] || {}, ch); } }
   ckLast = cur;
-  if (Object.keys(out).length) Promise.resolve(cdx.api.setP(`${cdxBase(cdxSync.cid)}/cd/checks`, { c: out }, true)).catch(() => {});
+  if (Object.keys(out).length) { const q = ckOut(); for (const mid in out) q.c[mid] = Object.assign(q.c[mid] || {}, out[mid]); ckOutSave(q); ckFlush(); }
+}
+/* 還沒送到雲端的打卡：存在這台電腦，送成功才拿掉；雲端已經有比較新的就不蓋掉 */
+var ckBusy = false, ckWait = 0;
+function ckOut() { let q = null; try { q = JSON.parse(localStorage.getItem(cdxNs() + 'ckout') || 'null'); } catch (e) {} return q && cdxSync && q.cid === cdxSync.cid && q.c ? q : { cid: cdxSync ? cdxSync.cid : '', c: {} }; }
+function ckOutSave(q) { try { if (Object.keys(q.c).length) localStorage.setItem(cdxNs() + 'ckout', JSON.stringify(q)); else localStorage.removeItem(cdxNs() + 'ckout'); } catch (e) {} }
+function ckFlush() {
+  const S = cdxSync; if (!S || ckBusy || Date.now() < ckWait) return; const q = ckOut(); if (!Object.keys(q.c).length) return; ckBusy = true;
+  cdx.api.txM([`${cdxBase(S.cid)}/cd/checks`], d => { const C = (d[0] && d[0].c) || {}, o = {}; let n = 0; for (const mid in q.c) for (const s in q.c[mid]) { const v = q.c[mid][s], w = +((C[mid] || {})[s]) || 0; if (Math.abs(v) > Math.abs(w)) { (o[mid] || (o[mid] = {}))[s] = v; n++; } } return [n ? { c: o } : null]; }).then(() => {
+    ckBusy = false; if (cdxSync !== S) return; const r = ckOut(); for (const mid in q.c) { for (const s in q.c[mid]) if (r.c[mid] && r.c[mid][s] === q.c[mid][s]) delete r.c[mid][s]; if (r.c[mid] && !Object.keys(r.c[mid]).length) delete r.c[mid]; } ckOutSave(r); ckFlush();
+  }, () => { ckBusy = false; ckWait = Date.now() + 4000; });
 }
 function ckFromCloud(doc) {
   const S = cdxSync; if (!S) return; S.ckDoc = doc; if (!doc || !doc.c) return;
-  if (!pubLocked()) try { bcCkPull(doc); } catch (e) { console.warn('訂正同步失敗', e); }
   if (missionBusy() || pubLocked()) return;   // 任務魚正在進化：等一下（每隔幾秒會再套用一次）
   ensureMissions(); syncMission(); if (!state.ckAt) state.ckAt = {};
   try { ckDetect(); } catch (e) {}   // 這台還沒送出的打卡變化先送出，免得被當成已同步
@@ -9077,20 +9184,34 @@ function ckFromCloud(doc) {
   } finally { syncMission(); ckLast = ckSnap(); ckApplying = false; try { if (n) bankAbsorb(before); } catch (e) {} }
   if (n) { save(); renderRoster(); renderHwTank(); updateTimeViews(); }
 }
+/* 這台的程式比別台舊：先停止同步、請老師重新整理，免得舊程式把點數算錯 */
+function cdxVer(d, cid) {
+  const v = (d && +d.v) || 0; if (v < CD_SYNC_V) { Promise.resolve(cdx.api.setP(`classes/${cid}/cd/ver`, { v: CD_SYNC_V, at: Date.now() })).catch(() => {}); return; } if (v === CD_SYNC_V) return;
+  cdx.stale = true; if (bcCloud.unsub) { try { bcCloud.unsub(); } catch (e) {} bcCloud.unsub = null; }
+  if (document.getElementById('cdxStale')) return; const b = document.createElement('div'); b.id = 'cdxStale'; b.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:3000;display:flex;gap:16px;align-items:center;padding:14px 20px;border-radius:16px;background:#7a3b10;color:#fff;font:600 18px/1.5 sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.4)';
+  b.innerHTML = '<span>班級儀表板有新版，這台先暫停同步，免得點數算錯。</span><button type="button" style="padding:10px 18px;border-radius:12px;background:#ffd98a;color:#4a2608;font:700 17px sans-serif;border:0;cursor:pointer">重新整理</button>'; b.querySelector('button').onclick = () => { try { saveNow(); } catch (e) {} location.reload(); }; document.body.appendChild(b);
+}
+/* 打卡文件整理：一個半月以前、任務也已經不在的紀錄拿掉，文件才不會越來越大 */
+function cdxTidy(S) {
+  const k = cdxNs() + 'tidy', day = absDay(); try { if (localStorage.getItem(k) === day) return; localStorage.setItem(k, day); } catch (e) { return; }
+  if (!cdx.api.txDel) return; const lim = Date.now() - 45 * 864e5, live = new Set((state.missions || []).map(m => m.id));
+  Promise.resolve(cdx.api.txDel(`${cdxBase(S.cid)}/cd/checks`, 'c', c => Object.keys(c || {}).filter(id => !live.has(id) && Object.values(c[id] || {}).every(v => Math.abs(+v) < lim)))).catch(() => {});
+}
 function cdxSyncStart(cid) {
-  let rec = null; try { rec = JSON.parse(localStorage.getItem((cdxNs() + 'bcsync')) || 'null'); } catch (e) {}
-  if (!rec || rec.cid !== cid || !rec.s) rec = { cid, s: {} };
-  const S = cdxSync = { cid, rec, ready: false, bcDoc: null, ckDoc: null };
+  const S = cdxSync = { cid, ckDoc: null };
+  cdxBcStart(S);
   ckLast = null; try { syncMission(); ckLast = ckSnap(); } catch (e) {}
   try { cdxBcRoster(); } catch (e) {}
-  const u1 = cdx.api.onP(`${cdxBase(cid)}/bc/seats`, d => { if (cdxSync === S) cdxBcPull(d); }, () => {});
-  const u2 = cdx.api.onP(`${cdxBase(cid)}/cd/checks`, d => { if (cdxSync === S) ckFromCloud(d); }, () => {});
+  const u1 = cdx.api.onP(`${cdxBase(cid)}/bc/seats`, d => { if (cdxSync === S) S.bc.seats(d); }, () => {});
+  const u2 = cdx.api.onP(`${cdxBase(cid)}/cd/checks`, d => { if (cdxSync === S) { S.bc.checks(d); ckFromCloud(d); } }, () => {});
   bankReset(cid); farmReset(cid);
   const u5 = cdx.api.onP(`classes/${cid}/cd/farm`, d => { if (cdxSync === S) farmFromCloud(d); }, () => {});
   const u3 = cdx.api.onP(`${cdxBase(cid)}/cd/bank`, d => { if (cdxSync === S) bankFromCloud(d); }, () => {});
   const u4 = cdx.api.onP(`${cdxBase(cid)}/cd/bank_sp`, d => { if (cdxSync === S) { S.spDoc = d || null; S.spSeen = true; spFromCloud(d); } }, () => {});
-  const iv = setInterval(() => { if (cdxSync !== S) return; try { cdxBcPush(); } catch (e) {} try { if (Object.values(state.bcHw || {}).some(h => h && !h.done && Object.keys(h.gw || {}).length)) { bcTick(); renderRoster(); renderBc(); } } catch (e) {} try { if (S.ckDoc) ckFromCloud(S.ckDoc); } catch (e) {} try { if (bank.wait) bankFromCloud(bank.wait); } catch (e) {} try { farmDetect(); if (farmS.wait && !bank.asking) farmFromCloud(farmS.wait); } catch (e) {} try { if (S.spSeen && (state.customSp || []).length) spFromCloud(S.spDoc); } catch (e) {} }, 2500);
-  return () => { try { u5(); } catch (e) {} try { u3(); } catch (e) {} try { u4(); } catch (e) {} try { u1(); } catch (e) {} try { u2(); } catch (e) {} clearInterval(iv); clearTimeout(S.retry); if (cdxSync === S) cdxSync = null; };
+  const u6 = cdx.api.onP(`classes/${cid}/cd/ver`, d => { if (cdxSync === S) cdxVer(d, cid); }, () => {});
+  setTimeout(() => { if (cdxSync === S) cdxTidy(S); }, 40000);
+  const iv = setInterval(() => { if (cdxSync !== S) return; try { cdxBcPush(); } catch (e) {} try { if (Object.values(state.bcHw || {}).some(h => h && !h.done && Object.keys(h.gw || {}).length)) { bcTick(); renderRoster(); renderBc(); } } catch (e) {} try { ckFlush(); if (S.ckDoc) ckFromCloud(S.ckDoc); } catch (e) {} try { if (bank.wait) bankFromCloud(bank.wait); } catch (e) {} try { farmDetect(); if (farmS.wait && !bank.asking) farmFromCloud(farmS.wait); } catch (e) {} try { if (S.spSeen && (state.customSp || []).length) spFromCloud(S.spDoc); } catch (e) {} }, 2500);
+  return () => { try { u6(); } catch (e) {} try { S.bc.stop(); S.bcLead.stop(); } catch (e) {} try { u5(); } catch (e) {} try { u3(); } catch (e) {} try { u4(); } catch (e) {} try { u1(); } catch (e) {} try { u2(); } catch (e) {} clearInterval(iv); if (cdxSync === S) cdxSync = null; };
 }
 function cdxIsAdmin() { return !!(cdx.user && cdx.user.email === CDX_ADMIN && cdx.user.emailVerified); }
 function cdxApproved() { return cdxIsAdmin() || !!(cdx.profile && cdx.profile.approved); }
@@ -9115,6 +9236,8 @@ async function cdxLoad() {
     approve: id => f.updateDoc(f.doc(db, 'users', id), { approved: true, approvedAt: f.serverTimestamp() }),
     setP: (path, d, merge) => f.setDoc(f.doc(db, ...path.split('/')), d, merge ? { merge: true } : {}),
     txP: (path, fn) => f.runTransaction(db, async tx => { const ref = f.doc(db, ...path.split('/')), sn = await tx.get(ref), n = fn(sn.exists() ? sn.data() : null); if (n) tx.set(ref, n); return n; }),
+    txM: (paths, fn) => f.runTransaction(db, async tx => { const rs = paths.map(p => f.doc(db, ...p.split('/'))), d = []; for (const r of rs) { const s = await tx.get(r); d.push(s.exists() ? s.data() : null); } const o = fn(d); rs.forEach((r, i) => { if (o[i]) tx.set(r, o[i], { merge: true }); }); return o; }),
+    txDel: (path, k, pick) => f.runTransaction(db, async tx => { const r = f.doc(db, ...path.split('/')), s = await tx.get(r); if (!s.exists()) return; const ids = pick(s.data()[k]); if (!ids.length) return; const o = {}; ids.forEach(id => { o[id] = f.deleteField(); }); tx.set(r, { [k]: o }, { merge: true }); }),
     onP: (path, next, err) => f.onSnapshot(f.doc(db, ...path.split('/')), s => next(s.exists() ? s.data() : null), err),
     makeInvite: async (cid, name, uid) => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let code = ''; for (let i = 0; i < 6; i++) code += A[Math.floor(Math.random() * A.length)];
       const exp = Date.now() + 7 * 864e5; await f.setDoc(f.doc(db, 'invites', code), { cid, n: name, by: uid, exp }); return { code, exp }; },
@@ -9162,6 +9285,7 @@ function cdxAction(act, v) {
   if (act === 'cdxApprove') return cdxDo(async () => { await cdx.api.approve(v); await cdxRefresh(); });
   if (act === 'cdxReload') return cdxDo(() => cdxRefresh());
 }
+window.addEventListener('storage', e => { try { if (CDX_ON && e.key === cdxNs() + 'class' && e.newValue && e.newValue !== e.oldValue) { if (cdx.status === 'off') cdxStart(); else if (cdx.status === 'in') cdxRefresh(); } } catch (x) {} });   // 在 Bubble Check 登入選好班級：這裡也跟著連上
 if (CDX_ON) setTimeout(() => { try { if (cdxCur()) cdxStart(); } catch (e) {} }, 1500);   // 這台已經選過雲端班級：開機就連上，不用先打開控制台
 function cdxRender() {
   const box = document.getElementById('cdxBox'); if (!box) return;
@@ -9296,7 +9420,7 @@ function cdxRender() {
 /* 整頁小視窗：「個人」（fish/ 個別加分與游泳比賽）、「訂正板」（Bubble Check，拿掉扭蛋抽夥伴）。按 ✕ 回到儀表板。
    兩個頁面都放在同一個網站底下，資料本來就是共用的；這裡只是把它們打開，不會改到儀表板的資料。 */
 var OV = { cur: '' };
-var OV_SRC = { me: 'fish/', bc: /github\.io$/.test(location.hostname) ? '/bubblecheck/' : 'https://ckj1022-art.github.io/bubblecheck/' };
+var OV_SRC = { me: 'fish/?b=1226', bc: /github\.io$|^localhost$/.test(location.hostname) ? '/bubblecheck/next/' : 'https://ckj1022-art.github.io/bubblecheck/next/' };
 var OV_TITLE = { me: '個人：個別加分與游泳比賽', bc: '訂正板 Bubble Check' };
 function ovHideGacha(f) {   // 訂正板：拿掉「扭蛋夥伴」（工具列按鈕、抽扭蛋提示、扭蛋視窗），其他功能不動
   try { var w = f.contentWindow, d = f.contentDocument; if (!d || w.__cdNoGacha) return; w.__cdNoGacha = true;

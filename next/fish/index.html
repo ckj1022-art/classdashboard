@@ -3260,9 +3260,11 @@ try { const s = JSON.parse(localStorage.getItem(FM_KEY) || 'null'); if (s) FARM 
 /* 小魚資料三方合併（雲端同步用）：以「上次同步的版本」比對，兩邊各自改的都留下 */
 /* 每位同學記著「哪幾筆加點已經算進小魚」（bset：加點編號 → 點數，0＝已撤銷；bfl：比這更早的都算過了）。
    兩台各自加點時點數相加；同一筆兩台都帶入過，只算一次 */
-function farmKid(b, l, r, ex) {
+function farmKid(b, l, r, z) {   // z：這一台、另一台、合起來，各有幾點是「有編號的加點」
   const J = x => JSON.stringify(x === undefined ? null : x); if (!l) return r; if (!r) return l;
-  if (J(l) === J(r)) return r; if (b && J(l) === J(b)) return r; if (b && J(r) === J(b)) return l;
+  const tl = z ? z[0] : 0, tr = z ? z[1] : 0, tm = z ? z[2] : 0, ex = tl + tr - tm, fix = (k, p) => (k.pts || 0) === p ? k : Object.assign({}, k, { pts: Math.max(0, p) });
+  if (J(l) === J(r)) return fix(r, (r.pts || 0) - tr + tm);   // 看起來一樣，也可能是兩台各加了不同的一點：照編號算
+  if (b && J(l) === J(b)) return fix(r, (r.pts || 0) - ex); if (b && J(r) === J(b)) return fix(l, (l.pts || 0) - ex);
   const B = b || { pts: 0, st: {}, at: r.at }, nw = b && l.at !== b.at, nr = b && r.at !== b.at, rk = k => (k.stage || 0) * 100 + (k.aw || 0) * 10 + (k.sid !== 'proto' ? 1 : 0);
   const W = nr ? r : nw ? l : rk(l) > rk(r) || (!b && rk(l) === rk(r) && (l.pts || 0) > (r.pts || 0)) ? l : r, o = {}, whole = nr || nw || !b;
   const D = k => (+l[k] || 0) + (+r[k] || 0) - (+B[k] || 0);
@@ -3275,11 +3277,11 @@ function farmKid(b, l, r, ex) {
 function farmSets(b, l, r) {   // 合併「已經算過的加點」，並算出兩台重複算了幾點
   const out = { bset: {}, bfl: {}, ex: {} }, S = [b, l, r].map(x => (x && x.bset) || {}), F = [b, l, r].map(x => (x && x.bfl) || {}), c = v => v > 0 ? v : 0;
   F.slice(1).forEach(f => { for (const s in f) out.bfl[s] = Math.max(+out.bfl[s] || 0, +f[s] || 0); });
-  new Set([...Object.keys(S[1]), ...Object.keys(S[2])]).forEach(s => { const bs = S[0][s] || {}, ls = S[1][s] || {}, rs = S[2][s] || {}, fl = +out.bfl[s] || 0, o = {}; let ex = 0;
+  new Set([...Object.keys(S[1]), ...Object.keys(S[2])]).forEach(s => { const bs = S[0][s] || {}, ls = S[1][s] || {}, rs = S[2][s] || {}, fl = +out.bfl[s] || 0, o = {}; let tl = 0, tr = 0, tm = 0;
     [...new Set([...Object.keys(ls), ...Object.keys(rs)])].map(Number).sort((x, y) => x - y).forEach(a => { const bv = bs[a], lv = a in ls ? ls[a] : bv, rv = a in rs ? rs[a] : bv;
       const m = lv === rv ? lv : lv === bv ? rv : rv === bv ? lv : lv === 0 || rv === 0 ? 0 : lv < 0 ? lv : rv < 0 ? rv : rv;
-      ex += c(lv) + c(rv) - c(bv) - c(m); if (a > fl) o[a] = m; });
-    out.bset[s] = o; if (ex) out.ex[s] = ex; });
+      tl += c(lv) - c(bv); tr += c(rv) - c(bv); tm += c(m) - c(bv); if (a > fl) o[a] = m; });
+    out.bset[s] = o; if (tl || tr || tm) out.ex[s] = [tl, tr, tm]; });
   return out;
 }
 function farmMerge(b, l, r) {
@@ -3293,7 +3295,7 @@ function farmMerge(b, l, r) {
     for (const x of rr || []) { const k = key(x); if (seen.has(k)) continue; seen.add(k); if (bm.has(k) && !lm.has(k)) continue; out.push(x); }
     for (const x of ll || []) { const k = key(x); if (seen.has(k) || bm.has(k)) continue; seen.add(k); out.push(x); } return out; };
   new Set([...Object.keys(r || {}), ...Object.keys(l || {})]).forEach(k => {
-    if (k === 'kids') o[k] = per(b[k], l[k], r[k], (bv, lv, rv, s) => farmKid(bv, lv, rv, Z.ex[s] || 0));
+    if (k === 'kids') o[k] = per(b[k], l[k], r[k], (bv, lv, rv, s) => farmKid(bv, lv, rv, Z.ex[s]));
     else if (k === 'names') o[k] = per(b[k], l[k], r[k]);
     else if (k === 'bset' || k === 'bfl') o[k] = Z[k];
     else if (k === 'log') o[k] = arr(b[k], l[k], r[k], x => `${x.t}|${x.s}|${x.n}|${x.r}`).sort((x, y) => (y.t || 0) - (x.t || 0)).slice(0, 500);
@@ -3524,10 +3526,10 @@ function fmAutoBonus(){ try {
     if (fmMig(s, bs)) dirty = true; const fl = +FARM.bfl[s] || 0, by = {};
     bs.forEach(x => { if (x.at > fl && fmMarkOf(s, x.at) === undefined){ const y = by[x.at] || (by[x.at] = { p:0, w:x.why }); y.p += Math.round(+x.pts || 1); } });
     const at = Object.keys(by).map(Number).sort((a, b) => a - b), p = at.reduce((a, x) => a + by[x].p, 0); if (!at.length || p <= 0) return;
-    at.forEach(a => { fmMark(s, a, by[a].p); fmWater(s, a); }); const w = [...new Set(at.map(a => by[a].w || ''))]; add.push([s, p, at, w.length === 1 && w[0] && w[0] !== '累計' ? w[0] : '儀表板加點']); tot += p; });
+    const w = [...new Set(at.map(a => by[a].w || ''))]; add.push([s, p, at.map(a => [a, by[a].p]), w.length === 1 && w[0] && w[0] !== '累計' ? w[0] : '儀表板加點']); tot += p; });
   for (const s in FARM.bset || {}){ const B = FARM.bset[s], old = Object.keys(B).map(Number).filter(a => a < lim); if (old.length){ old.forEach(a => delete B[a]); FARM.bfl[s] = Math.max(+FARM.bfl[s] || 0, ...old); dirty = true; } }   // 一個月以前的不用一筆一筆記
   if (!add.length){ if (dirty) fmSave(); if (un) renderFarm(); return 0; }
-  add.forEach(([s, p, at, w]) => fmAdd([s], p, null, w, { sys:true, ids:{ [s]:at } }));
+  add.forEach(([s, p, at, w]) => fmAdd([s], p, null, w, { sys:true, ids:{ [s]:at.map(x => x[0]) }, mk:{ [s]:at } }));
   try { renderFarm(); } catch (e) {} fmToast(`已帶入儀表板加點：${add.length} 位同學、共 ${tot} 分`); return tot;
 } catch (e) { console.warn('帶入加點失敗', e); return 0; } }
 window.addEventListener('storage', e => { if (e.key && e.newValue && e.key.startsWith(FM_U)){ clearTimeout(window.__fmPU); window.__fmPU = setTimeout(() => { try { if (fmPullUndo()){ renderFarm(); miniAll(true); } } catch (x) {} }, 120); } });
@@ -4026,7 +4028,7 @@ function fmAdd(seats, n, el, reason, opt){
   const snap = {}, evos = [], ids = {}, tell = [], ds = !opt.ids && !opt.local && dashState(); seats.forEach(s => { if (FARM.kids[s]) snap[s] = JSON.stringify(FARM.kids[s]); });
   if (!Object.keys(snap).length) return; FM.undo.push(snap); if (FM.undo.length > 20) FM.undo.shift();
   FARM.log = FARM.log || []; const now = fmNow();
-  if (opt.ids) Object.assign(ids, opt.ids); else if (ds) Object.keys(snap).forEach(s => { fmMig(s, fmBonusOf(ds, s)); ids[s] = [now]; fmMark(s, now, n); fmWater(s, now); tell.push({ k:'add', s:+s, at:now, p:n, why:fmReason2(reason), t:now }); });
+  if (opt.ids){ Object.assign(ids, opt.ids); for (const s in opt.mk || {}) opt.mk[s].forEach(([a, p]) => { fmMark(s, a, p); fmWater(s, a); }); } else if (ds) Object.keys(snap).forEach(s => { fmMig(s, fmBonusOf(ds, s)); ids[s] = [now]; fmMark(s, now, n); fmWater(s, now); tell.push({ k:'add', s:+s, at:now, p:n, why:fmReason2(reason), t:now }); });
   Object.keys(snap).forEach(x => FARM.log.unshift({ t:now, s:+x, n, r:reason || '加點', ...(ids[x] ? { i:ids[x] } : {}) })); snap._log = Object.keys(snap).length - 0; snap._t = now; snap._m = seats.length > 1 ? `${Object.keys(snap).length - 2} 位各 +${n}` : `${fmName(seats[0])} +${n}`; fmUndoSave(); if (FARM.log.length > 500) FARM.log.length = 500;
   let msg = '';
   for (const s in snap){ if (s[0] === '_') continue; const k = FARM.kids[s], r = fmGrow(k, n);
