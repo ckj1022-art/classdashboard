@@ -4128,10 +4128,10 @@ const ICES = ICE_DATA.map(([name, kind, w0, w, h], i) => { const no = i + 1, vw 
 ICES.forEach(d => SPECIES_BY_ID[d.id] = d);
 /* ---------- 龍之谷：100 隻龍（10 種身形 × 10 種顏色）。圖片和森林動畫在 dragon/ 資料夾，切到這個版面才下載 ---------- */
 const DRAGON_BASE = (/\/subject\//.test(location.pathname) ? '../' : '') + 'dragon/';
-const DRAGON_GROUPS = ["鹿角長頸", "雲海蛇形", "圓腹幼龍", "蝶翼精靈", "短腿岩甲", "迅足雙翼", "深潭鰭尾", "長耳絨獸", "羽冠鳥龍", "古樹巨翼"];
-const DRAGON_NAMES = '嫩芽枝龍 杏蜜枝龍 暮紫枝龍 霜雪枝龍 珊瑚枝龍 星夜枝龍 雨青枝龍 琥珀枝龍 薔薇枝龍 月白枝龍 嫩芽霄龍 杏蜜霄龍 暮紫霄龍 霜雪霄龍 珊瑚霄龍 星夜霄龍 雨青霄龍 琥珀霄龍 薔薇霄龍 月白霄龍 嫩芽糰龍 杏蜜糰龍 暮紫糰龍 霜雪糰龍 珊瑚糰龍 星夜糰龍 雨青糰龍 琥珀糰龍 薔薇糰龍 月白糰龍 嫩芽蝶龍 杏蜜蝶龍 暮紫蝶龍 霜雪蝶龍 珊瑚蝶龍 星夜蝶龍 雨青蝶龍 琥珀蝶龍 薔薇蝶龍 月白蝶龍 嫩芽甲龍 杏蜜甲龍 暮紫甲龍 霜雪甲龍 珊瑚甲龍 星夜甲龍 雨青甲龍 琥珀甲龍 薔薇甲龍 月白甲龍 嫩芽迅龍 杏蜜迅龍 暮紫迅龍 霜雪迅龍 珊瑚迅龍 星夜迅龍 雨青迅龍 琥珀迅龍 薔薇迅龍 月白迅龍 嫩芽潮龍 杏蜜潮龍 暮紫潮龍 霜雪潮龍 珊瑚潮龍 星夜潮龍 雨青潮龍 琥珀潮龍 薔薇潮龍 月白潮龍 嫩芽絨龍 杏蜜絨龍 暮紫絨龍 霜雪絨龍 珊瑚絨龍 星夜絨龍 雨青絨龍 琥珀絨龍 薔薇絨龍 月白絨龍 嫩芽翎龍 杏蜜翎龍 暮紫翎龍 霜雪翎龍 珊瑚翎龍 星夜翎龍 雨青翎龍 琥珀翎龍 薔薇翎龍 月白翎龍 嫩芽嶺龍 杏蜜嶺龍 暮紫嶺龍 霜雪嶺龍 珊瑚嶺龍 星夜嶺龍 雨青嶺龍 琥珀嶺龍 薔薇嶺龍 月白嶺龍'.split(' ');
-const DRAGON_RARITY = ['common', 'common', 'epic', 'epic', 'rare', 'epic', 'rare', 'rare', 'epic', 'legend'];   // 每種身形：2 普通、3 稀有、4 珍稀、1 傳說
-const DRAGONS = DRAGON_NAMES.map((name, i) => { const n = String(i + 1).padStart(3, '0'); return { id: 'v' + n, no: i + 1, name, dragon: true, did: 'dragon-' + n, vb: [120, 100], rarity: DRAGON_RARITY[i % 10], group: Math.floor(i / 10), src: CD_IMG + 'dragon/' + n + '.webp' }; });
+const DRAGON_GROUPS = ["細身小龍", "彩翼靈龍", "圓頭飛龍", "山林獸龍", "水域鰭龍", "祥雲長龍", "珍寶神龍", "疾風飛翼", "四足翼龍", "遠古巨龍"];
+const DRAGON_NAMES = '夜空小龍 珊瑚小龍 蜜橙小龍 冰藍小龍 嫩葉小龍 橄欖小龍 赤焰小龍 葡萄小龍 碧湖小龍 可可小龍 紫蝶靈龍 黃蝶靈龍 楓蛾靈龍 白羽靈龍 青葉靈龍 櫻粉靈龍 赤羽靈龍 夜蝠靈龍 火蝠靈龍 冰尾靈龍 赤箭飛龍 藍鵲飛龍 蒼藍飛龍 蜂蜜飛龍 雪兔飛龍 粉兔飛龍 西瓜飛龍 檸檬飛龍 象牙飛龍 蜜桃飛龍 銀獾獸龍 小熊貓龍 白面貂龍 白紋鼬龍 穿山甲龍 黃鼬獸龍 豹紋獸龍 鹿角獸龍 刺棘獸龍 青苔蜥龍 彩帶鰭龍 錦鯉鰭龍 飛魚鰭龍 黃腹鰭龍 碧波鰭龍 紫燈鰭龍 藍鯨鰭龍 金鰭海龍 赤褐鱷龍 青鯊鰭龍 紫雲長龍 金穗長龍 珊瑚長龍 桃花長龍 熔岩長龍 雷紋長龍 彎月長龍 霜雪長龍 幽影長龍 竹林長龍 黃金神龍 烈火神龍 海潮神龍 紫晶神龍 白鶴神龍 閃電神龍 楓鹿神龍 虹彩神龍 墨鋼神龍 雪晶神龍 熔岩疾龍 冰霜疾龍 雷鳥疾龍 夜影疾龍 枯葉疾龍 海風疾龍 幻彩疾龍 鳳火疾龍 毒蠍疾龍 星夜疾龍 火山翼龍 冰川翼龍 雷鷹翼龍 暗夜翼龍 古藤翼龍 碧羽翼龍 夢幻翼龍 鳳凰翼龍 翠影翼龍 銀河翼龍 紫晶巨龍 熔火巨龍 滄海巨龍 雷霆巨龍 森林巨龍 曜金巨龍 極冰巨龍 星海巨龍 幽月巨龍 帝王巨龍'.split(' ');
+const DRAGON_RARITY = ['common', 'common', 'common', 'rare', 'rare', 'epic', 'epic', 'epic', 'legend', 'legend'];   // 每一類一種稀有度：30 普通、20 稀有、30 珍稀、20 傳說
+const DRAGONS = DRAGON_NAMES.map((name, i) => { const n = String(i + 1).padStart(3, '0'); return { id: 'v' + n, no: i + 1, name, dragon: true, did: 'dragon-' + n, vb: [120, 100], rarity: DRAGON_RARITY[Math.floor(i / 10)], group: Math.floor(i / 10), src: CD_IMG + 'dragon/' + n + '.webp?v=2' }; });
 DRAGONS.forEach(d => SPECIES_BY_ID[d.id] = d);
 /* 隱藏版禮物角色：不列入任何圖鑑，只會從禮物碼得到；海洋與侏羅紀主題都會出現 */
 const GIFT_SP = { id: 'g001', no: 0, name: '糖果紙女孩', desc: '藏在生日禮物碼裡的隱藏版角色。', gift: true, rarity: 'legend', size: 'M', hab: 'sky', w: 136, h: 270, vb: [74.8, 148.5],
@@ -6071,7 +6071,7 @@ function dragonLoad() {
   dragonStart = (async () => {
     await Promise.all(['assets.js', 'forest.js'].map(js)); const scene = dragonScene(), assets = DragonAssets.create(DRAGON_BASE);
     $('#scene').style.setProperty('--dragon-bg', `url("${new URL(CD_IMG + 'dragon_bg.webp', location.href).href}")`); dragonFx(); await assets.load();
-    dragonForest = DragonForest.create($('#dragonCanvas'), { assets, scene, covered: dragonCovered, maxOn: () => PERF === 'high' ? 14 : 10, maxFly: () => PERF === 'high' ? 4 : 2, gap: () => perfNow() === 'high' ? 15 : 38, maxDpr: () => PERF === 'high' ? 1.25 : 1,
+    dragonForest = DragonForest.create($('#dragonCanvas'), { assets, scene, covered: dragonCovered, maxOn: () => PERF === 'high' ? 14 : 10, maxFly: () => PERF === 'high' ? 7 : 4, gap: () => perfNow() === 'high' ? 15 : 38, maxDpr: () => PERF === 'high' ? 1.25 : 1,
       paused: () => perfNow() === 'min' || !!state.settings.bgPaused || document.hidden || !!(window.OV && OV.cur) || ['fish', 'dex', 'stats'].includes(curScreen) });
     syncDragons();
   })().catch(e => { dragonStart = null; dragonRetry = performance.now() + 20000; console.warn('龍之谷載入失敗', e); toast('龍之谷的圖片載入失敗，請檢查網路，稍後會自動再試', 'bad'); });
@@ -6082,6 +6082,7 @@ function syncDragons() {
   for (let i = fishes.length - 1; i >= 0; i--) { const f = fishes[i], c = typeof f.key === 'number' ? state.collection[f.key] : null; if (c && isDragonId(c.species)) { f.el.remove(); fishes.splice(i, 1); } }
   const l = state.collection.map((c, i) => [c, i]).filter(([c]) => isDragonId(c.species) && !c.sold && !c.rest), sig = l.map(([c, i]) => i + c.species).join();
   if (sig === dragonSig) return; dragonSig = sig; dragonForest.setActors(l.map(([c, i]) => ({ key: 'c' + i, dragonId: SPECIES_BY_ID[c.species].did, label: 'No.' + (c.no || i + 1) })));
+  dragonForest.actors().forEach(a => { if (!a.lively) { a.lively = 1; a.t.stay *= .3; } });   // 停 3–10 秒就再起飛，天空裡一直有龍在飛
 }
 setInterval(() => { try { syncDragons(); } catch (e) {} }, 600);
 document.addEventListener('click', e => {   // 點森林裡的龍：看名字、休息、賣出
@@ -7370,6 +7371,7 @@ async function bcConnect() {
   bcCloud.status = 'connecting'; bcAfter();
   try {
     let listen, api = {};
+    if (cx && !cdxWasLinked(cx)) { let ok = false; try { ok = await cdxFirstLink(cx); } catch (e) { if (bcCloud.code === code) { bcCloud.status = 'error'; bcAfter(); setTimeout(() => { if (bcCloud.code === code && bcCloud.status === 'error') bcConnect(); }, 12000); } return; } if (!ok || bcCloud.code !== code) return; }
     if (cx) { api = cdxSpaceApi(cx); listen = null; }   // 登入的雲端班級：不用邀請碼
     else if (window.__BC_SYNC_MOCK__) { api = await window.__BC_SYNC_MOCK__(code); listen = api.listen; }
     else { const base = `https://www.gstatic.com/firebasejs/${BC_FB_VER}/`, [a, f] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-firestore.js')]);
@@ -7921,7 +7923,9 @@ function toggleFullscreen() {
 }
 
 /* 二次確認視窗與提示 */
-function confirmBox(title, msg, ok = '確定') {
+let confirmQ = Promise.resolve();
+function confirmBox(...a) { const p = confirmQ.then(() => confirmShow(...a)); confirmQ = p.catch(() => {}); return p; }   // 同時有好幾個詢問：一個一個問，後面的不會蓋掉前面的
+function confirmShow(title, msg, ok = '確定') {
   return new Promise(res => {
     $('#mTitle').textContent = twText(title); $('#mMsg').textContent = twText(msg); $('#mOk').textContent = twText(ok);
     const m = $('#modal'); m.classList.add('show');
@@ -8852,6 +8856,38 @@ function cdxBcRoster() {   // 只調整這台訂正板的座號：補上缺的�
   try { bcAfter(); } catch (e) {}
 }
 /* 第 2b 階段：登入雲端班級後，課表、聯絡簿、公告、任務清單、每個座號的打卡、訂正板的作業，都放在這個班級的雲端空間（不用邀請碼） */
+/* 這台第一次接上這個雲端班級：任務、聯絡簿、課表不比「誰比較晚改」，先把雲端的讀回來看，不一樣就問老師。
+   選雲端的：這台原本的留一份備份（cd-next-work-bak）。按取消：兩邊的都留下。不會有一邊悄悄蓋掉另一邊 */
+function cdxLinkedKey() { return cdxNs() + 'linked'; }
+function cdxWasLinked(cid) { try { if (localStorage.getItem(cdxLinkedKey()) === cid) return true; const b = JSON.parse(localStorage.getItem(cdxNs() + 'bank') || 'null'); if (b && b.cid === cid && !localStorage.getItem(cdxLinkedKey())) { localStorage.setItem(cdxLinkedKey(), cid); return true; } } catch (e) {} return false; }   // 改版前就連著的：照舊
+function cdxOnce(path) { return new Promise((ok, no) => { let u = null, dn = false; const t = setTimeout(() => { fin(); no(new Error('timeout')); }, 15000), fin = () => { dn = true; clearTimeout(t); setTimeout(() => { try { u && u(); } catch (e) {} }, 0); }; u = cdx.api.onP(path, d => { if (dn) return; fin(); ok(d); }, e => { if (dn) return; fin(); no(e); }); }); }
+function cdxWorkBak() { try { localStorage.setItem(cdxNs() + 'work-bak', JSON.stringify({ at: Date.now(), missions: state.missions, notesBook: state.notesBook, schedText: state.schedText, weekTT: state.weekTT })); } catch (e) {} }
+async function cdxFirstLink(cid) {
+  const base = cdxBase(cid), [M, B, S] = await Promise.all(['missions', 'notes', 'sched'].map(n => cdxOnce(`${base}/cd/${n}`))), J = (d, z) => { try { return (d && JSON.parse(d.v || 'null')) || z; } catch (e) { return z; } };
+  for (let i = 0; i < 40 && missionBusy(); i++) await new Promise(r => setTimeout(r, 1000));
+  if (!cdxActive() || cdxCur().id !== cid) return false; syncMission(); if (!state.nbAt) state.nbAt = {};
+  const norm = s => String(s || '').replace(/\s/g, ''), cm = M ? J(M, []).filter(x => Array.isArray(x) && x[0]) : null, inC = x => cm.some(y => y[0] === x.id || norm(y[1]) === norm(x.title)), normals = state.missions.filter(x => !x.bc && !x.idle && (msHasProgress(x) || norm(x.title) !== '今日任務'));
+  const old = keyShift(dayKey(), -14), days = J(B, {}), txt = a => (a || []).map(n => n.t), cd = k => (days[k] && Array.isArray(days[k].i) ? days[k].i : []).map(x => x[0]), mine = Object.keys(state.notesBook).filter(k => k >= old && state.notesBook[k].length), extraN = B ? mine.filter(k => txt(state.notesBook[k]).some(t => !cd(k).includes(t))) : [];
+  const cs = J(S, null), csOn = !!(cs && (cs.t || Object.keys(cs.w || {}).length)), msOn = !!(state.schedText || Object.keys(state.weekTT || {}).length), sDiff = csOn && msOn && (cs.t !== (state.schedText || '') || JSON.stringify(cs.w || {}) !== JSON.stringify(state.weekTT || {}));
+  const extraM = cm ? normals.filter(x => !inC(x)) : []; let cloud = true;
+  if (extraM.length || extraN.length || sDiff) { cdxWorkBak(); const cut = a => a.slice(0, 4).join('、') + (a.length > 4 ? ' 等' : '');
+    cloud = await confirmBox('任務、聯絡簿、課表要用哪一份？', `這台有雲端沒有的內容：${[extraM.length ? '任務「' + cut(extraM.map(x => x.title)) + '」' : '', extraN.length ? '聯絡簿 ' + extraN.length + ' 天' : '', sDiff ? '課表不一樣' : ''].filter(Boolean).join('、')}。按「用雲端的」：改成跟別台電腦一樣（這台原本的會留備份）。按「取消」：兩邊的任務和聯絡簿都留下，課表用雲端的。`, '用雲端的');
+    if (!cdxActive() || cdxCur().id !== cid) return false; }
+  if (cm) { state.msAt = 0; state.msKnown = []; if (cloud && extraM.length) { syncMission(); const bcs = state.missions.filter(x => x.bc), gone = new Set(extraM.map(x => x.id)), keep = state.missions.filter(x => !x.bc && !gone.has(x.id)); state.missions = (keep.length ? keep : [{ id: 'm' + Date.now().toString(36), title: '今日任務', idle: true, fish: freshHwFish(presentN()), checked: [] }]).concat(bcs); state.missionIdx = 0; loadMission(); } }
+  if (B) { const t = Date.now(); for (const k of new Set([...mine, ...Object.keys(state.nbAt), ...Object.keys(days)])) { if (k < old) continue; const loc = state.notesBook[k] || [], add = loc.filter(n => !cd(k).includes(n.t));
+      if (cloud || !add.length) { if (!days[k]) { if (cloud) { delete state.notesBook[k]; delete state.nbAt[k]; } } else state.nbAt[k] = 0; }
+      else { state.notesBook[k] = (days[k] ? days[k].i.map(x => ({ t: x[0], done: !!x[1], at: t })) : []).concat(add).slice(0, 30); state.nbAt[k] = t; }
+      nbLast[k] = nbSer(state.notesBook[k]); } if (!state.notesBook[dayKey()]) state.notesBook[dayKey()] = []; }
+  if (csOn) state.schedAt = 0; else if (msOn) state.schedAt = Date.now();
+  try { msLast = msSer(); localStorage.setItem(cdxLinkedKey(), cid); } catch (e) {} save(); try { renderNotes(); renderRoster(); renderHwTank(); } catch (e) {} return true;
+}
+/* 「以這台為準」：把這台的任務、聯絡簿、課表當成最新的，其他電腦會改成跟這台一樣 */
+async function cdxMineWins() {
+  if (!cdxActive() || bcCloud.status !== 'live') { toast('還沒連上雲端，等一下再按', 'bad'); return; }
+  if (!(await confirmBox('以這台為準？', '這台現在的任務清單、聯絡簿、課表會放上雲端，其他電腦會改成跟這台一樣。金幣、魚和點數不受影響。', '以這台為準'))) return;
+  const t = Date.now(), old = keyShift(dayKey(), -14); syncMission(); state.msAt = t; msKnownSet(); msLast = msSer(); if (!state.nbAt) state.nbAt = {}; for (const k of new Set([...Object.keys(state.notesBook), ...Object.keys(state.nbAt)])) if (k >= old) { state.nbAt[k] = t; nbLast[k] = nbSer(state.notesBook[k]); }
+  state.schedAt = t; save(); msPush(); nbPush(); schedPush(); toast('已把這台的任務、聯絡簿、課表放上雲端');
+}
 function cdxSpaceApi(cid) {
   const A = cdx.api, P = n => `${cdxBase(cid)}/cd/${n}`, put = n => d => A.setP(P(n), d), on = n => (next, err) => A.onP(P(n), next, err);
   return { cdx: true,
@@ -9160,8 +9196,13 @@ function ckFlush() {
     ckBusy = false; if (cdxSync !== S) return; const r = ckOut(); for (const mid in q.c) { for (const s in q.c[mid]) if (r.c[mid] && r.c[mid][s] === q.c[mid][s]) delete r.c[mid][s]; if (r.c[mid] && !Object.keys(r.c[mid]).length) delete r.c[mid]; } ckOutSave(r); ckFlush();
   }, () => { ckBusy = false; ckWait = Date.now() + 4000; });
 }
+function ckSeed(doc) {   // 每次連上做一次；任務魚已經進化完的不補，免得別台再進化一次
+  const S = cdxSync; if (!S || S.seeded || missionBusy() || pubLocked() || !state.msAt || !(bcCloud.api && bcCloud.api.cdx)) return; S.seeded = true; syncMission(); if (!state.ckAt) state.ckAt = {};
+  const c = (doc && doc.c) || {}, q = ckOut(); let n = 0, t = Date.now(); for (const m of state.missions) { if (m.bc || m.local || m.idle || (m.fish && m.fish.evolved)) continue; const at = state.ckAt[m.id] || (state.ckAt[m.id] = {}); for (const s of m.checked || []) if (!(c[m.id] || {})[s] && !(q.c[m.id] || {})[s] && !(at[s] < 0)) { (q.c[m.id] || (q.c[m.id] = {}))[s] = at[s] = t; n++; } }
+  if (n) { ckOutSave(q); save(); ckFlush(); }
+}
 function ckFromCloud(doc) {
-  const S = cdxSync; if (!S) return; S.ckDoc = doc; if (!doc || !doc.c) return;
+  const S = cdxSync; if (!S) return; S.ckDoc = doc; S.ckSeen = true; if (!doc || !doc.c) return;
   if (missionBusy() || pubLocked()) return;   // 任務魚正在進化：等一下（每隔幾秒會再套用一次）
   ensureMissions(); syncMission(); if (!state.ckAt) state.ckAt = {};
   try { ckDetect(); } catch (e) {}   // 這台還沒送出的打卡變化先送出，免得被當成已同步
@@ -9210,7 +9251,7 @@ function cdxSyncStart(cid) {
   const u4 = cdx.api.onP(`${cdxBase(cid)}/cd/bank_sp`, d => { if (cdxSync === S) { S.spDoc = d || null; S.spSeen = true; spFromCloud(d); } }, () => {});
   const u6 = cdx.api.onP(`classes/${cid}/cd/ver`, d => { if (cdxSync === S) cdxVer(d, cid); }, () => {});
   setTimeout(() => { if (cdxSync === S) cdxTidy(S); }, 40000);
-  const iv = setInterval(() => { if (cdxSync !== S) return; try { cdxBcPush(); } catch (e) {} try { if (Object.values(state.bcHw || {}).some(h => h && !h.done && Object.keys(h.gw || {}).length)) { bcTick(); renderRoster(); renderBc(); } } catch (e) {} try { ckFlush(); if (S.ckDoc) ckFromCloud(S.ckDoc); } catch (e) {} try { if (bank.wait) bankFromCloud(bank.wait); } catch (e) {} try { farmDetect(); if (farmS.wait && !bank.asking) farmFromCloud(farmS.wait); } catch (e) {} try { if (S.spSeen && (state.customSp || []).length) spFromCloud(S.spDoc); } catch (e) {} }, 2500);
+  const iv = setInterval(() => { if (cdxSync !== S) return; try { cdxBcPush(); } catch (e) {} try { if (Object.values(state.bcHw || {}).some(h => h && !h.done && Object.keys(h.gw || {}).length)) { bcTick(); renderRoster(); renderBc(); } } catch (e) {} try { ckFlush(); if (S.ckDoc) ckFromCloud(S.ckDoc); if (S.ckSeen && !S.seeded) ckSeed(S.ckDoc); } catch (e) {} try { if (bank.wait) bankFromCloud(bank.wait); } catch (e) {} try { farmDetect(); if (farmS.wait && !bank.asking) farmFromCloud(farmS.wait); } catch (e) {} try { if (S.spSeen && (state.customSp || []).length) spFromCloud(S.spDoc); } catch (e) {} }, 2500);
   return () => { try { u6(); } catch (e) {} try { S.bc.stop(); S.bcLead.stop(); } catch (e) {} try { u5(); } catch (e) {} try { u3(); } catch (e) {} try { u4(); } catch (e) {} try { u1(); } catch (e) {} try { u2(); } catch (e) {} clearInterval(iv); if (cdxSync === S) cdxSync = null; };
 }
 function cdxIsAdmin() { return !!(cdx.user && cdx.user.email === CDX_ADMIN && cdx.user.emailVerified); }
@@ -9283,6 +9324,7 @@ function cdxAction(act, v) {
     return cdxDo(async () => { const c = await cdx.api.joinClass(code, cdx.user.uid, label); cdxSetCur(Object.assign(c, { role: 'subj' })); await cdxRefresh(); toast(`已加入「${c.name}」：名單和個人小魚會跟導師同步`); }); }
   if (act === 'cdxKick') { const c = cdxCur(); if (!c) return; return cdxDo(async () => { await cdx.api.removeSubj(c.id, v); await cdxRefresh(); }); }
   if (act === 'cdxApprove') return cdxDo(async () => { await cdx.api.approve(v); await cdxRefresh(); });
+  if (act === 'cdxMine') return cdxMineWins();
   if (act === 'cdxReload') return cdxDo(() => cdxRefresh());
 }
 window.addEventListener('storage', e => { try { if (CDX_ON && e.key === cdxNs() + 'class' && e.newValue && e.newValue !== e.oldValue) { if (cdx.status === 'off') cdxStart(); else if (cdx.status === 'in') cdxRefresh(); } } catch (x) {} });   // 在 Bubble Check 登入選好班級：這裡也跟著連上
@@ -9314,6 +9356,8 @@ function cdxRender() {
       const roleTag = c => c.subj && c.subj[u.uid] ? '　<span class="tag">科任</span>' : '';
       h += cdx.classes.length ? `<div class="mt-2">${cdx.classes.map(c => `<div class="row"><span class="st">${E(c.name)}${roleTag(c)}${cur && cur.id === c.id ? '　<span class="tag ok">這台電腦使用中</span>' : ''}</span><button class="btn sm ${cur && cur.id === c.id ? 'on' : ''}" data-act="cdxUse" data-v="${E(c.id)}" ${dis}>使用這個班</button></div>`).join('')}</div>` : '<p class="note mt-2">還沒有班級，先建立一個。</p>';
       const curC = cur && cdx.classes.find(c => c.id === cur.id);
+      if (!curC && cdx.classes.length) h += `<div class="mt-2" style="padding:12px 14px;border-radius:14px;background:rgba(255,190,90,.2);color:#ffe2b0;font-weight:700">還沒開始同步：請按上面的「使用這個班」。</div>`;
+      if (curC && cdxRole() !== 'subj') h += `<div class="info-box mt-2"><b>別台的任務、聯絡簿、課表不對？</b><p class="note" style="margin:4px 0 8px">到內容正確的那台電腦按下面這個，其他電腦就會改成跟它一樣。</p><button class="btn" style="width:100%" data-act="cdxMine" ${dis}>以這台的任務、聯絡簿、課表為準</button></div>`;
       if (curC && curC.owner === u.uid) {   // 導師：產生科任邀請碼、看有哪些科任加入
         const sj = Object.entries(curC.subj || {}), iv = cdx.invite && cdx.invite.exp > Date.now() ? cdx.invite : null;
         h += `<div class="info-box mt-2"><div style="display:flex;align-items:center"><b style="flex:1">科任老師</b><button class="btn sm" data-act="cdxReload" ${dis}>重新整理</button></div>${sj.length ? sj.map(([id, v]) => `<div class="row"><span class="st">${E((v && v.n) || '科任')}</span><button class="btn sm" data-act="cdxKick" data-v="${E(id)}" ${dis}>移除</button></div>`).join('') : '<p class="note" style="margin:4px 0">還沒有科任老師加入這一班。</p>'}
@@ -9420,8 +9464,8 @@ function cdxRender() {
 /* 整頁小視窗：「個人」（fish/ 個別加分與游泳比賽）、「訂正板」（Bubble Check，拿掉扭蛋抽夥伴）。按 ✕ 回到儀表板。
    兩個頁面都放在同一個網站底下，資料本來就是共用的；這裡只是把它們打開，不會改到儀表板的資料。 */
 var OV = { cur: '' };
-var OV_SRC = { me: 'fish/?b=1226', bc: /github\.io$|^localhost$/.test(location.hostname) ? '/bubblecheck/next/' : 'https://ckj1022-art.github.io/bubblecheck/next/' };
-var OV_TITLE = { me: '個人：個別加分與游泳比賽', bc: '訂正板 Bubble Check' };
+var OV_SRC = { me: 'fish/?b=1227', bc: /github\.io$|^localhost$/.test(location.hostname) ? '/bubblecheck/next/' : 'https://ckj1022-art.github.io/bubblecheck/next/' };
+var OV_TITLE = { get me() { var k = state.settings.skin; return '個人：個別加分與' + (k === 'dragon' ? '飛行比賽' : '游泳比賽'); }, bc: '訂正板 Bubble Check' };
 function ovHideGacha(f) {   // 訂正板：拿掉「扭蛋夥伴」（工具列按鈕、抽扭蛋提示、扭蛋視窗），其他功能不動
   try { var w = f.contentWindow, d = f.contentDocument; if (!d || w.__cdNoGacha) return; w.__cdNoGacha = true;
     var st = d.createElement('style'); st.textContent = 'div:has(> [data-gacha]),[data-gacha],button[title="扭蛋夥伴"],.cd-no-gacha,div:has(> div > div > button[title^="小屋"]){display:none!important}';   /* 連同夥伴住的那一塊（小屋、貓咪）一起拿掉，下面的內容往上切齊 */ (d.head || d.documentElement).appendChild(st);
