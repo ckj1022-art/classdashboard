@@ -9115,6 +9115,16 @@ function cdxOutGrab() { const o = {}; for (let i = 0; i < localStorage.length; i
 async function cdxOutSnap() {
   try { if (tabPaused || saveLocked) return; saveNow(); const c = [], o = cdxOutGrab(); for (const k in o) if (/^cd-(next|s-.+)-class$/.test(k)) { const v = JSON.parse(o[k] || 'null'); if (v && v.id) c.push(v.id); } if (!c.length) return;
     await cdxOutDb('snap', o); localStorage.setItem(cdxOutKey(), JSON.stringify({ at: Date.now(), c })); } catch (e) { console.warn('登出快照失敗', e); } }
+function cdxOutBc(A, B) {   // Bubble Check 已經問過老師的班（標記在 bc）
+  const o = cdxOutMark() || {}, P = s => { try { return JSON.parse(s || 'null') || {}; } catch (e) { return {}; } }, a = P(A['cd-bclink']), b = P(B['cd-bclink']); return (o.bc || []).map(base => ({ base, id: a[base] || b[base] })).filter(x => x.id); }
+function cdxOutPart(A, B, list) {   // A 裡面，這幾班的作業和紀錄換成 B 的
+  if (!list.length) return A; const o = Object.assign({}, A), P = X => { let j = null; try { j = JSON.parse(X[BC_KEY] || 'null'); } catch (e) {} j = j || {}; j.classes = j.classes || []; return j; }, a = P(A), b = P(B);
+  list.forEach(x => { const y = b.classes.find(c => c.id === x.id), i = a.classes.findIndex(c => c.id === x.id), own = k => k.startsWith('cd-bcj:' + x.id + ':') || k === 'cd-bcsnap:' + x.id || k === 'cd-bcrec:' + x.base; if (y) { if (i < 0) a.classes.push(y); else a.classes[i] = y; } else if (i >= 0) a.classes.splice(i, 1);
+    Object.keys(o).forEach(k => { if (own(k)) delete o[k]; }); for (const k in B) if (own(k)) o[k] = B[k]; }); o[BC_KEY] = JSON.stringify(a); return o; }
+function cdxOutTell() {   // 這裡問過了：Bubble Check 同一班不用再問
+  try { const o = cdxOutMark(), q = JSON.parse(localStorage.getItem('bc-next-out') || 'null'); if (!o || !q || !Array.isArray(q.c)) return; q.c = q.c.filter(b => !(o.c.includes(b.split('/')[1]) && /\/subj\//.test(b) === (CD_KIND === 's'))); if (q.c.length) localStorage.setItem('bc-next-out', JSON.stringify(q)); else localStorage.removeItem('bc-next-out'); } catch (e) {} }
+async function cdxOutAgain() {   // 還沒問完又登出，而作業那部分已經在 Bubble Check 處理過：作業改用現在的樣子重新記
+  try { const o = cdxOutMark(), A = o && o.bc && await cdxOutDb('snap'); if (!A) return; const B = cdxOutGrab(); await cdxOutDb('snap', cdxOutPart(A, B, cdxOutBc(A, B))); delete o.bc; localStorage.setItem(cdxOutKey(), JSON.stringify(o)); } catch (e) { console.warn(e); } }
 function cdxOutDiff(A, B) {   // 登出後變了什麼（只看老師會在意的）
   const J = x => JSON.stringify(x === undefined ? null : x), P = s => { try { return JSON.parse(s || 'null'); } catch (e) { return null; } }, S = o => { const j = P(o[STORE_KEY]) || {}; return Array.isArray(j.classes) ? j.classes.map(c => Object.assign({ _id: c.id }, c.data)) : [j]; };
   const a = S(A), b = S(B), out = []; let fish = 0, coin = 0, chk = 0, ms = 0, days = 0, tt = J((P(A[STORE_KEY]) || {}).shared && P(A[STORE_KEY]).shared.schedText) !== J((P(B[STORE_KEY]) || {}).shared && P(B[STORE_KEY]).shared.schedText), oth = a.length !== b.length; const pts = new Set();
@@ -9124,20 +9134,21 @@ function cdxOutDiff(A, B) {   // 登出後變了什麼（只看老師會在意�
     (y.students || []).forEach((s, j) => { const r = (x.students || [])[j] || {}, g = z => J([(z.bonus || []).map(e => [e.at, e.pts]), z.redeems || [], +z.spent || 0]); if (g(s) !== g(r)) pts.add(i + '-' + (j + 1)); });
     if (J([x.schedText || '', x.weekTT || {}]) !== J([y.schedText || '', y.weekTT || {}])) tt = true; if (J([x.emptySeats || [], (x.settings || {}).classSize, x.countdowns, (x.settings || {}).marquee, x.rewards]) !== J([y.emptySeats || [], (y.settings || {}).classSize, y.countdowns, (y.settings || {}).marquee, y.rewards])) oth = true; });
   for (const k of new Set([...Object.keys(A), ...Object.keys(B)])) if (/^(fishFarm1|sfarm-[^-]+)$/.test(k)) { const g = o => (P(o[k]) || {}).kids || {}, x = g(A), y = g(B), z = v => v && J([v.sid, v.pts, v.st, v.tro, v.troSpent, v.skin, v.stage]); for (const s of new Set([...Object.keys(x), ...Object.keys(y)])) if (z(x[s]) !== z(y[s]) && !(!x[s] && y[s] && !y[s].pts)) { const i = CD_KIND === 's' ? Math.max(0, b.findIndex(c => 'sfarm-' + c._id === k)) : 0; pts.add(i + '-' + s); } }
-  const H = o => J(((P(o[BC_KEY]) || {}).classes || []).map(c => [c.id, (c.students || []).map(s => [s.id, (s.tasks || []).map(t => t.id)])])), sg = v => (v > 0 ? '多 ' : '少 ') + Math.abs(v);
+  const skip = cdxOutBc(A, B).map(x => x.id), H = o => J(((P(o[BC_KEY]) || {}).classes || []).filter(c => !skip.includes(c.id)).map(c => [c.id, (c.students || []).map(s => [s.id, (s.tasks || []).map(t => t.id)])])), sg = v => (v > 0 ? '多 ' : '少 ') + Math.abs(v);
   if (fish) out.push('魚或角色' + sg(fish) + ' 隻'); if (coin) out.push('金幣' + sg(coin)); if (pts.size) out.push(pts.size + ' 位同學的點數或小魚'); if (chk) out.push('打卡 ' + chk + ' 個'); if (ms) out.push('任務清單'); if (days) out.push('聯絡簿 ' + days + ' 天'); if (tt) out.push('課表或作息'); if (H(A) !== H(B)) out.push('訂正作業'); if (oth && !out.length) out.push('名單或其他設定'); return out;
 }
-let cdxOutP = null;
+let cdxOutP = null, cdxOutA = null, cdxOutNone = false;
+window.addEventListener('storage', e => { try { if (!cdxOutA || e.key !== cdxOutKey() || !e.newValue || $('#mTitle').textContent !== twText('登出期間的變動，要放進班級嗎？')) return; saveNow(); if (!cdxOutDiff(cdxOutA, cdxOutGrab()).length) { cdxOutNone = true; $('#mCancel').click(); } } catch (x) {} });   // 只有作業有變動、Bubble Check 那邊已經回答：這裡就不用再問
 function cdxOutCheck() { if (!cdxOutHold() || !cdx.user || !cdxApproved()) return Promise.resolve(); return cdxOutP || (cdxOutP = cdxOutAsk().catch(e => { console.warn(e); }).finally(() => { cdxOutP = null; })); }
 async function cdxOutAsk() {
   const A = await cdxOutDb('snap'); if (!A || !A[STORE_KEY]) { cdxOutClear(); return; } try { if (typeof missionBusy === 'function') for (let i = 0; i < 40 && missionBusy(); i++) await new Promise(r => setTimeout(r, 1000)); } catch (e) {}
-  saveNow(); const d = cdxOutDiff(A, cdxOutGrab()); if (!d.length) { cdxOutClear(); return; }
-  const o = cdxOutMark(), t = new Date((o && o.at) || Date.now()), yes = await confirmBox('登出期間的變動，要放進班級嗎？', `從 ${t.getMonth() + 1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())} 登出後，這台有變動：${d.join('、')}。「放進班級」：其他電腦也會跟著變。「不要」：這台回到登出前，再接上雲端最新的內容。`, '放進班級', '不要，回到登出前');
-  if (!cdx.user) return; if (yes) { cdxOutClear(); return; }
+  saveNow(); const d = cdxOutDiff(A, cdxOutGrab()); if (!d.length) { cdxOutTell(); cdxOutClear(); return; } cdxOutA = A;
+  const o = cdxOutMark(), t = new Date((o && o.at) || Date.now()), yes = await confirmBox('登出期間的變動，要放進班級嗎？', `從 ${t.getMonth() + 1}/${t.getDate()} ${pad(t.getHours())}:${pad(t.getMinutes())} 登出後，這台有變動：${d.join('、')}。「放進班級」：其他電腦也會跟著變。「不要」：這台回到登出前，再接上雲端最新的內容。`, '放進班級', '不要，回到登出前'); cdxOutA = null;
+  if (!cdx.user) return; if (yes || cdxOutNone) { cdxOutNone = false; cdxOutTell(); cdxOutClear(); return; }
   saveNow(); const B = cdxOutGrab(); try { await cdxOutDb('trial', B); } catch (e) {} saveLocked = true; clearTimeout(saveTimer);   // 先把目前的也留一份，萬一放回去失敗可以救回來
   const put = X => { Object.keys(cdxOutGrab()).forEach(k => { if (!(k in X)) localStorage.removeItem(k); }); for (const k in X) localStorage.setItem(k, X[k]); };
-  try { put(A); } catch (e) { try { put(B); } catch (x) {} saveLocked = false; toast('放回登出前的資料失敗，先維持現在的內容，也還沒同步', 'bad', 6000); return; }
-  cdxOutClear(); await new Promise(r => setTimeout(r, 150)); location.reload(); await new Promise(() => {});
+  try { put(cdxOutPart(A, B, cdxOutBc(A, B))); } catch (e) { try { put(B); } catch (x) {} saveLocked = false; toast('放回登出前的資料失敗，先維持現在的內容，也還沒同步', 'bad', 6000); return; }
+  cdxOutTell(); cdxOutClear(); try { localStorage.setItem('bc-next-reload', String(Date.now())); } catch (e) {} await new Promise(r => setTimeout(r, 150)); location.reload(); await new Promise(() => {});
 }
 function cdxActive() { return CDX_ON && cdx.status === 'in' && cdxApproved() && !!cdxCur() && !cdxOutHold() && !!(cdx.api && cdx.api.pushRoster); }
 /* 第 2 階段之一：班級名單（人數、空號、今天請假）放在雲端的班級裡，每台儀表板都跟它一致，再順便把人數、空號同步給這台的訂正板 */
@@ -9625,7 +9636,7 @@ async function cdxStart() {
   if (!CDX_ON || cdx.status !== 'off') return;
   cdx.status = 'loading';
   try { await cdxLoad(); } catch (e) { cdx.status = 'fail'; cdx.err = '連不上帳號服務（' + ((e && e.message) || e) + '）'; cdxRender(); return; }
-  cdx.api.onUser(async u => { if (!u && cdx.user && !cdxOutMark()) await cdxOutSnap(); cdx.user = u || null; cdx.profile = null; cdx.classes = []; cdx.pending = []; cdx.status = u ? 'in' : 'out'; cdxLinkClass(); cdxRender(); if (u) await cdxRefresh(); });
+  cdx.api.onUser(async u => { if (!u && cdx.user) { if (!cdxOutMark()) await cdxOutSnap(); else await cdxOutAgain(); } cdx.user = u || null; cdx.profile = null; cdx.classes = []; cdx.pending = []; cdx.status = u ? 'in' : 'out'; cdxLinkClass(); cdxRender(); if (u) await cdxRefresh(); });
 }
 async function cdxDo(fn) { if (cdx.busy) return; cdx.busy = true; cdx.err = ''; cdxRender(); try { await fn(); } catch (e) { cdx.err = cdxMsg(e); } cdx.busy = false; cdxRender(); }
 function cdxAction(act, v) {
