@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=4ee9e111'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=fa56f907'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級魚群・個別加分與游泳比賽</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -4003,7 +4003,7 @@ function renderSide(){                               // 右側快速加點
     h += `<div class="fmCur"><div id="sdC"></div><div><div class="qpN"><span class="sn2">${String(s).padStart(2, '0')}</span><b>${fmName(s)}</b></div>
       <div class="m">${pro ? '原型小魚' : `${sp.name}・${FM_STAGE[k.stage]}${aw ? ' ★' + aw : ''}`}・⭐ ${k.pts}</div>
       <div class="qpBar"><i style="width:${Math.round(pr * 100)}%"></i></div><div class="m qpNx">${nx ? `再 <b>${nx - k.pts}</b> 點 → ${nxName}` : '已經滿級了 🎓'}</div>
-      <div class="qpLk"><button id="sdCard">卡牌</button>${FM_SUBJ ? '' : '<button id="sdTot" title="直接把總分改成某個數字">✎ 改總分</button>'}${pro ? '' : '<button id="sdSwap">換魚造型</button>'}</div></div></div>`;
+      <div class="qpLk"><button id="sdCard">卡牌</button>${FM_SUBJ ? '' : '<button id="sdTot" title="直接把總分改成某個數字">✎ 改總分</button>'}${pro ? '' : '<button id="sdSwap">換魚</button>'}</div></div></div>`;
   } else h += '<div class="bpNote qpEmpty">點左邊一位同學（還沒選魚的先選代表魚），或勾選右上小圈一次選好幾位</div>';
   h += `<div class="fmLab">原因</div><div class="fmRs qpRs">${FM_RS.map(([i, n]) => `<button data-rs="${n}" class="${FM.reason === n ? 'on' : ''}"><i>${i}</i><span>${n}</span></button>`).join('')}<button data-rs="自訂" class="${FM.reason === '自訂' ? 'on' : ''}"><i><svg class="ic" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg></i><span>自訂</span></button></div>
     ${FM.reason === '自訂' ? `<input id="sdCus" value="${FM.custom.replace(/"/g, '&quot;')}" placeholder="例如：午餐幫忙" class="qpCus">` : ''}
@@ -4376,12 +4376,13 @@ function fmSwapTo(s, nk, msg){                         // 目前的魚收進收�
 function skinSec(s){                                 // 獎盃換造型：放在同學的「換魚・造型」頁（造型是給同學的代表魚用的）
   const k = FARM.kids[s]; if (!k) return '';
   const hues = [...new Set(BAG.filter(m => m.hue).map(m => m.hue))].slice(0, 12), gold = BAG.some(m => m.v);
+  if (!gold && !hues.length && !k.skin) return '';   // 沒有可以換的造型就不顯示
   return `<div class="bpSec"><h4>🎨 用獎盃換造型</h4>
         ${k ? `<div class="bpNote">目前選的同學：<b style="color:#fff">${fmSN(s)}</b>・可用獎盃 🏆 ${troLeft(k)}</div>
         <div class="skins"><button data-skin="none" class="${!k.skin ? 'on' : ''}"><canvas data-sk="none"></canvas><small>原色・免費</small></button>
           ${gold ? `<button data-skin="gold" class="${k.skin && k.skin.gold ? 'on' : ''}"><canvas data-sk="gold"></canvas><small>黃金・🏆 40</small></button>` : ''}
           ${hues.map(h => `<button data-skin="${h}" class="${k.skin && k.skin.hue === h ? 'on' : ''}"><canvas data-sk="${h}"></canvas><small>新配色・🏆 20</small></button>`).join('')}</div>
-        ${!gold && !hues.length ? '<div class="bpNote">大魚缸裡還沒有黃金或新配色的魚。去釣魚、繁殖，就會解鎖造型。</div>' : ''}` : '<div class="bpNote">先在「學生」頁選一位同學</div>'}
+        ${!gold && !hues.length ? '<div class="bpNote"></div>' : ''}` : '<div class="bpNote">先在「學生」頁選一位同學</div>'}
       </div>`;
 }
 function bindSkins(body, s){ const k = FARM.kids[s];
@@ -4437,10 +4438,10 @@ function renderFmSet(body){
     <div class="bpNote">${d ? `已讀到儀表板：${d.students.length} 位同學、全班圖鑑 ${(d.collection || []).length} 隻魚。` : '沒有讀到儀表板資料（這個遊戲要和儀表板放在同一個網站，才讀得到同一台電腦的儀表板資料）。'}<br>小魚點數和兌換點數一起算：在儀表板、小視窗或這一頁加點、扣點、復原，兩邊都會一起變，不用再手動帶入。（在儀表板「兌換」只扣兌換點數，小魚不會變小。）</div>
     <div class="mfBtns"><button id="stSync" ${d ? '' : 'disabled'}>⬇ 馬上對一次加點</button><button id="stN2" ${d ? '' : 'disabled'}>人數跟儀表板一樣</button></div>
     <h4 style="margin-top:12px">🌱 全班重新開始</h4>
-    <div class="bpNote">全班每人變回原型小魚、點數和能力歸零，加到 10 點再隨機進化。<b>獎盃、比賽戰績、加點紀錄、大魚缸的魚都會保留</b>。按之前會自動備份，弄錯了可以按「還原」回到重新開始之前。</div>
+    <div class="bpNote">全班每人變回原型小魚、點數和能力歸零，加到 10 點再隨機進化。<b>獎盃、比賽戰績和加點紀錄都會保留</b>。按之前會自動備份，弄錯了可以按「還原」回到重新開始之前。</div>
     <div class="mfBtns"><button class="warn" id="stRestart">🌱 全班重新開始</button><button id="stUndoRs" ${(() => { try { return fmRsBak() ? '' : 'disabled'; } catch (e) { return 'disabled'; } })()}>↶ 還原到重新開始之前</button></div>
     <h4 style="margin-top:12px">測試用</h4>
-    <div class="mfBtns"><button id="stRnd">🧪 沒選魚的同學隨機選</button><button id="stTix">🧪 釣魚券 +5</button><button id="stTro">🧪 全班獎盃 +50</button><button id="stP5">🧪 全班 +5 分（只加小魚）</button><button id="stWk">🧪 跳到下一週</button><button id="stMode">🧪 本週改成${fmWeek().mode === 'race' ? '魔王戰' : '個人賽'}</button><button class="warn" id="stReset">清空培育場</button></div>
+    <div class="mfBtns"><button id="stRnd">🧪 沒選魚的同學隨機選</button><button id="stTix" class="liteHide">🧪 釣魚券 +5</button><button id="stTro">🧪 全班獎盃 +50</button><button id="stP5">🧪 全班 +5 分（只加小魚）</button><button id="stWk">🧪 跳到下一週</button><button id="stMode">🧪 本週改成${fmWeek().mode === 'race' ? '魔王戰' : '個人賽'}</button><button class="warn" id="stReset">清空培育場</button></div>
     <div class="mfBtns" style="margin-top:12px"><button class="pri" id="stOk">儲存並回培育場</button></div></div>`;
   const save = () => { FARM.tixW = Math.max(0, Math.min(20, Math.round(+$('#stTixW').value || 0))); FARM.tixCap = Math.max(1, Math.min(60, Math.round(+$('#stTixC').value || 10))); FARM.tixKeep = $('#stTixK').value === '1'; FARM.cls = $('#stCls').value.trim(); FARM.n = Math.max(1, Math.min(50, +$('#stN').value || FARM.n)); FARM.teams = +$('#stT').value; const L = $('#stNames').value.split('\n'); FARM.names = {}; L.forEach((n, i) => { n = n.trim(); if (n && i < FARM.n) FARM.names[i + 1] = n; }); fmSave(); };
   $('#stOk').onclick = () => { save(); FM.view = 'grid'; renderFarm(); };
@@ -4453,7 +4454,7 @@ function renderFmSet(body){
   $('#stWk').onclick = () => { save(); FARM.wOff++; fmSave(); fmWeek(); fmToast(`現在是 ${FARM.week.key}（${FARM.week.mode === 'race' ? '個人賽週' : '魔王週'}）`); FM.view = 'grid'; renderFarm(); };
   $('#stMode').onclick = () => { save(); const w = fmWeek(); w.mode = w.mode === 'race' ? 'boss' : 'race'; w.done = false; fmSave(); FM.view = 'grid'; renderFarm(); };
   $('#stRestart').onclick = () => { save(); const n = fmKids().length;
-    fmConfirm(`確定要讓<b>全班 ${n} 位同學</b>重新開始嗎？<br>大家會<b>重新隨機抽一隻魚、0 點</b>（能力、天賦、階段都歸零）。<br>獎盃、戰績、加點紀錄、大魚缸會保留，也會先自動備份，可以還原。`, '🌱 重新開始', () => {
+    fmConfirm(`確定要讓<b>全班 ${n} 位同學</b>重新開始嗎？<br>大家會<b>重新隨機抽一隻魚、0 點</b>（能力、天賦、階段都歸零）。<br>獎盃、戰績和加點紀錄會保留，也會先自動備份，可以還原。`, '🌱 重新開始', () => {
       try { localStorage.setItem(FM_RSBAK, JSON.stringify({ at:Date.now(), k:FM_KEY, kids:FARM.kids, hall:FARM.hall || null })); } catch (e) { return fmToast('備份失敗，沒有重新開始'); }
       const nk = {}; for (let s = 1; s <= FARM.n; s++){ const o = FARM.kids[s], k = fmNewProto(); if (o){ k.tro = o.tro || 0; k.wins = o.wins || 0; } nk[s] = k; }
       FARM.kids = nk; FM.cur = null; FM.sel.clear(); FM.undo = []; fmSave(); FM.view = 'grid'; renderFarm(); fmToast('全班重新開始了！每人都抽到一隻新魚 🌱'); }); };
@@ -4610,7 +4611,7 @@ function renderCoachPick(body){
     <div class="bpSec"><h4 style="margin:0 0 4px">${W3('🐟', '🐧', '🐉', '🦖')} 今天請哪一隻陪練魚？</h4>
     <div class="bpNote">陪練魚會用牠的招式幫大家布置關卡；比賽還是大家的代表魚在比。每一關都順利通過的魚，隨機一項能力 +1。</div>
     ${list.length ? `<div class="cpGrid">${list.map((m, i) => { const sp = KSP(m.id); return `<button class="cpI" data-i="${i}"><canvas width="96" height="44"></canvas><b>${m.v ? '黃金' : ''}${sp.name}</b><small>${'★'.repeat(m.stars)}${m.sk ? `・${m.sk.t}` : ''}</small><em>${cmvTxt(m)}</em></button>`; }).join('')}</div>`
-      : '<div class="bpNote" style="margin-top:8px">' + W3('大魚缸裡還沒有魚。去甲板釣魚，釣到的魚就能來當陪練魚；今天先請一隻野生陪練魚。', '今天先請一隻野生的陪練夥伴。', '今天先請一隻野生的陪練龍。', '今天先請一隻野生的陪練恐龍。') + '</div>'}
+      : '<div class="bpNote" style="margin-top:8px">' + W3('今天先請一隻野生的陪練魚。', '今天先請一隻野生的陪練夥伴。', '今天先請一隻野生的陪練龍。', '今天先請一隻野生的陪練恐龍。') + '</div>'}
     <div class="mfBtns" style="justify-content:center;margin-top:10px"><button class="pri" id="cpRnd">🎲 ${list.length ? '隨機挑一隻' : '請野生陪練魚'}</button><button id="cpBack">← 回培育場</button></div></div>`;
   body.querySelectorAll('.cpI').forEach(b => { const m = list[+b.dataset.i], c = b.querySelector('canvas'), q = c.getContext('2d'), im = coachImgOf(m);
     if (im._c) creHi(c);

@@ -201,7 +201,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=4ee9e111'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=fa56f907'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板・科任版</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -7682,7 +7682,7 @@ function renderDrawer() {
       : '<p class="note mt-2">開啟後，右欄多一個「訂正」名單，任務打卡多一個「訂正」打卡，和手機登記的訂正同步。</p>'}
       <label class="lbl">禮物碼${state.giftUsed.length ? `（已兌換 ${state.giftUsed.length} 個）` : ''}</label>
       <div class="flex gap-2"><input class="field" id="giftInput" maxlength="24" placeholder="輸入禮物碼" autocomplete="off" spellcheck="false" style="flex:1;text-transform:uppercase;letter-spacing:.12em"><button class="btn primary" data-act="giftRedeem">兌換</button></div></div>
-      <div class="sec"><h3>SHORTCUTS · 快捷鍵</h3><p class="note" style="margin-top:0"><span class="kbd">1</span> 現在時間　<span class="kbd">2</span> 倒數　<span class="kbd">3</span> 番茄鐘　<span class="kbd">4</span> 任務　<span class="kbd">5</span> 抽號　<span class="kbd">Space</span> 開始／暫停　<span class="kbd">H</span> 觀賞模式　<span class="kbd">Z</span> 放大中央畫面　<span class="kbd">F</span> 全螢幕　<span class="kbd">T</span> 控制台　<span class="kbd">Esc</span> 返回首頁</p></div>
+      <div class="sec"><h3>SHORTCUTS · 快捷鍵</h3><p class="note" style="margin-top:0"><span class="kbd">1</span> 現在時間　<span class="kbd">2</span> 倒數　<span class="kbd">3</span> 全班　<span class="kbd">4</span> 抽號　<span class="kbd">5</span> 音量　<span class="kbd">Space</span> 開始／暫停　<span class="kbd">H</span> 觀賞模式　<span class="kbd">Z</span> 放大中央畫面　<span class="kbd">F</span> 全螢幕　<span class="kbd">T</span> 控制台　<span class="kbd">Esc</span> 返回首頁</p></div>
       ${typeof statDrawerHTML === 'function' ? statDrawerHTML() : ''}
       <div class="sec"><h3>ABOUT · 關於</h3><div class="about-card">
         <div class="ab-name">班級儀表板・科任版　<span style="opacity:.5;font-size:13px">v2026.11</span></div>
@@ -8584,7 +8584,7 @@ function perfProbeTick(now, gap) {
   if (!perfProbe.t0) { perfProbe.t0 = now + 8000; return; } if (now < perfProbe.t0) return;
   perfProbe.n++; if (gap > 34) perfProbe.slowN++;
   if (now - perfProbe.t0 > 6000) { perfProbe.done = true;
-    if (perfProbe.n > 20 && perfProbe.slowN / perfProbe.n > .5) { try { localStorage.setItem('cd-perf-slow', '1'); } catch (e) {} applyPerf(false); toast('這台電腦跑動畫有點吃力，已自動改成「省電」模式，畫面會比較順（右上角可以切回流暢）'); } } }
+    if (perfProbe.n > 20 && perfProbe.slowN / perfProbe.n > .5) { try { localStorage.setItem('cd-perf-slow', '1'); } catch (e) {} applyPerf(false); toast('這台電腦跑動畫有點吃力，已自動改成「省電」模式，畫面會比較順（左上角可以切回流暢）'); } } }
 let PERF = 'high', perfBoost = 0, cdLastAct = 0;
 const cdIdle = now => now - cdLastAct > 60000;   // 一分鐘沒人操作：動畫改每秒約 30 格（看起來一樣順，電腦比較涼）
 ['pointerdown', 'pointermove', 'keydown', 'wheel'].forEach(t => addEventListener(t, () => { cdLastAct = performance.now(); }, { capture: true, passive: true }));
@@ -9937,7 +9937,7 @@ async function bankPush1(bs0) {
   try {
     const w = await cdx.api.txP(`${cdxBase(cid)}/cd/bank`, cloud => {
       next = loc; seen = cloud ? cloud.at : 0;
-      if (cloud && !bank.force) { if (!bs0) { away = cloud; return null; } const r = bankRead(cloud); if (r) next = bankMerge(bs0, loc, r); }
+      if (cloud && !bank.force) { if (!bs0 || (bankEmpty(loc) && !bankEmpty(bs0))) { away = cloud; return null; } const r = bankRead(cloud); if (r) next = bankMerge(bs0, loc, r); }
       if (cloud && bankSame(cloud, next)) { hit = cloud.at; return null; }
       const p = bankPack(next); return { v: p.v, ex: p.ex, at: Math.max(Date.now(), ((cloud && +cloud.at) || 0) + 1), by: BANK_DEV };
     });
@@ -9986,6 +9986,7 @@ async function bankFromCloud(doc) {
     else { bank.ready = true; bank.force = true; bankPush(); toast('已用這台的魚和金幣，其他電腦會跟著更新'); }
     return;
   }
+  if (bankEmpty(loc) && !bankEmpty(bank.base)) { bank.base = r; bank.baseAt = doc.at; bankBaseSave(); bank.ready = true; if (bankJ(loc) !== bankJ(r)) bankApply(r); syOk('bank'); return; }   // 這台被清空了：不是老師把魚刪光，把雲端的拿回來
   const next = bankMerge(bank.base, loc, r);
   bank.base = r; bank.baseAt = doc.at; bankBaseSave(); bank.ready = true;
   if (bankJ(next) !== bankJ(loc)) bankApply(next);
@@ -10088,6 +10089,7 @@ async function farmFromCloud(doc) {
     else { farmS.ready = true; farmS.force = true; farmPush(); toast('「個人」小魚用這台的，其他電腦會跟著更新'); }
     return;
   }
+  if (loc && farmZero(loc) && !farmZero(farmS.base) && !farmZero(r)) { farmS.base = r; farmS.baseAt = doc.at; farmBaseSave(); farmS.ready = true; farmWrite(r); syOk('farm'); return; }   // 這台的小魚被清空了：用雲端的
   const next = loc ? farmMerge(farmS.base, loc, r) : r;
   farmS.base = r; farmS.baseAt = doc.at; farmBaseSave(); farmS.ready = true;
   if (JSON.stringify(next) !== JSON.stringify(loc)) farmWrite(next);
