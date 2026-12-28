@@ -4018,7 +4018,8 @@ function splitState(st) {
 function writeStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); return true; } catch (e) { console.warn('儲存失敗', e); return false; } }
 let saveTimer = null;
 let saveLocked = false;
-function saveNow() { if (saveLocked || LOAD_FAIL || !store) return; syncMission(); try { ckDetect(); } catch (e) {} try { bankDetect(); } catch (e) {} try { nbDetect(); } catch (e) {} try { rosterDetect(); } catch (e) {} try { msDetect(); } catch (e) {} try { pubDetect(); } catch (e) {} const { shared, cls } = splitState(state); store.shared = shared; curClass().data = cls; writeStore(); fbkTouch(); }
+function msUnlocal() { try { if (typeof cdxSync === 'undefined' || !cdxSync || !state || !Array.isArray(state.missions)) return false; let n = 0; for (const x of state.missions) if (x && x.local) { delete x.local; n++; } return n > 0; } catch (e) { return false; } }   // 雲端班級：任務不再「只留在這台」，一起同步
+function saveNow() { if (saveLocked || LOAD_FAIL || !store) return; syncMission(); msUnlocal(); try { ckDetect(); } catch (e) {} try { bankDetect(); } catch (e) {} try { nbDetect(); } catch (e) {} try { rosterDetect(); } catch (e) {} try { msDetect(); } catch (e) {} try { pubDetect(); } catch (e) {} const { shared, cls } = splitState(state); store.shared = shared; curClass().data = cls; writeStore(); fbkTouch(); }
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 150); }
 let state = loadState();
 const feedTotal = () => state.settings.feedTotal;
@@ -9746,6 +9747,7 @@ async function dsPush(cid, k) {
   finally { q.busy = false; if (q.more) { q.more = false; dsPushSoon(cid, k); } const x = DSW[k]; if (x) { delete DSW[k]; dsRecv(x.cid, k, x.doc, x.first); } }
 }
 function dsTick() {   // 每 2.5 秒：把等著的（進化演出中收到的）補套用
+  if (msUnlocal()) save();
   for (const k in DS_NAME) { const x = DSW[k]; if (x && !dsHold(k)) { delete DSW[k]; dsRecv(x.cid, k, x.doc, x.first); } }
   if (dsRn && dsRn.N === N && !missionBusy() && !state.students.slice(dsRn.n).some(s => s && ((s.records || []).length || (s.fish && (s.fish.hatched || s.fish.food > 0))))) { const n = dsRn.n; dsRn = null; rosterApply(Object.assign(rosterObj(), { n }), (state.rosterAt || 0) + 1, 0); }   // 另一台減少了人數，這台當時還有紀錄沒減：紀錄同步拿掉後再減
 }
