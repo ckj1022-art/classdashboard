@@ -201,7 +201,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=fa56f907'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=07210c5e'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -6878,10 +6878,10 @@ function renderRoster() {
   });
   if (isBcCur()) bcRosterMarks(btns);
   else for (const b of btns) { b.classList.remove('owe', 'a0', 'a1', 'a2', 'a3'); }
-  renderBcBar(); if (isBcCur()) renderHwTank(); $('#allTask').innerHTML = ic('sqcheck') + (isBcCur() ? '全對一起餵' : '全選');
+  renderBcBar(); if (isBcCur()) renderHwTank(); $('#allTask').innerHTML = ic('sqcheck') + '全選'; $('#allTask').title = isBcCur() ? '還沒訂正的同學全部改成訂正好' : '把還沒打卡的同學全部打卡';
   const bch = isBcCur() ? bcSelHw() : null, c = isBcCur() ? (bch ? bcFixDone(bch) : 0) : doneCount(), pct = Math.round(c / (isBcCur() ? Math.max(1, bch ? bcOweSeats(bch).length : 1) : presentN()) * 100), hw = state.mode === 'homework';
   $('#countText').innerHTML = isBcCur() ? `${c} / ${bch ? bcOweSeats(bch).length : 0}<small>人訂正好</small>` : `${c} / ${presentN()}<small>人完成</small>`;
-  $('#allTask').style.display = isBcCur() ? 'none' : '';
+  $('#allTask').style.display = '';
   $('#countBar').style.width = pct + '%'; $('#pctText').textContent = pct + '%';
   renderMissionTabs();
   renderFeedHead(); renderStats(); refreshSheets();
@@ -8246,8 +8246,24 @@ function bcSeatClick(seat, btn) {
   btn.classList.remove('pulse'); void btn.offsetWidth; btn.classList.add('pulse');
   renderRoster(); renderBc();
 }
-async function bcAllGold() {
-  toast('訂正分頁只要點要訂正的同學；全部訂正好就會自動完成'); return;
+async function bcAllGold() { {
+  const raw = bcCur(); if (!raw) { toast(bcCloud.code ? 'Bubble Check 還沒連上，等一下再按' : '還沒連上 Bubble Check'); return; }
+  const h = bcSelHw(); if (!h) { toast('目前沒有要訂正的作業 🎉'); return; }
+  if (hwRevealPending || Shows.running) { toast('訂正魚正在進化，請稍候'); return; }
+  if (bcCloud.code && bcCloud.status !== 'live') { toast('Bubble Check 的雲端還沒連上，等一下再按'); return; }
+  const pm = bcPendOf(raw, h.key), list = [...pm.keys()].filter(n => n >= 1 && n <= N && !h.taps[n] && !isAbsent(n) && !isEmptySeat(n) && (pm.get(n) || []).length).sort((a, b) => a - b);
+  if (!list.length) { toast('要訂正的同學都已經點過了'); return; }
+  if (!(await confirmBox('全部訂正好？', `「${h.label}」還沒訂正的 ${list.map(pad).join('、')} 號，共 ${list.length} 位，一起改成訂正好，Bubble Check 也會跟著戳掉。點錯的話，點座號可以個別收回。`, '全部訂正好'))) return;
+  if (!bcCur() || bcSelHw() !== h || hwRevealPending || Shows.running) return;
+  const now = Date.now(), pm2 = bcPendOf(bcCur(), h.key); let n = 0;
+  for (const seat of list) {
+    const ts = pm2.get(seat); if (!ts || !ts.length || h.taps[seat]) continue;
+    const ids = {}; ts.forEach(t => { const id = bcNoteId(); ids[t.id] = id; bcPost({ id, k: 'done', c: raw.id, s: seat, t: t.id, b: h.key, at: now }); });
+    const jv = bcMark(h, seat, true); h.taps[seat] = { at: jv, kind: 'fix', via: 'cd', notes: ids, bid: jv }; n++;
+  }
+  if (!n) return;
+  h.last = now; bcSettle(); bcSyncFish(h); save(); Sound.pop(); renderRoster(); renderBc(); toast(`${n} 位同學都訂正好了 🐟`); cdUse && cdUse('bcAll');
+  return; }
   const raw = bcCur(), h = bcSelHw(); if (!raw || !h) { toast('目前沒有要訂正的作業'); return; }
   if (hwRevealPending || Shows.running) { toast('訂正魚正在進化，請稍候'); return; }
   const pm = bcPendOf(raw, h.key), list = []; for (let n = 1; n <= N; n++) if (bcCounted(n) && !h.taps[n] && !pm.has(n)) list.push(n);
