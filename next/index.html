@@ -201,7 +201,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=822daa16'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=93812349'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -2424,7 +2424,7 @@ html:not(.t-pastel) .ic-p,html:not(.t-pastel) .brand .en .rib,html:not(.t-pastel
           <div id="countText">0<small>COMPLETED</small></div>
           <div class="pbar"><i id="countBar"></i></div>
           <div id="pctText">0%</div>
-          <button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task" id="clearTask" title="清除全部打卡，任務魚從 0 份重新餵食"><i data-ic="broom"></i>清除任務</button><button class="ck-pt" id="ckPt" title="開一個永遠在最上層的小視窗：開著電子書，學生也能上台點座號打卡"><i data-ic="pip"></i>小視窗</button><span class="rh-sep" aria-hidden="true"></span><button class="add-pt" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="mini-pt" id="miniPt" title="個人加點用：開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>小視窗</button>
+          <button class="all-task" id="bcReg" type="button" title="到訂正板登記誰要訂正；登記完按 ✕ 回來" style="display:none;margin-right:0"><i data-ic="pencil"></i>登記</button><button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task" id="clearTask" title="清除全部打卡，任務魚從 0 份重新餵食"><i data-ic="broom"></i>清除任務</button><button class="ck-pt" id="ckPt" title="開一個永遠在最上層的小視窗：開著電子書，學生也能上台點座號打卡"><i data-ic="pip"></i>小視窗</button><span class="rh-sep" aria-hidden="true"></span><button class="add-pt" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="mini-pt" id="miniPt" title="個人加點用：開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>小視窗</button>
         </div>
       </div>
       <div class="bc-hw-bar" id="bcHwBar"></div>
@@ -6881,7 +6881,7 @@ function renderRoster() {
   renderBcBar(); if (isBcCur()) renderHwTank(); $('#allTask').innerHTML = ic('sqcheck') + '全選'; $('#allTask').title = isBcCur() ? '還沒訂正的同學全部改成訂正好' : '把還沒打卡的同學全部打卡';
   const bch = isBcCur() ? bcSelHw() : null, c = isBcCur() ? (bch ? bcFixDone(bch) : 0) : doneCount(), pct = Math.round(c / (isBcCur() ? Math.max(1, bch ? bcOweSeats(bch).length : 1) : presentN()) * 100), hw = state.mode === 'homework';
   $('#countText').innerHTML = isBcCur() ? `${c} / ${bch ? bcOweSeats(bch).length : 0}<small>人訂正好</small>` : `${c} / ${presentN()}<small>人完成</small>`;
-  $('#allTask').style.display = '';
+  $('#allTask').style.display = ''; { const rg = document.getElementById('bcReg'); if (rg) rg.style.display = isBcCur() ? '' : 'none'; }
   $('#countBar').style.width = pct + '%'; $('#pctText').textContent = pct + '%';
   renderMissionTabs();
   renderFeedHead(); renderStats(); refreshSheets();
@@ -8648,6 +8648,7 @@ function init() {
   setLeftTab(state.leftTab);
   $('#clearTask').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('清除任務')) clearTask(); });
   $('#allTask').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('全部打卡')) checkAllTask(); });
+$('#bcReg').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('登記訂正')) bcRegOpen(); });
   setInterval(() => { if (state.absent && state.absent.d !== absDay()) { absentList(); renderRoster(); renderHwTank(); updatePicker(); } healTargets(); }, 60000); setTimeout(healTargets, 4000);
   /* 個人加點：要長按 0.5 秒才進入（避免學生以為是打卡、誤按幫自己加點）；1 分鐘沒動作自動回到全班打卡 */
   (function () { const b = $('#addPt'); let t = 0, ok = false;
@@ -10137,6 +10138,21 @@ function ovWaitReady(f, k) {   // 個人頁：等魚群管理畫面打開才顯�
     setTimeout(chk, 50); })();
 }
 function meOpen() { ovOpen('me'); }
+/* 從儀表板按「登記」：打開訂正板，並切到它的「登記」頁（訂正板上次停在「訂正」或「設定」頁時，幫忙切回來） */
+function bcRegOpen() {
+  ovOpen('bc'); try { cdUse('bcReg'); } catch (e) {}
+  var t0 = Date.now();
+  (function go() {
+    if (OV.cur !== 'bc') return;
+    try {
+      var f = document.querySelector('#meView iframe[data-ov="bc"]'), d = f && f.contentDocument, b = null;
+      if (d) { b = d.querySelector('button[aria-pressed][aria-label="登記"]');
+        if (!b) { var all = d.querySelectorAll('button[aria-pressed]'); for (var i = 0; i < all.length && !b; i++) { var p = all[i].parentElement; if (p && p.querySelectorAll(':scope > button[aria-pressed]').length === 3) b = p.querySelector(':scope > button[aria-pressed]'); } } }
+      if (b) { if (b.getAttribute('aria-pressed') !== 'true') b.click(); return; }
+    } catch (e) {}
+    if (Date.now() - t0 < 8000) setTimeout(go, 150);
+  })();
+}
 function meClose() { var v = document.getElementById('meView'), was = OV.cur; v.classList.remove('on'); v.setAttribute('aria-hidden', 'true'); OV.cur = ''; try { herdPause(); } catch (e) {} if (was === 'bc') { try { bcAfter(); } catch (e) {} } }
 document.getElementById('meX').addEventListener('click', meClose);
 /* ⧉ 小視窗：Chrome／Edge 開一個永遠在最上層的小視窗，只有座號泡泡。老師全螢幕開電子書時，點座號就能幫同學加點（加到「個人」頁的小魚） */
