@@ -201,7 +201,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=07210c5e'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=822daa16'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -2545,7 +2545,7 @@ html:not(.t-pastel) .ic-p,html:not(.t-pastel) .brand .en .rib,html:not(.t-pastel
   <div class="news-eb">更新說明 · 2026.11.21</div>
   <h3 id="newsTitle">連動 Bubble Check，聯絡簿也更好用</h3>
   <ol class="news-list">
-    <li><b>連動 Bubble Check 作業訂正</b><span>控制台 → 設定 → 開啟右欄「訂正」分頁，輸入 Bubble Check 的邀請碼。手機登記誰要訂正，教室大螢幕就會列出座號。</span></li>
+    <li><b>連動 Bubble Check 作業訂正</b><span>控制台 → 設定 → 開啟右欄「訂正」分頁，登入帳號就會連到訂正板。手機登記誰要訂正，教室大螢幕就會列出座號。</span></li>
     <li><b>聯絡簿可以單筆修改</b><span>每一項右邊的 ✎（或雙擊、按住那一項）可以直接改字，不用整筆刪掉重打。抄寫模式也能顯示注音；直書時「~ - |」會自動轉成直式符號。</span></li>
     <li><b>魚屋：魚太多不用賣掉</b><span>在「全班魚群」讓魚回魚屋休息，水族箱就不擁擠；想看的時候再叫出來。</span></li>
   </ol>
@@ -7559,11 +7559,10 @@ function renderDrawer() {
       ${autoBakInfo() ? `<button class="btn mt-2" style="width:100%" data-act="restoreAuto">還原自動備份（${fmtStamp(autoBakInfo().at)} 打開前的資料）</button>` : ''}
       ${fbkHTML()}
       <input type="file" id="restoreFile" accept=".json,application/json" hidden></div>
-      <div class="sec"><h3>CONNECT · 串連與禮物碼</h3>
+      <div class="sec"><h3>CONNECT · 訂正板與禮物碼</h3>
       <button class="btn w-full ${se.bcShow ? 'on' : ''}" data-act="bcToggle">Bubble Check 作業訂正：${se.bcShow ? '已開啟' : '未開啟'}</button>
       ${se.bcShow ? `<button class="btn w-full mt-2 ${se.bcTask !== false ? 'on' : ''}" data-act="bcTaskToggle">任務打卡的「訂正」打卡：${se.bcTask !== false ? '開啟中' : '已關閉'}</button>
-      <div class="flex gap-2 mt-2"><input class="field" id="bcCodeIn" maxlength="40" placeholder="${bcCode() && !se.bcCode ? '已自動帶入這台電腦的邀請碼' : 'Bubble Check 的邀請碼'}" value="${escapeHTML(se.bcCode || '')}" autocomplete="off" spellcheck="false" style="flex:1;text-transform:uppercase;letter-spacing:.1em"><button class="btn primary" data-act="bcCodeSave">連線</button></div>
-      <div class="info-box mt-2">雲端同步：<b>${BC_ST[bcCloud.status]}</b>${bcCloud.code ? `　·　邀請碼 ${escapeHTML(bcCloud.code)}` : ''}<br><span class="note">聯絡簿、作息、課表、名單和任務也會同步到用同一組邀請碼的電腦。</span></div>`
+      ${bcLinkNoteHTML()}`
       : '<p class="note mt-2">開啟後，右欄多一個「訂正」名單，任務打卡多一個「訂正」打卡，和手機登記的訂正同步。</p>'}
       <label class="lbl">禮物碼${state.giftUsed.length ? `（已兌換 ${state.giftUsed.length} 個）` : ''}</label>
       <div class="flex gap-2"><input class="field" id="giftInput" maxlength="24" placeholder="輸入禮物碼" autocomplete="off" spellcheck="false" style="flex:1;text-transform:uppercase;letter-spacing:.12em"><button class="btn primary" data-act="giftRedeem">兌換</button></div></div>
@@ -7805,6 +7804,14 @@ function bcDocsToData(docs) {
   return ids.length ? { classes: ids.map(i => cls[i]), currentId: null } : { classes: [], currentId: null };
 }
 function bcAfter() { try { bcTick(); } catch (e) { console.warn(e); } renderBc(); if (isBcCur() || state.settings.bcShow) { try { renderRoster(); } catch (e) {} } try { if ($('#drawer').classList.contains('open') && drawerTab === 'special' && document.activeElement !== $('#bcCodeIn')) renderDrawer(); } catch (e) {} }
+/* 訂正板怎麼連：登入帳號的班級直接連；舊的串連碼不再讓人輸入，已經存著的照舊同步，並提醒改用帳號 */
+function bcLinkNoteHTML() {
+  let acct = false; try { acct = typeof cdxSync !== 'undefined' && !!cdxSync; } catch (e) {}
+  if (acct) return `<div class="info-box mt-2">訂正板：<b>已用帳號連線</b><br><span class="note">這個班級登入帳號就會和訂正板、其他電腦同步，不需要串連碼。</span></div>`;
+  let code = ''; try { code = bcCode() || ''; } catch (e) {}
+  if (code) return `<div class="info-box mt-2">雲端同步：<b>${BC_ST[bcCloud.status]}</b>　·　這台還在用舊的串連碼<br><span class="note">之後請改用帳號登入（控制台 → 設定 → 帳號），登入後就不需要串連碼。</span></div>`;
+  return `<p class="note mt-2">要和訂正板、其他電腦同步，請到 控制台 → 設定 → 帳號 登入。</p>`;
+}
 async function bcConnect() {
   if (bcCloud.unsub) { try { bcCloud.unsub(); } catch (e) {} bcCloud.unsub = null; }
   if (bcCloud.unsubIb) { try { bcCloud.unsubIb(); } catch (e) {} bcCloud.unsubIb = null; } bcCloud.api = null; bcCloud.inbox = null;
