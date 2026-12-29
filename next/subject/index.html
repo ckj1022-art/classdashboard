@@ -1046,6 +1046,14 @@ body.bpmf #nbbList.vt li span.upr,body.bpmf #nbbList.vt li span.tcy{font-family:
 #roster #rosterTitle .ms-cur{max-width:230px;flex:0 1 auto;padding:0 14px}
 #roster #rosterTitle .ms-ar{width:38px}
 #roster #rosterTitle .ms-plus{color:#8fd9c4;font-size:24px;font-weight:700}
+/* 標題列不再疊字：右邊的人數和按鈕不縮，擠的時候縮任務名稱 */
+#roster.panel .roster-head{flex-wrap:wrap;row-gap:10px}
+#roster.panel .roster-head #rosterTitle{flex:1 1 0;min-width:0;overflow:visible;margin-right:6px}
+#roster.panel .roster-head .roster-count{flex:0 0 auto;min-width:auto}
+#roster.panel #rosterTitle .ms-cur{flex:0 1 auto;min-width:96px;max-width:300px}
+#roster.panel.multi:not(.bcmode) #countText small{display:none}
+#roster.panel.multi:not(.bcmode) .roster-count{gap:10px}
+#roster.panel.multi:not(.bcmode) .roster-count .rh-sep{margin:0}
 #roster .roster-count{flex:1 1 auto;min-width:0;gap:8px}
 #roster #countText{font-size:34px}
 #roster .roster-count > button{padding:0 11px 0 9px;font-size:16px;gap:5px}
