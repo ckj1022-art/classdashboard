@@ -187,6 +187,11 @@ html.cd-boot #ui,html.cd-boot #scene,html.cd-boot .christmas-decoration-layer,ht
 html.lang-en .tube-vname{text-orientation:mixed;letter-spacing:.04em;white-space:nowrap}
 html.lang-en #tabs .tab{letter-spacing:0;font-size:.88em;gap:6px;padding-left:4px;padding-right:4px}
 #meView.on{display:block}
+@media (max-width:700px){
+  #meView.bcbar iframe[data-ov="bc"]{top:calc(46px + env(safe-area-inset-top,0px));height:calc(100% - 46px - env(safe-area-inset-top,0px))}
+  #meView.bcbar #meX{top:calc(6px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px));right:auto!important;width:auto!important;height:34px!important;padding:0 14px 0 12px;border:0;border-radius:17px;background:rgba(255,255,255,.14);box-shadow:none;font-size:15px!important;display:flex;align-items:center;gap:6px}
+  #meView.bcbar #meX::after{content:attr(aria-label);font-weight:600;letter-spacing:.04em}
+}
 #meView iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#071B2C}
 #meX{position:absolute;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:2;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(7,27,44,.72);color:#fff;font:700 26px/1 var(--sans);cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.35)}
 #meX:hover{background:rgba(30,72,92,.9)}
@@ -201,7 +206,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=25ca8609'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=b6e434b1'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板・科任版</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -2468,7 +2473,7 @@ html:not(.t-pastel) .ic-p,html:not(.t-pastel) .brand .en .rib,html:not(.t-pastel
           <div id="countText">0<small>COMPLETED</small></div>
           <div class="pbar"><i id="countBar"></i></div>
           <div id="pctText">0%</div>
-          <button class="all-task" id="bcReg" type="button" title="到訂正板登記誰要訂正；登記完按 ✕ 回來" style="display:none;margin-right:0"><i data-ic="pencil"></i>登記</button><button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task" id="clearTask" title="清除全部打卡，任務魚從 0 份重新餵食"><i data-ic="broom"></i>清除任務</button><button class="ck-pt" id="ckPt" title="開一個永遠在最上層的小視窗：開著電子書，學生也能上台點座號打卡"><i data-ic="pip"></i>小視窗</button><span class="rh-sep" aria-hidden="true"></span><button class="add-pt" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="mini-pt" id="miniPt" title="個人加點用：開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>小視窗</button>
+          <button class="all-task" id="bcReg" type="button" title="到訂正板登記誰要訂正；登記完按 ✕ 回來" style="display:none;margin-right:0"><i data-ic="pencil"></i>登記</button><button class="clear-task" id="bcDel" type="button" title="登記錯了：把這份作業整份刪掉（訂正板也會刪）" style="display:none"><i data-ic="broom"></i>刪除</button><button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task" id="clearTask" title="清除全部打卡，任務魚從 0 份重新餵食"><i data-ic="broom"></i>清除任務</button><button class="ck-pt" id="ckPt" title="開一個永遠在最上層的小視窗：開著電子書，學生也能上台點座號打卡"><i data-ic="pip"></i>小視窗</button><span class="rh-sep" aria-hidden="true"></span><button class="add-pt" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="mini-pt" id="miniPt" title="個人加點用：開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>小視窗</button>
         </div>
       </div>
       <div class="bc-hw-bar" id="bcHwBar"></div>
@@ -7003,7 +7008,7 @@ function renderRoster() {
   renderBcBar(); if (isBcCur()) renderHwTank(); $('#allTask').innerHTML = ic('sqcheck') + '全選'; $('#allTask').title = isBcCur() ? '還沒訂正的同學全部改成訂正好' : '把還沒打卡的同學全部打卡';
   const bch = isBcCur() ? bcSelHw() : null, c = isBcCur() ? (bch ? bcFixDone(bch) : 0) : doneCount(), pct = Math.round(c / (isBcCur() ? Math.max(1, bch ? bcOweSeats(bch).length : 1) : presentN()) * 100), hw = state.mode === 'homework';
   $('#countText').innerHTML = isBcCur() ? `${c} / ${bch ? bcOweSeats(bch).length : 0}<small>人訂正好</small>` : `${c} / ${presentN()}<small>人完成</small>`;
-  $('#allTask').style.display = ''; { const rg = document.getElementById('bcReg'); if (rg) rg.style.display = isBcCur() ? '' : 'none'; }
+  $('#allTask').style.display = ''; { const rg = document.getElementById('bcReg'); if (rg) rg.style.display = isBcCur() ? '' : 'none'; const dl = document.getElementById('bcDel'); if (dl) dl.style.display = isBcCur() && bcCur() && bcSelHw() ? '' : 'none'; }
   $('#countBar').style.width = pct + '%'; $('#pctText').textContent = pct + '%';
   renderMissionTabs();
   renderFeedHead(); renderStats(); refreshSheets();
@@ -8342,7 +8347,11 @@ function bcTick() {
   });
   if (bcSettle()) dirty = true;
   bcHwList(raw.id).forEach(h => {
-    const m = pend.get(h.key) || new Map(); if (Object.keys(h.gw || {}).length) return;
+    const m = pend.get(h.key) || new Map();
+    { const rq = bcDelR[String(h.key).slice(String(raw.id).length + 1)], dq = (state.bcDel && state.bcDel[h.key]) || (rq && rq >= bcHwNewest(h) ? { at: rq, r: 1 } : null);
+      if (dq && !m.size) { if (!h.fish.evolved && !Object.values(h.taps).some(t => t && t.kind === 'fix')) state.totalFood = Math.max(0, state.totalFood - (h.fish.food || 0)); if (state.bcSel === h.key) state.bcSel = null; delete state.bcHw[h.key]; if (state.bcDel) delete state.bcDel[h.key]; dirty = true; setTimeout(() => { try { bcLink(true); renderRoster(); renderHwTank(); renderBc(); } catch (e) {} }, 0); return; }
+      if (dq && !dq.r && m.size) { if (now - dq.at > 120e3) { delete state.bcDel[h.key]; dirty = true; } else if (now - dq.at > 4000 && !dq.rn) { dq.rn = 1; dirty = true; bcDelSend({ id: dq.id, k: 'del', c: raw.id, b: h.key, at: dq.at }); } } }
+    if (Object.keys(h.gw || {}).length) return;
     // 整份作業在 Bubble Check 被刪掉（沒人要訂正、也沒有人訂正好過）：這份打卡跟著拿掉，魚吃的也退回
     if (!m.size && !Object.keys(h.owe).length && !Object.values(h.taps).some(t => t.kind !== 'ok')) {
       if (!h.fish.evolved) state.totalFood = Math.max(0, state.totalFood - (h.fish.food || 0));
@@ -8397,6 +8406,27 @@ function bcSeatClick(seat, btn) {
   h.last = now; bcSettle(); bcSyncFish(h); save(); Sound.pop();
   btn.classList.remove('pulse'); void btn.offsetWidth; btn.classList.add('pulse');
   renderRoster(); renderBc();
+}
+var bcDelR = {};   // 老師在別台按「刪除這份作業」的記號（作業代號 → 時間），登入同一班的電腦共用
+function bcHwNewest(h) { let v = +h.at || 0; try { [h.owe, h.was].forEach(o => { for (const s in o || {}) ((o[s] && o[s].tasks) || []).forEach(t => { if ((+t.createdAt || 0) > v) v = +t.createdAt; }); }); } catch (e) {} return v; }
+function bcDelMark(key, at) { try { if (!cdxSync || !cdx.api) return; bcDelR[key] = at; const p = cdx.api.setP(cdxBase(cdxSync.cid) + '/cd/kv_bcdel', { d: { [key]: at } }, true); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+function bcDelSend(note) {   // 訂正板開著（由它負責同步）：放進這台的信箱給它處理；沒開：直接改這台的訂正板資料，再同步上雲端
+  try { if (cdxSync && cdxSync.bcLead && cdxSync.bcLead.app()) { const box = readInbox(); if (!box.some(x => x.id === note.id)) writeInbox([...box, note]); } else cdxBcApplyNote(note); } catch (e) {}
+}
+async function bcDelHw() {
+  const raw = bcCur(); if (!raw) { toast(bcCloud.code ? 'Bubble Check 還沒連上，等一下再按' : '還沒連上 Bubble Check'); return; }
+  const h = bcSelHw(); if (!h) { toast('目前沒有要訂正的作業 🎉'); return; }
+  if (!(typeof cdxActive === 'function' && cdxActive() && cdxSync)) { toast('要登入帳號才能在這裡刪除。現在請按「登記」到訂正板刪除這份作業', '', 5200); return; }
+  if (hwRevealPending || Shows.running) { toast('正在演出，請稍候再按'); return; }
+  const pm = bcPendOf(raw, h.key), seats = [...pm.keys()].sort((a, b) => a - b), fixed = Object.values(h.taps).filter(t => t && t.kind === 'fix').length;
+  if (!(await confirmBox(`刪除「${h.label}」？`, (seats.length ? `還沒訂正的 ${seats.map(pad).join('、')} 號（共 ${seats.length} 位）的登記會刪掉，訂正板也會一起刪除。` : '這份作業會從這裡拿掉。') + (fixed ? `已經訂正好的 ${fixed} 位，加的點數不會收回。` : '') + '不會加分，也不會慶祝。刪掉之後不能復原。', '刪除這份作業'))) return;
+  if (!bcCur() || bcSelHw() !== h) return;
+  const now = Date.now(), id = bcNoteId();
+  if (!state.bcDel) state.bcDel = {}; state.bcDel[h.key] = { at: now, id };
+  state.bcOut = (state.bcOut || []).filter(x => !(x.c === raw.id && x.b === h.key));
+  save(); bcDelMark(String(h.key).slice(String(raw.id).length + 1), now); bcDelSend({ id, k: 'del', c: raw.id, b: h.key, at: now });
+  toast(`已刪除「${h.label}」`); try { cdUse('bcDel'); } catch (e) {}
+  setTimeout(() => { try { bcTick(); renderRoster(); renderBc(); } catch (e) {} }, 300);
 }
 async function bcAllGold() { {
   const raw = bcCur(); if (!raw) { toast(bcCloud.code ? 'Bubble Check 還沒連上，等一下再按' : '還沒連上 Bubble Check'); return; }
@@ -8901,6 +8931,7 @@ function init() {
   setLeftTab(state.leftTab);
   $('#clearTask').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('清除任務')) clearTask(); });
   $('#allTask').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('全部打卡')) checkAllTask(); });
+$('#bcDel').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('刪除作業')) bcDelHw(); });
 $('#bcReg').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('登記訂正')) bcRegOpen(); });
   setInterval(() => { if (state.absent && state.absent.d !== absDay()) { absentList(); renderRoster(); renderHwTank(); updatePicker(); } healTargets(); }, 60000); setTimeout(healTargets, 4000);
   /* 個人加點：要長按 0.5 秒才進入（避免學生以為是打卡、誤按幫自己加點）；1 分鐘沒動作自動回到全班打卡 */
@@ -9868,10 +9899,13 @@ function cdxBcStart(S) {
     apply: fn => { const L = cdxBcLocal(); if (!L) return; L.cls.students = fn(L.cls.students); if (cdxBcWrite(L.d)) { BCJ.snapSet(L.cls.id, BCJ.snap(L.cls)); setTimeout(bcAfter, 0); } },
     onJ: () => setTimeout(bcAfter, 0) });
   S.bcLead = BcLead(base, false, v => { if (S.bc) S.bc.setLead(v); });
+  try { bcDelR = {}; S.unDel = cdx.api.onP(base + '/cd/kv_bcdel', d => { bcDelR = (d && d.d) || {}; setTimeout(bcAfter, 0); }, () => {}); } catch (e) {}   // 別台刪掉的作業：這台也不慶祝
 }
 function cdxBcApplyNote(o) {   // 和 Bubble Check 處理紙條的方式一樣：訂正好了＝拿掉那筆作業；收回＝放回去
   const L = (() => { let d = null; try { d = JSON.parse(localStorage.getItem(BC_KEY) || 'null'); } catch (e) {} const cls = d && Array.isArray(d.classes) ? d.classes.find(c => c.id === o.c) : null; return cls ? { d, cls } : null; })();
-  if (!L) return; const st = (L.cls.students || []).find(x => x.id === Number(o.s)); if (!st) return; st.tasks = st.tasks || [];
+  if (!L) return;
+  if (o.k === 'del') { let hit = false; (L.cls.students || []).forEach(x => { const a = x.tasks || [], b = a.filter(t => !(o.c + '|' + bcBatch(t) === o.b && (+t.createdAt || 0) <= (+o.at || 0))); if (b.length !== a.length) { x.tasks = b; hit = true; } }); if (hit && cdxBcWrite(L.d)) setTimeout(() => { cdxBcPush(); bcAfter(); }, 0); return; }
+  const st = (L.cls.students || []).find(x => x.id === Number(o.s)); if (!st) return; st.tasks = st.tasks || [];
   if (o.k === 'undo') { const k = o.task; if (!k || !k.id || st.tasks.some(t => t.id === k.id)) return;
     st.tasks = st.tasks.concat([{ ...k, status: 'pending' }]); if (o.ref) L.cls.log = (L.cls.log || []).filter(e => e.id !== o.ref); }
   else { if ((L.cls.log || []).some(e => e.id === o.id)) return; const u = st.tasks.find(t => t.id === o.t); if (!u) return;
@@ -10222,7 +10256,7 @@ function cdxSyncStart(cid) {
   const u6 = cdx.api.onP(`classes/${cid}/cd/ver`, d => { if (cdxSync === S) cdxVer(d, cid); }, () => {});
   setTimeout(() => { if (cdxSync === S) cdxTidy(S); }, 40000);
   const iv = setInterval(() => { if (cdxSync !== S) return; try { cdxBcPush(); } catch (e) {} try { if (Object.values(state.bcHw || {}).some(h => h && !h.done && Object.keys(h.gw || {}).length)) { bcTick(); renderRoster(); renderBc(); } } catch (e) {} try { dsTick(); } catch (e) {} try { ckFlush(); if (S.ckDoc) ckFromCloud(S.ckDoc); if (S.ckSeen && !S.seeded) ckSeed(S.ckDoc); } catch (e) {} try { if (bank.wait) bankFromCloud(bank.wait); } catch (e) {} try { farmDetect(); if (farmS.wait && !bank.asking) farmFromCloud(farmS.wait); } catch (e) {} try { if (S.spSeen && (state.customSp || []).length) spFromCloud(S.spDoc); } catch (e) {} }, 2500);
-  return () => { try { u6(); } catch (e) {} try { S.bc.stop(); S.bcLead.stop(); } catch (e) {} try { u5(); } catch (e) {} try { u3(); } catch (e) {} try { u4(); } catch (e) {} try { u1(); } catch (e) {} try { u2(); } catch (e) {} clearInterval(iv); if (cdxSync === S) cdxSync = null; };
+  return () => { try { u6(); } catch (e) {} try { S.bc.stop(); S.bcLead.stop(); } catch (e) {} try { S.unDel && S.unDel(); } catch (e) {} try { u5(); } catch (e) {} try { u3(); } catch (e) {} try { u4(); } catch (e) {} try { u1(); } catch (e) {} try { u2(); } catch (e) {} clearInterval(iv); if (cdxSync === S) cdxSync = null; };
 }
 function cdxIsAdmin() { return !!(cdx.user && cdx.user.email === CDX_ADMIN && cdx.user.emailVerified); }
 function cdxApproved() { return cdxIsAdmin() || !!(cdx.profile && cdx.profile.approved); }
@@ -10373,7 +10407,7 @@ function ovHideGacha(f) {   // 訂正板：拿掉「扭蛋夥伴」（工具列�
   try { var w = f.contentWindow, d = f.contentDocument; if (!d || w.__cdNoGacha) return; w.__cdNoGacha = true;
     var st = d.createElement('style'); st.textContent = 'div:has(> [data-gacha]),[data-gacha],button[title="扭蛋夥伴"],button[data-cdh="g"],.cd-no-gacha,div:has(> div > div > button[title^="小屋"]),div:has(> div > div > button[data-cdh="r"]){display:none!important}';   /* 連同夥伴住的那一塊（小屋、貓咪）一起拿掉，下面的內容往上切齊 */ (d.head || d.documentElement).appendChild(st);
     var sweep = function () { d.querySelectorAll('button:not(.cd-no-gacha)').forEach(function (b) { var t = (b.textContent || '') + (b.getAttribute('aria-label') || '') + (b.title || ''); if (t.indexOf('扭蛋') >= 0 || /capsule/i.test(t)) b.classList.add('cd-no-gacha'); }); };
-    var raf = 0; new w.MutationObserver(function () { if (!raf) raf = w.requestAnimationFrame(function () { raf = 0; sweep(); }); }).observe(d.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class'] }); sweep();
+    var raf = 0; new w.MutationObserver(function () { if (!raf) raf = w.setTimeout(function () { raf = 0; sweep(); }, 300); }).observe(d.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); sweep();
   } catch (e) {} }
 function ovOpen(k) {
   var v = document.getElementById('meView'), f = v.querySelector('iframe[data-ov="' + k + '"]');
@@ -10381,7 +10415,7 @@ function ovOpen(k) {
   if (!f) { v.classList.remove('ready'); f = document.createElement('iframe'); f.dataset.ov = k; f.title = OV_TITLE[k]; f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write');
     f.addEventListener('load', function () { if (k === 'bc') ovHideGacha(f); ovWaitReady(f, k); }); f.src = OV_SRC[k]; v.appendChild(f); }
   else if (f.dataset.ready) v.classList.add('ready'); else v.classList.remove('ready');
-  OV.cur = k; v.classList.add('on'); v.setAttribute('aria-hidden', 'false'); try { cdUse(k === 'me' ? 'me' : 'bcfull'); } catch (e) {} try { herdPause(); } catch (e) {}
+  OV.cur = k; v.classList.toggle('bcbar', k === 'bc'); v.classList.add('on'); v.setAttribute('aria-hidden', 'false'); try { cdUse(k === 'me' ? 'me' : 'bcfull'); } catch (e) {} try { herdPause(); } catch (e) {}
   setTimeout(function () { try { f.focus(); } catch (e) {} }, 50);
 }
 function ovWaitReady(f, k) {   // 個人頁：等魚群管理畫面打開才顯示，不會先閃過甲板或船艙
