@@ -3560,14 +3560,38 @@ function sanitize(d) {
   return s;
 }
 function loadState() {
-  let raw = null; try { raw = localStorage.getItem(STORE_KEY); } catch (e) {}
-  if (!raw) return defaultState();
+  let raw = null; try { raw = localStorage.getItem(STORE_KEY); } catch (e) {}   tabRaw = raw; if (!raw) return defaultState();
   try { const r0 = dataRich(JSON.parse(raw)), st = sanitize(JSON.parse(raw)); if (dataLost(r0, dataRich(st))) throw new Error('讀取後資料變少'); autoBak(raw); return st; }
   catch (e) { loadFailed(e); return defaultState(); }
 }
-let saveTimer = null;
-let saveLocked = false;
-function saveNow() { if (saveLocked || LOAD_FAIL) return; syncMission(); try { nbDetect(); } catch (e) {} try { rosterDetect(); } catch (e) {} try { msDetect(); } catch (e) {} try { pubDetect(); } catch (e) {} try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) { console.warn('儲存失敗', e); } fbkTouch(); }
+/* 同一台電腦開了兩個儀表板分頁（或視窗）：沒在用的那一頁不可以把舊資料存回去，不然另一頁新拿到的魚、打卡會被蓋掉。
+   做法：記住這一頁最後看到的存檔（tabRaw）。存檔被別的分頁改過時——老師正在用這一頁，就以這一頁為準；不是，這一頁就暫停存檔，切回來時自動更新成最新的。 */
+let tabRaw = null, tabStale = false, tabClaimT = 0, tabClaims = [], tabReloading = false;
+function tabCur() { try { return localStorage.getItem(STORE_KEY); } catch (e) { return tabRaw; } }
+function tabActive() { try { return document.visibilityState === 'visible' && document.hasFocus(); } catch (e) { return false; } }
+function tabOff() { try { return saveLocked || !!LOAD_FAIL; } catch (e) { return true; } }
+function tabReload() { if (tabReloading) return; tabReloading = true; try { saveLocked = true; clearTimeout(saveTimer); } catch (e) {} try { location.reload(); } catch (e) {} }
+function tabBanner() { try { if (document.getElementById('tabStaleBar')) return; const d = document.createElement('div'); d.id = 'tabStaleBar';
+  d.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99998;width:max-content;max-width:min(92vw,860px);padding:12px 22px;border-radius:14px;background:#12354f;color:#fff;font:600 17px/1.5 sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:pointer;text-align:center;text-wrap:balance';
+  d.textContent = '另一個分頁也開著儀表板，這一頁先暫停存檔。點一下畫面，就會更新成最新的資料。'; (document.body || document.documentElement).appendChild(d); } catch (e) {} }
+function tabGoStale() { if (tabStale) return; tabStale = true; try { clearTimeout(saveTimer); } catch (e) {} clearTimeout(tabClaimT); if (!document.hidden) tabBanner(); }
+function tabForeign() {   // 存檔被別的分頁寫過
+  if (tabStale || tabOff()) return;
+  const now = Date.now();
+  if (tabActive()) { tabClaims = tabClaims.filter(t => now - t < 30000);
+    if (tabClaims.length < 6) { tabClaims.push(now); tabRaw = tabCur(); clearTimeout(tabClaimT); tabClaimT = setTimeout(() => { if (!tabStale) saveNow(); }, 1200); return; } }   // 老師正在用這一頁：以這一頁為準，再存一次
+  tabGoStale();
+}
+function tabMayWrite() { if (tabStale) return false; if (tabCur() !== tabRaw) { if (!tabActive()) { tabForeign(); return false; } tabRaw = tabCur(); } return true; }
+function tabWake() { if (tabStale) { tabReload(); return; } if (!tabOff() && tabCur() !== tabRaw) { tabStale = true; tabReload(); } }   // 切回這一頁：資料不是最新的就先更新
+try {
+  window.addEventListener('storage', e => { try { if (e.storageArea === localStorage && (e.key === STORE_KEY || e.key === null)) tabForeign(); } catch (x) {} });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tabWake(); });
+  window.addEventListener('focus', tabWake);
+  window.addEventListener('pageshow', e => { if (e.persisted) tabWake(); });
+  ['pointerdown', 'keydown'].forEach(t => window.addEventListener(t, e => { if (tabStale) { try { e.preventDefault(); e.stopImmediatePropagation(); } catch (x) {} tabReload(); } }, true));
+} catch (e) {}
+let saveTimer = null; let saveLocked = false; function saveNow() { if (saveLocked || LOAD_FAIL || !tabMayWrite()) return; syncMission(); try { nbDetect(); } catch (e) {} try { rosterDetect(); } catch (e) {} try { msDetect(); } catch (e) {} try { pubDetect(); } catch (e) {} try { const out = JSON.stringify(state); localStorage.setItem(STORE_KEY, out); tabRaw = out; } catch (e) { console.warn('儲存失敗', e); } fbkTouch(); }
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 150); }
 let state = loadState();
 const feedTotal = () => state.settings.feedTotal;
@@ -8300,7 +8324,7 @@ try { renderAmbient(); } catch (e) {}   // 聖誕模組載入後，環境音清�
 /* ---------- 版本檢查＋匿名計數：每天第一次打開時，檢查有沒有新版本，並讓雲端「當天總數」加 1。
    雲端只有每天的總數（依版本、導師／科任、有無串聯碼分開計），沒有任何一台電腦、班級、學生或老師的資料。
    不寫進班級存檔；失敗就安靜跳過，不影響任何功能；教師控制台可以關閉計數。 ---------- */
-var CD_VER = '20261216', CD_KIND = 't';   // 版本日期、t＝導師版／s＝科任版
+var CD_VER = '20261229', CD_KIND = 't';   // 版本日期、t＝導師版／s＝科任版
 var CD_STAT_URL = 'https://firestore.googleapis.com/v1/projects/bubblecheck-test/databases/(default)/documents:commit?key=AIzaSyCVX7j9z8B4H5xCz7uvxDlomm2skS_8ink';
 function cdStatOn() { try { return localStorage.getItem('cd-stat-off') !== '1'; } catch (e) { return false; } }
 function cdToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
