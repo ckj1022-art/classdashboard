@@ -201,7 +201,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=93812349'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=25ca8609'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -10021,7 +10021,7 @@ async function cdxRefresh() {
     cdx.classes = cdxApproved() ? await cdx.api.myClasses(u.uid) : [];
     cdxWatchMe();
     const cur = cdxCur(), hit = cur && cdx.classes.find(c => c.id === cur.id); if (cur && !hit) cdxSetCur(null); else if (hit) cdxSetCur(hit);
-    cdx.err = ''; cdx.rn = 0; cdxOutCheck().then(() => { cdxLinkClass(); cdxRender(); });
+    cdx.err = ''; cdx.rn = 0; cdxOutCheck().then(() => { cdxLinkClass(); cdxRender(); }); try { cdxFirstAsk(); } catch (e) {}
   } catch (e) { cdx.err = cdxMsg(e); cdx.rn = (cdx.rn || 0) + 1; clearTimeout(cdx.rt); cdx.rt = setTimeout(() => { if (cdx.user === u && cdx.err) cdxRefresh(); }, Math.min(60000, 4000 * cdx.rn)); }
   cdxRender();
 }
@@ -10029,9 +10029,57 @@ async function cdxStart() {
   if (!CDX_ON || cdx.status !== 'off') return;
   cdx.status = 'loading';
   try { await cdxLoad(); } catch (e) { cdx.status = 'fail'; cdx.err = '還沒連上帳號服務，會自動再試。這台原本的功能都能照常使用。'; cdx.tries = (cdx.tries || 0) + 1; clearTimeout(cdx.st); cdx.st = setTimeout(() => { if (cdx.status === 'fail') { cdx.status = 'off'; cdxStart(); } }, Math.min(60000, 4000 * cdx.tries)); cdxRender(); return; }
-  cdx.api.onUser(async u => { if (!u && cdx.user) { if (!cdxOutMark()) await cdxOutSnap(); else await cdxOutAgain(); } cdx.user = u || null; cdx.profile = null; cdx.classes = []; cdx.form = null; cdxWatchMe(); cdx.status = u ? 'in' : 'out'; cdxLinkClass(); cdxRender(); if (u) await cdxRefresh(); });
+  cdx.api.onUser(async u => { try { u ? localStorage.setItem('cd-next-signed', '1') : localStorage.removeItem('cd-next-signed'); } catch (e) {} if (!u && cdx.user) { if (!cdxOutMark()) await cdxOutSnap(); else await cdxOutAgain(); } cdx.user = u || null; cdx.profile = null; cdx.classes = []; cdx.form = null; cdxWatchMe(); cdx.status = u ? 'in' : 'out'; cdxLinkClass(); cdxRender(); if (u) await cdxRefresh(); });
 }
 async function cdxDo(fn) { if (cdx.busy) return; cdx.busy = true; cdx.err = ''; cdxRender(); try { await fn(); } catch (e) { cdx.err = cdxMsg(e); } cdx.busy = false; cdxRender(); }
+/* 第一次登入：帳號底下還沒有班級 → 問一次「把這台的資料變成我的班級」 */
+var cdxFA = { open: false, t: 0, n: 0 };
+function cdxFirstSum() {
+  var fish = 0, rec = 0; try { var r = dataRich(state); fish = r[0]; rec = r[1]; } catch (e) {}
+  var tasks = 0; try { tasks = (state.missions || []).filter(function (x) { return x && !x.bc && !x.idle; }).length; } catch (e) {}
+  var stu = 0; try { stu = state.settings.classSizeSet ? Math.max(0, (state.students || []).length - (state.emptySeats || []).length) : 0; } catch (e) {}
+  var notes = 0; try { notes = Object.keys(state.notesBook || {}).filter(function (k) { return (state.notesBook[k] || []).length; }).length; } catch (e) {}
+  return { fish: fish, rec: rec, tasks: tasks, stu: stu, coins: +state.coins || 0, rich: fish > 0 || rec > 0 || (+state.coins || 0) > 0 || notes > 0 };
+}
+function cdxFirstAsk() {
+  if (CD_KIND !== 't' || cdxFA.open) return;
+  var ok = function () { return cdx.status === 'in' && cdx.user && cdx.profile && cdxApproved() && !cdx.classes.length && !cdxCur() && !cdx.busy; };
+  if (!ok()) return;
+  try { if (localStorage.getItem('cd-next-firstask-no') === cdx.user.uid) return; } catch (e) {}
+  clearTimeout(cdxFA.t); cdxFA.n = 0;
+  (function wait() {
+    if (!ok() || cdxFA.open) return;
+    var busy = false; try { busy = !!document.querySelector('#modal.show, #pModal.show, #news.show, #tpin.show') || Shows.running || hwRevealPending || !state.settings.classSizeSet; } catch (e) {}
+    if (busy) { if (++cdxFA.n < 150) cdxFA.t = setTimeout(wait, 2000); return; }
+    cdxFirstShow();
+  })();
+}
+function cdxFirstShow() {
+  var s = cdxFirstSum(), E = function (x) { return escapeHTML(String(x)); }, uid = cdx.user.uid;
+  var parts = []; if (s.fish) parts.push(s.fish + ' 隻圖鑑角色'); if (s.coins) parts.push(s.coins + ' 枚金幣'); if (s.tasks) parts.push(s.tasks + ' 個任務'); if (s.stu) parts.push(s.stu + ' 位學生');
+  var el = document.createElement('div'); el.id = 'fcModal';
+  el.style.cssText = 'position:fixed;inset:0;z-index:61;display:grid;place-items:center;background:rgba(2,8,14,.62);padding:12px';
+  el.innerHTML = twText('<div class="modal-card" style="max-width:640px"><h3>' + (s.rich ? '開始同步這個班級' : '這台電腦還沒有資料') + '</h3>'
+    + (s.rich
+      ? '<p class="note" style="font-size:18px;line-height:1.7;margin:10px 0 0">這台電腦現在有：<b>' + E(parts.join('、') || '班級資料') + '</b>。</p><p class="note" style="font-size:18px;line-height:1.7;margin:6px 0 0">把這台的資料變成您的班級，之後登入同一個帳號的電腦都會同步。這台的資料不會不見。</p>'
+      : '<p class="note" style="font-size:18px;line-height:1.7;margin:10px 0 0">如果您在教室的電腦已經用了一陣子，請<b>到那台電腦登入</b>再做這一步，那邊的魚和任務才會變成班級的資料。</p><p class="note" style="font-size:18px;line-height:1.7;margin:6px 0 0">如果您是第一次使用，可以直接在這台建立班級。</p>')
+    + '<p class="note" style="margin:16px 0 6px">班級名稱</p><input class="field" id="fcName" maxlength="20" placeholder="例如：三年甲班" value="我的班級" autocomplete="off" style="width:100%;font-size:20px">'
+    + '<p class="note" id="fcErr" style="color:#ffb4a8;margin:8px 0 0;min-height:1.2em"></p>'
+    + '<div class="flex gap-2 items-center" style="margin-top:14px"><span style="flex:1"></span><button class="btn" id="fcNo" type="button">先不要</button><button class="btn primary" id="fcOk" type="button">' + (s.rich ? '開始同步' : '在這台建立班級') + '</button></div></div>');
+  var host = document.getElementById('pModal'); (host && host.parentNode ? host.parentNode : document.body).appendChild(el); cdxFA.open = true;
+  var inp = el.querySelector('#fcName'), err = el.querySelector('#fcErr'), okB = el.querySelector('#fcOk'), noB = el.querySelector('#fcNo');
+  var close = function () { cdxFA.open = false; try { el.remove(); } catch (e) {} };
+  setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 60);
+  noB.onclick = function () { try { localStorage.setItem('cd-next-firstask-no', uid); } catch (e) {} close(); toast('好的。之後可以到「控制台 → 設定 → 帳號」建立班級', '', 5200); };
+  var go = async function () {
+    var n = (inp.value || '').trim(); if (!n) { err.textContent = twText('請輸入班級名稱'); return; }
+    if (!cdx.user || cdx.user.uid !== uid || cdx.classes.length || cdxCur()) { close(); return; }
+    okB.disabled = noB.disabled = true; err.textContent = twText('建立中…');
+    try { var id = await cdx.api.newClass(uid, n); cdxSetCur({ id: id, name: n }); close(); await cdxRefresh(); toast('「' + n + '」建立好了，這台的資料開始同步', '', 5200); try { cdUse('firstClass'); } catch (e) {} }
+    catch (e) { okB.disabled = noB.disabled = false; err.textContent = twText(cdxMsg(e) || '建立失敗，請再試一次'); }
+  };
+  okB.onclick = go; inp.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+}
 function cdxAction(act, v) {
   const val = id => ((document.getElementById(id) || {}).value || '').trim();
   if (act === 'cdxGoogle') return cdxDo(() => cdx.api.google());
@@ -10053,7 +10101,7 @@ function cdxAction(act, v) {
   if (act === 'cdxReload') return cdxDo(() => cdxRefresh());
 }
 window.addEventListener('storage', e => { try { if (CDX_ON && e.key === cdxNs() + 'class' && e.newValue && e.newValue !== e.oldValue) { if (cdx.status === 'off') cdxStart(); else if (cdx.status === 'in') cdxRefresh(); } } catch (x) {} });   // 在 Bubble Check 登入選好班級：這裡也跟著連上
-if (CDX_ON) setTimeout(() => { try { if (cdxCur()) cdxStart(); } catch (e) {} }, 1500);   // 這台已經選過雲端班級：開機就連上，不用先打開控制台
+if (CDX_ON) setTimeout(() => { try { if (cdxCur() || localStorage.getItem('cd-next-signed') === '1') cdxStart(); } catch (e) {} }, 1500);   // 這台已經選過雲端班級：開機就連上，不用先打開控制台
 const CDX_MAX = 6;   // 每個帳號最多建立幾個班（用邀請碼加入導師的班不算）
 function cdxFull() { return !cdxIsAdmin() && cdx.classes.filter(c => c.owner === (cdx.user || {}).uid).length >= CDX_MAX; }
 function cdxFormKeep() { const g = id => ((document.getElementById(id) || {}).value || '').trim(), k = cdx.form && cdx.form.kind; return (cdx.form = { name: g('cdxName').slice(0, 20), school: g('cdxSchool').slice(0, 30), kind: k || (CD_KIND === 's' ? '科任' : '導師') }); }
@@ -10096,7 +10144,7 @@ function cdxRender() {
       else if (SUBJ) h += `<div class="info-box mt-2"><b>用導師的邀請碼加入</b><p class="note" style="margin:4px 0 8px">導師在他的儀表板「控制台 → 設定 → 帳號」按「產生科任邀請碼」，把 6 碼給你。加入後，名單、請假和「個人」頁的小魚會跟導師同步；你自己的任務、打卡、金幣不會跑到導師那邊。</p>
         <div class="flex gap-2"><input class="field" id="cdxCode" maxlength="7" placeholder="例如：K7P2QX" style="flex:1;text-transform:uppercase;letter-spacing:.2em"><button class="btn primary" data-act="cdxJoin" ${dis}>加入</button></div></div>`;
       const roleTag = c => c.subj && c.subj[u.uid] ? '　<span class="tag">科任</span>' : '';
-      h += cdx.classes.length ? `<div class="mt-2">${cdx.classes.map(c => `<div class="row"><span class="st">${E(c.name)}${roleTag(c)}${cur && cur.id === c.id ? '　<span class="tag ok">這台電腦使用中</span>' : ''}</span><button class="btn sm ${cur && cur.id === c.id ? 'on' : ''}" data-act="cdxUse" data-v="${E(c.id)}" ${dis}>使用這個班</button></div>`).join('')}</div>` : '<p class="note mt-2">還沒有班級，先建立一個。</p>';
+      h += cdx.classes.length ? `<div class="mt-2">${cdx.classes.map(c => `<div class="row"><span class="st">${E(c.name)}${roleTag(c)}${cur && cur.id === c.id ? '　<span class="tag ok">這台電腦使用中</span>' : ''}</span><button class="btn sm ${cur && cur.id === c.id ? 'on' : ''}" data-act="cdxUse" data-v="${E(c.id)}" ${dis}>使用這個班</button></div>`).join('')}</div>` : '<p class="note mt-2">還沒有班級。第一次登入請建立班級：這台電腦原本的資料會變成這個班的資料，不會不見。</p>';
       const curC = cur && cdx.classes.find(c => c.id === cur.id);
       if (!curC && cdx.classes.length) h += `<div class="mt-2" style="padding:12px 14px;border-radius:14px;background:rgba(255,190,90,.2);color:#ffe2b0;font-weight:700">還沒開始同步：請按上面的「使用這個班」。</div>`;
       if (curC && cdxRole() !== 'subj') h += `<div class="info-box mt-2"><b>別台的任務、聯絡簿、課表不對？</b><p class="note" style="margin:4px 0 8px">到內容正確的那台電腦按下面這個，其他電腦就會改成跟它一樣。</p><button class="btn" style="width:100%" data-act="cdxMine" ${dis}>以這台的任務、聯絡簿、課表為準</button></div>`;
