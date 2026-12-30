@@ -228,7 +228,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=f86fa9fe'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=18827f3d'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板</title>
 <link rel="icon" type="image/svg+xml" href="logo/icon.svg">
@@ -2783,7 +2783,7 @@ html.t-pastel #news .news-list span{color:#D5E9E4}
       <path id="ribArc" d="M420 421 Q775 377 1130 421" fill="none"/>
       <text><textPath href="#ribArc" startOffset="50%" text-anchor="middle">Class Dashboard</textPath></text>
     </svg></div><div class="zh">班級儀表板</div><div class="mini" id="miniClock"></div></div>
-  <button type="button" id="hdrFish" class="chrome pe" title="目前的任務魚：點一下看全班魚群" aria-label="目前的任務魚"></button>
+  <button type="button" id="hdrFish" class="chrome pe" title="目前的任務魚：點一下看圖鑑" aria-label="目前的任務魚"></button>
 
   <div id="topLeft" class="chrome">
     <button class="icon-btn pe" id="btnEye" title="觀賞模式：隱藏介面，只看水族箱" aria-label="觀賞模式"><i data-ic="eye"></i></button>
@@ -2984,7 +2984,7 @@ html.t-pastel #news .news-list span{color:#D5E9E4}
   <ol class="news-list">
     <li><b>連動 Bubble Check 作業訂正</b><span>控制台 → 設定 → 開啟右欄「訂正」分頁，登入帳號就會連到訂正板。手機登記誰要訂正，教室大螢幕就會列出座號。</span></li>
     <li><b>聯絡簿可以單筆修改</b><span>每一項右邊的 ✎（或雙擊、按住那一項）可以直接改字，不用整筆刪掉重打。抄寫模式也能顯示注音；直書時「~ - |」會自動轉成直式符號。</span></li>
-    <li><b>魚屋：魚太多不用賣掉</b><span>在「全班魚群」讓魚回魚屋休息，水族箱就不擁擠；想看的時候再叫出來。</span></li>
+    <li><b>魚屋：魚太多不用賣掉</b><span>在圖鑑點一條魚，按「去休息」讓牠回魚屋，水族箱就不擁擠；想看的時候按「休息中」再叫出來。</span></li>
   </ol>
   <p class="news-note">原本的資料、魚群和圖鑑都會保留，換版面不會不見。</p>
   <div class="news-gift">
@@ -6637,7 +6637,7 @@ function renderAmbient() {
 let curScreen = 'home', uiHidden = false;
 const SCREENS = ['home', 'feed', 'fish', 'dex', 'stats'];
 function rememberView() { try { sessionStorage.setItem('cd-view', JSON.stringify({ mode: state.mode, screen: curScreen, zoom: zoomed })); } catch (e) {} }
-function setScreen(s) {
+function setScreen(s) { if (s === 'fish') { s = 'dex'; try { if (tankCollection().length) DXV.want = 'tank'; } catch (e) {} }
   cdUse('s_' + s);
   if (s !== 'home' && nbZoomed) setNbZoom(false);
   curScreen = s; if (s !== 'home' && Noise.on) Noise.stop(); if (addMode && s !== 'feed') setAddMode(false); setTimeout(rememberView, 0); setTimeout(placeMarqueeSoon, 0); if (s !== 'home' && zoomed) setZoom(false);
@@ -6771,11 +6771,29 @@ const DEX_TX = {"f": ["媽媽直接生出小魚寶寶；公魚的尾巴像一把
 const dexText = sp => sp.desc || (DEX_TX[sp.ice ? 'i' : sp.dragon ? 'v' : 'f'] || [])[sp.no - 1] || '';
 const DXV = { w:'', cat:-2, show:'all', rar:'', sel:'' };   // cat：-1 全部、0～9 分類、'aur' 傳說生物、'gift' 隱藏圖鑑、'mine' 我們畫的魚
 const dexPic = sp => sp.dino ? speciesSVG(sp).replace('class="px ice"', 'class="px dn" loading="lazy"') : speciesSVG(sp).replace('decoding="async"', 'loading="lazy" decoding="async"');
-function renderDex() {
+/* ===== 圖鑑：併進全班魚群 ===== */
+function dxT(zh, en) { return document.documentElement.classList.contains('lang-en') ? en : zh; }
+function dxHomeWord() { return isJungle() ? '公園裡' : isIce() ? '冰洋裡' : isDragon() ? '龍之谷裡' : '水族箱裡'; }
+function dexTop() { const body = document.getElementById('dexSheet'); if (!body) return; const head = body.closest('.sheet').querySelector('.sheet-head'); if (!head) return; let t = document.getElementById('dxTop'); if (!t) { t = document.createElement('div'); t.id = 'dxTop'; head.appendChild(t); }
+  const f = state.homework.fish, rv = hwRevealed(), st = f.evolved ? 3 : hwStage(), tw = TW(), tank = tankCollection(), rest = restCollection(), pic = rv ? speciesSVG(SPECIES_BY_ID[f.species]) : petSVG(st), kinds = new Set(tank.map(c => c.species)).size;
+  const h = `<div class="dxNow" title="每位同學完成任務，進度就往前一格"><span class="pic">${pic}</span><span class="tx"><small>目前的${tw.pet}・${escapeHTML(state.homework.title || '今日任務')}</small><span class="bar"><i style="width:${Math.round((f.evolved ? 1 : f.food / f.target) * 100)}%"></i></span></span><em>${f.evolved ? f.target : f.food} / ${f.target}</em></div>`
+    + `<div class="dxSt"><small>${dxHomeWord()}</small><b>${dxT(`${tank.length} ${tw.unit}・${kinds} 種`, `${tank.length} · ${kinds} kinds`)}</b></div><div class="dxSt"><small>金幣</small><b class="gold">${state.coins}</b></div><button type="button" class="shop-mini" data-shop="1">金幣商店</button>`
+    + (tank.length || rest.length ? '<button type="button" id="dxMore" title="全部休息、全部叫出來、全部賣出">⋯ 更多</button>' : '');
+  if (t._h !== h) { t._h = h; t.innerHTML = h; dexMoreClose(); } }
+function dexOwnHTML(sp) { try { const t = tankCollection().filter(c => c.species === sp.id), r = restCollection().filter(c => c.species === sp.id); if (!t.length && !r.length) return ''; const tw = TW(), ix = c => state.collection.indexOf(c), price = SELL_PRICE[sp.rarity] || 10; let h = '<div class="dxO">';
+  if (t.length) h += `<div class="dxOr"><span>${dxHomeWord()}</span><b>${dxT(t.length + ' ' + tw.unit, t.length)}</b></div><div class="dxOb"><button type="button" data-dxrest="${ix(t[0])}" title="先回去休息，不會不見，之後可以再叫出來">${t.length > 1 ? '休息一隻' : '去休息'}</button>${sp.gift ? '' : `<button type="button" class="sell" data-dxsell="${ix(t[0])}" title="賣出換金幣；圖鑑的收集紀錄會保留">${dxT(t.length > 1 ? '賣出一隻' : '賣出', t.length > 1 ? 'Sell one' : 'Sell')} +${price}</button>`}</div>`;
+  if (r.length) h += `<div class="dxOr"><span>休息中</span><b>${dxT(r.length + ' ' + tw.unit, r.length)}</b></div><div class="dxOb"><button type="button" data-dxcall="${ix(r[0])}">${r.length > 1 ? '叫出一隻' : '叫出來'}</button></div>`;
+  return h + '</div>'; } catch (e) { return ''; } }
+function dexFix() { try { if (DXV.show !== 'tank' && DXV.show !== 'rest') return; const T = tankCollection(), Rs = restCollection(); if (DXV.show === 'tank' && !T.length) DXV.show = Rs.length ? 'rest' : 'all'; else if (DXV.show === 'rest' && !Rs.length) DXV.show = T.length ? 'tank' : 'all'; if (DXV.show === 'all') return; const src = DXV.show === 'tank' ? T : Rs; if (typeof DXV.cat === 'number' && DXV.cat >= 0 && !src.some(c => (SPECIES_BY_ID[c.species] || {}).group === DXV.cat)) DXV.cat = -1; } catch (e) {} }
+function dexMoreClose() { const d = document.getElementById('dxMenu'); if (d) d.remove(); const b = document.getElementById('dxMore'); if (b) b.classList.remove('open'); }
+function dexMoreOpen() { if (document.getElementById('dxMenu')) { dexMoreClose(); return; } const b = document.getElementById('dxMore'), S = document.getElementById('dexSheet').closest('.sheet'); if (!b || !S) return; const tank = tankCollection(), rest = restCollection(), d = document.createElement('div'); d.id = 'dxMenu';
+  d.innerHTML = (tank.length ? `<button type="button" data-dxall="rest">全部回${REST()}休息</button>` : '') + (rest.length ? '<button type="button" data-dxall="call">全部叫出來</button>' : '') + (tank.some(c => !isGiftId(c.species)) ? '<button type="button" class="warn" data-dxall="sell">全部賣出</button>' : '');
+  S.appendChild(d); b.classList.add('open'); const sr = S.getBoundingClientRect(), br = b.getBoundingClientRect(), k = sr.width / (S.offsetWidth || sr.width) || 1; d.style.top = Math.round((br.bottom - sr.top) / k + 8) + 'px'; d.style.right = Math.max(12, Math.round((sr.right - br.right) / k)) + 'px'; }
+function renderDex() { try { dexTop(); } catch (e) {}
   const box = $('#dexSheet'), w = world(), owners = {}; shownCollection().forEach(c => (owners[c.species] = owners[c.species] || []).push(c));
   const SP = curSpecies(), found = discoveredIds(), oc = isOcean(), kind = isJungle() ? '恐龍' : isIce() ? '冰洋生物' : isDragon() ? '龍' : '魚';
   const cats = isJungle() ? DINO_CATS.map(c => c.name) : isIce() ? ICE_GROUPS : isDragon() ? DRAGON_GROUPS : FISH_GROUPS, ul = oc ? unlockedSp() : [], cs = oc ? state.customSp : [], tk = oc ? state.drawTickets : 0;
-  if (DXV.w !== w) { DXV.w = w; DXV.show = 'all'; DXV.rar = ''; DXV.sel = ''; const L = shownCollection().filter(c => SPECIES_BY_ID[c.species] && SP.includes(SPECIES_BY_ID[c.species])).sort((a, b) => (b.at || 0) - (a.at || 0))[0]; if (L) { DXV.sel = L.species; DXV.cat = SPECIES_BY_ID[L.species].group; } else DXV.cat = 0; }
+  if (DXV.w !== w) { DXV.w = w; DXV.show = 'all'; DXV.rar = ''; DXV.sel = ''; const L = shownCollection().filter(c => SPECIES_BY_ID[c.species] && SP.includes(SPECIES_BY_ID[c.species])).sort((a, b) => (b.at || 0) - (a.at || 0))[0]; if (L) { DXV.sel = L.species; DXV.cat = SPECIES_BY_ID[L.species].group; } else DXV.cat = 0; } if (DXV.want) { DXV.show = DXV.want; DXV.cat = -1; DXV.sel = ''; DXV.want = ''; } dexFix();
   if ((DXV.cat === 'gift' && !ul.length) || (DXV.cat === 'mine' && !cs.length && !tk) || (DXV.cat === 'aur' && !oc)) DXV.cat = 0;
   const n = f => SP.filter(f).filter(s => found.has(s.id)).length, btn = (k, name, a, b, cls = '') => `<button type="button" data-dxcat="${k}" class="${String(DXV.cat) === String(k) ? 'on' : ''} ${b && a >= b ? 'full' : ''} ${cls}" style="--p:${b ? Math.round(a / b * 100) : 0}%"><span>${name}</span><em>${b ? `${a}/${b}` : a}</em>${b ? '<i></i>' : ''}</button>`;
   const nav = `<nav class="dxN"><button type="button" data-dxcat="-1" class="all ${DXV.cat === -1 ? 'on' : ''}" style="--p:${Math.round(found.size / SP.length * 100)}%"><span>${found.size >= SP.length ? '全部收集完成！' : `全部${kind}`}</span><b>${found.size}<small> / ${SP.length}</small></b><i></i></button>`
@@ -6785,9 +6803,9 @@ function renderDex() {
   else if (DXV.cat === 'mine') main = `<div class="dxT"><h4>我們畫的魚${tk > 0 ? `・畫魚券 ${tk} 張` : ''}</h4></div><div class="dxX"><div class="dg-cards">${cs.map(c => `<div class="dc found mine" title="${escapeHTML(c.name)}"><i style="background:#ffd98a"></i><button type="button" class="dc-del" data-delsp="${c.id}" title="刪除這隻自畫魚">✕</button><div class="pic">${speciesSVG(SPECIES_BY_ID[c.id])}</div><div class="nm">${escapeHTML(c.name)}</div></div>`).join('')}${tk > 0 ? `<button type="button" class="dc draw-add" data-act="drawFish" title="使用 1 張畫魚券">${ic('pencil')}<div class="nm">畫一隻魚</div></button>` : ''}</div></div>`;
   else {
     const base = DXV.cat === 'gift' ? ul : DXV.cat === -1 ? SP : SP.filter(s => s.group === DXV.cat), has = s => !!owners[s.id];
-    list = base.filter(s => (DXV.show === 'all' || (DXV.show === 'got') === has(s)) && (!DXV.rar || s.rarity === DXV.rar));
+    const inT = new Set(tankCollection().map(c => c.species)), inR = new Set(restCollection().map(c => c.species)); if ((DXV.show === 'rest' && !inR.size) || (DXV.show === 'tank' && !inT.size && !inR.size)) DXV.show = 'all'; list = base.filter(s => (DXV.show === 'all' || (DXV.show === 'tank' ? inT.has(s.id) : DXV.show === 'rest' ? inR.has(s.id) : (DXV.show === 'got') === has(s))) && (!DXV.rar || s.rarity === DXV.rar));
     const chip = (k, t) => `<button type="button" data-dxshow="${k}" class="${DXV.show === k ? 'on' : ''}">${t}</button>`;
-    main = `<div class="dxT"><h4>${DXV.cat === -1 ? `全部${kind}` : DXV.cat === 'gift' ? '隱藏圖鑑' : cats[DXV.cat]}</h4>${DXV.cat === -1 ? RARITY_ORDER.map(r => `<button type="button" data-dxrar="${r}" class="${DXV.rar === r ? 'on' : ''}"><i style="background:${RARITY[r].hex}"></i>${RARITY[r].name}</button>`).join('') : ''}${chip('all', '全部')}${chip('got', '已發現')}${chip('no', '還沒發現')}</div>
+    main = `<div class="dxT"><h4>${DXV.cat === -1 ? `全部${kind}` : DXV.cat === 'gift' ? '隱藏圖鑑' : cats[DXV.cat]}</h4>${DXV.cat === -1 ? RARITY_ORDER.map(r => `<button type="button" data-dxrar="${r}" class="${DXV.rar === r ? 'on' : ''}"><i style="background:${RARITY[r].hex}"></i>${RARITY[r].name}</button>`).join('') : ''}${chip('all', '全部')}${inT.size || inR.size ? chip('tank', dxHomeWord()) : ''}${inR.size ? chip('rest', '休息中') : ''}${chip('got', '已發現')}${chip('no', '還沒發現')}</div>
       <div class="dxG ${DXV.cat === -1 ? 'wall' : ''}">${list.map(sp => { const o = owners[sp.id] || [], ok = o.length > 0, gift = DXV.cat === 'gift', nm = ok ? sp.name : gift ? sp.name + '・待抽中' : '？？？'; return `<button type="button" class="dxC ${ok ? '' : 'unk'} ${DXV.sel === sp.id ? 'sel' : ''}" data-dxsel="${sp.id}" style="--rc:${RARITY[sp.rarity].hex}" title="${nm}">${gift ? '' : `<small>${pad(sp.no)}</small>`}${o.length > 1 ? `<em>×${o.length}</em>` : ''}<div class="pic">${dexPic(sp)}</div><b>${nm}</b></button>`; }).join('') || '<div class="dxE">這裡沒有符合的' + kind + '</div>'}</div>`;
     if (!list.some(s => s.id === DXV.sel)) DXV.sel = (list.find(has) || list[0] || {}).id || '';
   }
@@ -6802,12 +6820,12 @@ function dexInfo(owners) {
   const o = (owners[sp.id] || []).slice().sort((a, b) => (a.at || 0) - (b.at || 0)), ok = o.length > 0, gift = !!sp.gift, R = RARITY[sp.rarity], g = gift ? '隱藏圖鑑' : (isJungle() ? DINO_CATS.map(c => c.name) : isIce() ? ICE_GROUPS : isDragon() ? DRAGON_GROUPS : FISH_GROUPS)[sp.group];
   const d = o[0] && o[0].at ? new Date(o[0].at) : null, day = d && !isNaN(d) ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` : '';
   p.style.setProperty('--rc', R.hex); p.innerHTML = `<div class="dxA ${ok ? '' : 'unk'}">${dexPic(sp)}</div><div class="dxB"><div class="no">${gift ? '' : 'No.' + pad(sp.no)}<span>${R.name}</span></div><h5>${ok || gift ? sp.name : '還沒發現'}</h5>
-    <p>${ok ? dexText(sp) : gift ? '已經開啟了，完成任務就有機會遇到牠。' : `完成今天的任務，就有機會遇到牠。`}</p><dl><dt>分類</dt><dd>${g || ''}${sp.dino && ok ? '・' + sizeName(sp) : ''}</dd>${ok ? `<dt>收集</dt><dd>${o.length} 次</dd>${day ? `<dt>第一次</dt><dd>${day}</dd>` : ''}${o[0].title ? `<dt>那天的任務</dt><dd>${escapeHTML(String(o[0].title).slice(0, 40))}</dd>` : ''}` : ''}</dl>${ok && sp.dino ? `<button type="button" data-dz="${sp.no}">看 3D 恐龍</button>` : ''}</div>`;
+    <p>${ok ? dexText(sp) : gift ? '已經開啟了，完成任務就有機會遇到牠。' : `完成今天的任務，就有機會遇到牠。`}</p><dl><dt>分類</dt><dd>${g || ''}${sp.dino && ok ? '・' + sizeName(sp) : ''}</dd>${ok ? `<dt>收集</dt><dd>${o.length} 次</dd>${day ? `<dt>第一次</dt><dd>${day}</dd>` : ''}${o[0].title ? `<dt>那天的任務</dt><dd>${escapeHTML(String(o[0].title).slice(0, 40))}</dd>` : ''}` : ''}</dl>${ok && sp.dino ? `<button type="button" data-dz="${sp.no}">看 3D 恐龍</button>` : ''}${dexOwnHTML(sp)}</div>`;
 }
 function dexClick(e) {
   const t = e.target, c = t.closest('[data-dxcat]'), s = t.closest('[data-dxsel]'), h = t.closest('[data-dxshow]'), r = t.closest('[data-dxrar]');
   if (c) { const v = c.dataset.dxcat; DXV.cat = /^-?\d+$/.test(v) ? +v : v; DXV.show = 'all'; DXV.rar = ''; renderDex(); }
-  else if (h) { DXV.show = h.dataset.dxshow; renderDex(); } else if (r) { DXV.rar = DXV.rar === r.dataset.dxrar ? '' : r.dataset.dxrar; renderDex(); }
+  else if (h) { DXV.show = h.dataset.dxshow; if (DXV.show === 'tank' || DXV.show === 'rest') { DXV.cat = -1; DXV.rar = ''; } renderDex(); } else if (r) { DXV.rar = DXV.rar === r.dataset.dxrar ? '' : r.dataset.dxrar; renderDex(); }
   else if (s) { DXV.sel = s.dataset.dxsel; $('#dexSheet').querySelectorAll('.dxC.sel').forEach(x => x.classList.remove('sel')); s.classList.add('sel'); dexInfo(); }
 }
 function renderStatsSheet() {
@@ -9633,7 +9651,11 @@ setTimeout(rhSync, 600); setInterval(rhSync, 4000);
   $('#ambList').addEventListener('click', e => { const a = e.target.closest('[data-amb]'); if (!a) return; cdUse('amb'); Sound.init(); state.ambient.id = a.dataset.amb; save(); if (Noise.on) { Noise.ambWas = a.dataset.amb !== 'none'; if (Noise.ambWas) toast('音量偵測中，停止偵測後才會播放環境音'); } else Ambient.play(a.dataset.amb); renderAmbient(); });
   $('#layBtn').addEventListener('click', () => { state.settings.wide = !state.settings.wide; save(); applyWide(true); });
   $('#centerBody').addEventListener('input', e => { if (e.target.id === 'nzTh') { state.settings.nzTh = +e.target.value; save(); Noise.paint(); } });
-  $('#fishSheet').addEventListener('click', e => { const b = e.target.closest('[data-sell]'); if (b) { confirmSell(+b.dataset.sell); return; }
+  document.getElementById('dexSheet').closest('.sheet').addEventListener('click', async e => { const r = e.target.closest('[data-dxrest]'), s = e.target.closest('[data-dxsell]'), c = e.target.closest('[data-dxcall]'), mo = e.target.closest('#dxMore'), a = e.target.closest('[data-dxall]');
+  if (r) { restFish(+r.dataset.dxrest); refreshSheets(); } else if (s) { if (await tpinAsk('賣出')) confirmSell(+s.dataset.dxsell); } else if (c) { callFish(+c.dataset.dxcall); refreshSheets(); } else if (mo) { e.stopPropagation(); dexMoreOpen(); }
+  else if (a) { const k = a.dataset.dxall; dexMoreClose(); if (k === 'rest') restAll(); else if (k === 'call') callAll(); else if (k === 'sell') { if (await tpinAsk('全部賣出')) sellAll(); } } else if (document.getElementById('dxMenu')) dexMoreClose(); });
+try { const fb = document.querySelector('#bottomNav [data-nav="fish"]'); if (fb) fb.hidden = true; setTimeout(() => { try { navFit(); } catch (e) {} }, 300); } catch (e) {}
+$('#fishSheet').addEventListener('click', e => { const b = e.target.closest('[data-sell]'); if (b) { confirmSell(+b.dataset.sell); return; }
     const r = e.target.closest('[data-rest]'); if (r) { restFish(+r.dataset.rest); return; }
     const c = e.target.closest('[data-call]'); if (c) { callFish(+c.dataset.call); return; }
     if (e.target.closest('[data-act=sellAll]')) sellAll(); else if (e.target.closest('[data-act=restAll]')) restAll(); else if (e.target.closest('[data-act=callAll]')) callAll(); });
@@ -10210,6 +10232,43 @@ html #ui.portrait #scr-feed #roster{top:742px;height:calc(var(--sh) - 968px)}
 #meView.bcbar #meX{top:calc(6px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px));right:auto!important;bottom:auto!important;width:auto!important;height:34px!important;padding:0 14px 0 12px;border:0;border-radius:17px;background:rgba(255,255,255,.14);box-shadow:none;font-size:15px!important;display:flex;align-items:center;gap:6px;color:#f1f5f4}
 #meView.bcbar #meX:hover{background:rgba(255,255,255,.24)}
 #meView.bcbar #meX::after{content:attr(aria-label);font-weight:600;letter-spacing:.04em}
+
+/* === 圖鑑：併進全班魚群 === */
+#bottomNav .nav-btn[data-nav="fish"]{display:none!important}
+#dxTop{margin-left:auto;align-self:center;display:flex;align-items:center;gap:10px;min-width:0}
+#dxTop .dxNow{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px 0 8px;border-radius:14px;background:rgba(255,255,255,.07);min-width:0}
+#dxTop .dxNow .pic{width:48px;height:40px;display:grid;place-items:center;flex:none;overflow:hidden}
+#dxTop .dxNow .pic > *{max-width:48px;max-height:40px;width:auto;height:auto}
+#dxTop .dxNow .pic svg{width:44px;height:38px}
+#dxTop .dxNow .tx{display:flex;flex-direction:column;gap:6px;width:230px;min-width:0}
+#dxTop .dxNow small{font-size:13px;line-height:1.1;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.03em}
+#dxTop .dxNow .bar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+#dxTop .dxNow .bar i{display:block;height:100%;border-radius:3px;background:#70D6BD}
+#dxTop .dxNow em{font:600 15px var(--sans);font-style:normal;white-space:nowrap;letter-spacing:.03em}
+#dxTop .dxSt{display:flex;flex-direction:column;gap:3px;padding:0 6px;white-space:nowrap}
+#dxTop .dxSt small{font-size:12px;line-height:1;opacity:.7;letter-spacing:.03em}
+#dxTop .dxSt b{font:700 16px/1 var(--sans);letter-spacing:.02em}
+#dxTop .dxSt b.gold{color:#F2CF5B}
+#dxTop #dxMore{height:40px;padding:0 14px;border:0;border-radius:11px;background:rgba(255,255,255,.09);color:inherit;font:500 15px var(--sans);letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+#dxTop #dxMore:hover,#dxTop #dxMore.open{background:rgba(255,255,255,.2)}
+html.t-jungle #dxTop .dxNow .bar i{background:#64F599}
+html.t-ice #dxTop .dxNow .bar i{background:#75C7F4}
+#ui.portrait #dxTop{margin-left:0;flex:1 1 100%;flex-wrap:wrap;row-gap:8px}
+#dxMenu{position:absolute;z-index:70;width:300px;max-width:calc(100% - 24px);padding:8px;border-radius:16px;background:rgba(10,30,40,.98);box-shadow:0 18px 44px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:4px}
+#dxMenu button{text-align:left;margin:0;padding:11px 14px;border:0;border-radius:11px;background:rgba(255,255,255,.07);color:#f1f5f4;font:700 16px var(--sans);letter-spacing:.05em;cursor:pointer}
+#dxMenu button:hover{background:rgba(255,255,255,.15)}
+#dxMenu button.warn{color:#ffb3a3}
+html.t-pastel #dxMenu{background:linear-gradient(172deg,rgba(40,106,114,.98),rgba(28,82,92,.98))}
+#dxInfo .dxO{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+#dxInfo .dxOr{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;letter-spacing:.04em;opacity:.92;margin-top:2px}
+#dxInfo .dxOr b{font:700 16px var(--sans)}
+#dxInfo .dxOb{display:flex;gap:8px}
+#dxInfo .dxOb button{flex:1 1 0;min-width:0;height:40px;margin:0;padding:0 8px;border:0;border-radius:10px;background:rgba(255,255,255,.11);color:inherit;font:600 15px var(--sans);letter-spacing:.03em;cursor:pointer;white-space:nowrap}
+#dxInfo .dxOb button:hover{background:rgba(255,255,255,.2)}
+#dxInfo .dxOb button.sell{color:#F2CF5B}
+#ui.portrait .dxI{position:relative}
+#ui.portrait #dxInfo .dxO{position:absolute;right:18px;bottom:16px;width:300px;margin:0}
+#ui.portrait #dxInfo .dxOb button{height:44px}
 </style>
 <script>
 /* 全部用 var／function，放在檔案最後；任何錯誤都只會讓裝飾不見，不影響儀表板。 */
