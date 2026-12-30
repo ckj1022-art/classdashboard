@@ -206,7 +206,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=c669d2e1'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=0c64f97f'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板・科任版</title>
 <link rel="icon" type="image/svg+xml" href="../logo/icon.svg">
@@ -1346,6 +1346,24 @@ body.bpmf :is(.dxC b,.dxB h5,.dxB p){font-family:var(--bpmf)!important}body.bpmf
 #drBody{flex:1;overflow-y:auto;padding:4px 24px 40px}
 #drBody::-webkit-scrollbar{width:8px}#drBody::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:8px}
 .sec{margin:14px 0 22px}
+.sf-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 18px}
+.sf-g{border-radius:16px;background:rgba(255,255,255,.055);background:color-mix(in srgb,currentColor 6%,transparent)}
+.sf-g.open{background:rgba(255,255,255,.09);background:color-mix(in srgb,currentColor 10%,transparent)}
+.sf-h{width:100%;display:flex;align-items:center;gap:12px;padding:13px 16px;border:0;border-radius:16px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.sf-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.sf-t{font-size:17px;font-weight:700;letter-spacing:.06em}
+.sf-d{font-size:13px;line-height:1.45;opacity:.74}
+.sf-s{flex:none;padding:3px 10px;border-radius:10px;font-size:12.5px;white-space:nowrap;background:rgba(255,255,255,.1);background:color-mix(in srgb,currentColor 12%,transparent)}
+.sf-c{flex:none;width:20px;height:20px;opacity:.7;transition:transform .2s}
+.sf-g.open .sf-c{transform:rotate(90deg)}
+.sf-b{display:none;padding:2px 16px 16px}
+.sf-g.open>.sf-b{display:block}
+.sf-b>.sec{margin:0}.sf-b>.sec+.sec{margin-top:18px}
+.sf-b>.sec:first-child>h3,.sf-g[data-sf="about"] .sec>h3{display:none}
+.sf-b>.sec>.lbl:first-child{margin-top:0}
+.sf-g.danger .sf-t{color:#ffa3a3}
+.sf-h:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){.sf-c{transition:none}}
 .sec h3{margin:0 0 10px;font:500 13px var(--mono);letter-spacing:.3em;color:rgba(112,214,189,.85)}
 .note{font-size:13px;color:rgba(241,245,244,.82);line-height:1.6}
 .btn{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:var(--ink);font-size:14px;letter-spacing:.06em;transition:background .2s,border-color .2s,opacity .2s}
@@ -7625,8 +7643,21 @@ async function tpinSet() {
 }
 function tpinClear() { try { localStorage.removeItem(TPIN_KEY); } catch (e) {} tpinUntil = 0; tpinRender(); if (drawerOpen) renderDrawer(); toast('已取消教師密碼'); }
 try { if (/[?&]resetpin\b/.test(location.search)) { localStorage.removeItem(TPIN_KEY); history.replaceState(null, '', location.pathname + location.hash); setTimeout(() => toast('已取消教師密碼，可以到控制台重新設定'), 1500); } } catch (e) {}
+/* 設定分頁：一排大項目，點了才展開（一次只開一項） */
+let sfOpen = '', sfNext = '';
+const SF_GROUPS = [['acct', '帳號（測試中）', '登入後，可以和其他電腦、訂正板同步'], ['mq', '公告跑馬燈', '公告欄的文字，要顯示還是隱藏'], ['look', '外觀與語言', '版面風格、語言、時區、音效、背景動畫'], ['lock', '教師密碼', '不讓學生自己打開控制台'], ['backup', '資料備份', '下載備份檔、還原、自動備份'], ['bc', '訂正板與禮物碼', '作業訂正開關、兌換禮物碼'], ['keys', '快捷鍵', '鍵盤按鍵對照表'], ['about', '版本與關於', '目前版本、匿名計數、回饋建議'], ['reset', '全部重設', '清除這台電腦上的全部資料']];
+function sfApply(body) { if (drawerTab !== 'special') return; const secs = [...body.children].filter(e => e.classList.contains('sec') && e.dataset.sf); if (!secs.length) return;
+  const list = document.createElement('div'); list.className = 'sf-list';
+  for (const [k, t, d] of SF_GROUPS) { const mine = secs.filter(s => s.dataset.sf === k); if (!mine.length) continue; const on = sfOpen === k, st = (mine.find(s => s.dataset.sfs) || { dataset: {} }).dataset.sfs || '';
+    const g = document.createElement('div'); g.className = 'sf-g' + (on ? ' open' : '') + (k === 'reset' ? ' danger' : ''); g.dataset.sf = k;
+    g.innerHTML = `<button class="sf-h" type="button" data-act="sfTog" data-v="${k}" aria-expanded="${on}"><span class="sf-tx"><b class="sf-t">${t}</b><span class="sf-d">${d}</span></span>${st ? `<span class="sf-s">${escapeHTML(st)}</span>` : ''}<svg class="sf-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="sf-b"></div>`;
+    const b = g.lastElementChild; mine.forEach(s => b.appendChild(s)); list.appendChild(g); }
+  body.insertBefore(list, body.firstChild); }
+function sfToggle(k) { sfOpen = sfOpen === k ? '' : k; const body = document.getElementById('drBody'); if (!body) return;
+  body.querySelectorAll('.sf-g').forEach(g => { const on = g.dataset.sf === sfOpen; g.classList.toggle('open', on); const h = g.querySelector('.sf-h'); if (h) h.setAttribute('aria-expanded', on); });
+  const g = sfOpen && body.querySelector('.sf-g.open'); if (g) setTimeout(() => { try { const br = body.getBoundingClientRect(), r = g.getBoundingClientRect(); if (r.top < br.top + 4 || r.bottom > br.bottom) body.scrollTop += r.top - br.top - 8; } catch (e) {} }, 0); }
 function openDrawer(v = !drawerOpen) {
-  if (v && !drawerOpen && tpinLocked()) { tpinAsk('打開控制台').then(ok => { if (ok) openDrawer(true); }); return; } if (v && !drawerOpen) cdUse('s_drawer'); drawerOpen = v; $('#drawer').classList.toggle('open', v); if (v) renderDrawer(); }
+  if (v && !drawerOpen && tpinLocked()) { tpinAsk('打開控制台').then(ok => { if (ok) openDrawer(true); }); return; } if (v && !drawerOpen) { cdUse('s_drawer'); sfOpen = sfNext; sfNext = ''; } drawerOpen = v; $('#drawer').classList.toggle('open', v); if (v) renderDrawer(); }
 const MODE_LABEL = { clock: '現在時間', focus: '倒數', pomodoro: '番茄鐘', homework: '任務', picker: '抽號' };
 const STATUS_LABEL = { idle: '待開始', running: '進行中', paused: '暫停中', done: '已結束' };
 function timerInfoHTML() {
@@ -7677,14 +7708,14 @@ function renderDrawer() {
       <div class="sec"><button class="btn danger w-full" data-act="resetAllFish">重設全班魚群與圖鑑</button></div>`;
   } else {
     const se = state.settings;
-    h += `${typeof CDX_ON !== 'undefined' && CDX_ON ? '<div class="sec"><h3>ACCOUNT · 帳號（測試中）</h3><div id="cdxBox"></div></div>' : ''}
-      <div class="sec"><h3>DISPLAY · 畫面</h3>
+    h += `${typeof CDX_ON !== 'undefined' && CDX_ON ? '<div class="sec" data-sf="acct"><h3>ACCOUNT · 帳號（測試中）</h3><div id="cdxBox"></div></div>' : ''}
+      <div class="sec" data-sf="mq"><h3>DISPLAY · 畫面</h3>
       <label class="lbl" style="margin-top:0">全部班級共用的公告（最多 120 字）</label>
       <div class="flex gap-2"><input class="field" id="mqInput" maxlength="120" placeholder="輸入要顯示的文字" value="${escapeHTML(mqShow(se.marquee || ''))}" style="flex:1"><button class="btn primary" data-act="mqSave">儲存</button></div>
       <div class="grid grid-cols-2 gap-2 mt-2"><button class="btn ${se.mqHide ? 'on' : ''}" data-act="mqToggle">${se.mqHide ? '顯示公告欄' : '隱藏公告欄'}</button><button class="btn" data-act="mqDefault">恢復預設文字</button></div>
       <label class="lbl">只給這一班（${escapeHTML((curClass() || {}).name || '')}）的公告：有寫字就改顯示這則</label>
       <div class="flex gap-2"><input class="field" id="mqOwnInput" maxlength="120" placeholder="留空就顯示共用的" value="${escapeHTML(state.mqOwn || '')}" style="flex:1"><button class="btn primary" data-act="mqOwnSave">儲存</button></div>
-      <label class="lbl">版面風格（只換外觀，資料不變）</label>
+      </div><div class="sec" data-sf="look"><label class="lbl">版面風格（只換外觀，資料不變）</label>
       <select class="field" id="skinSelect" style="width:100%;font-size:18px;color-scheme:dark">${SKINS.map(([k, n]) => `<option value="${k}" ${k === state.settings.skin ? 'selected' : ''}>${n}</option>`).join('')}</select>
       ${JUNGLE_ON ? '<p class="note mt-1">每種外觀的圖鑑各自收集，換外觀不會弄丟。</p>' : ''}
       <div class="grid grid-cols-2 gap-2" style="margin-top:14px">
@@ -7699,35 +7730,35 @@ function renderDrawer() {
       </div>
       <p class="note mt-2">換版面風格或語言時，畫面會重新整理一次。</p></div>
       ${typeof xmasDrawerHTML === 'function' ? xmasDrawerHTML() : ''}
-      <div class="sec"><h3>LOCK · 教師密碼</h3>
+      <div class="sec" data-sf="lock" data-sfs="${tpinOn() ? '已設定' : '未設定'}"><h3>LOCK · 教師密碼</h3>
       ${tpinOn() ? `<div class="grid grid-cols-2 gap-2"><button class="btn" data-act="pinSet">更改密碼</button><button class="btn" data-act="pinClear">取消密碼</button></div>
       <p class="note mt-2">已設定。上鎖時，控制台、清空打卡、全選、改任務、「個人」頁教師模式都要輸入密碼；解鎖 10 分鐘，下方鎖頭可馬上鎖回去。忘記密碼：網址後面加 <b>?resetpin</b> 打開，資料不會不見。</p>`
       : `<button class="btn w-full" data-act="pinSet">設定教師密碼（可不設）</button><p class="note mt-2">防止學生自己打開控制台或清空打卡；上台打卡不受影響。</p>`}</div>
-      <div class="sec"><h3>BACKUP · 資料備份</h3>
+      <div class="sec" data-sf="backup" data-sfs="${state.lastBackup ? '已備份過' : '尚未備份'}"><h3>BACKUP · 資料備份</h3>
       <div class="info-box">資料存在這台電腦的瀏覽器，清除瀏覽器資料會一起清掉。上次下載備份：<b>${state.lastBackup ? fmtStamp(state.lastBackup) : '尚未備份'}</b></div>
       <div class="grid grid-cols-2 gap-2 mt-2"><button class="btn primary" data-act="backup">下載備份檔</button><button class="btn" data-act="restore">從備份檔還原</button></div>
       ${autoBakInfo() ? `<button class="btn mt-2" style="width:100%" data-act="restoreAuto">還原自動備份（${fmtStamp(autoBakInfo().at)} 打開前的資料）</button>` : ''}
       ${fbkHTML()}
       <input type="file" id="restoreFile" accept=".json,application/json" hidden></div>
-      <div class="sec"><h3>CONNECT · 訂正板與禮物碼</h3>
+      <div class="sec" data-sf="bc" data-sfs="${se.bcShow ? '訂正板已開啟' : '訂正板未開啟'}"><h3>CONNECT · 訂正板與禮物碼</h3>
       <button class="btn w-full ${se.bcShow ? 'on' : ''}" data-act="bcToggle">Bubble Check 作業訂正：${se.bcShow ? '已開啟' : '未開啟'}</button>
       ${se.bcShow ? `<button class="btn w-full mt-2 ${se.bcTask !== false ? 'on' : ''}" data-act="bcTaskToggle">任務打卡的「訂正」打卡：${se.bcTask !== false ? '開啟中' : '已關閉'}</button>
       ${bcLinkNoteHTML()}`
       : '<p class="note mt-2">開啟後，右欄多一個「訂正」名單，任務打卡多一個「訂正」打卡，和手機登記的訂正同步。</p>'}
       <label class="lbl">禮物碼${state.giftUsed.length ? `（已兌換 ${state.giftUsed.length} 個）` : ''}</label>
       <div class="flex gap-2"><input class="field" id="giftInput" maxlength="24" placeholder="輸入禮物碼" autocomplete="off" spellcheck="false" style="flex:1;text-transform:uppercase;letter-spacing:.12em"><button class="btn primary" data-act="giftRedeem">兌換</button></div></div>
-      <div class="sec"><h3>SHORTCUTS · 快捷鍵</h3><p class="note" style="margin-top:0"><span class="kbd">1</span> 現在時間　<span class="kbd">2</span> 倒數　<span class="kbd">3</span> 全班　<span class="kbd">4</span> 抽號　<span class="kbd">5</span> 音量　<span class="kbd">Space</span> 開始／暫停　<span class="kbd">H</span> 觀賞模式　<span class="kbd">Z</span> 放大中央畫面　<span class="kbd">F</span> 全螢幕　<span class="kbd">T</span> 控制台　<span class="kbd">Esc</span> 返回首頁</p></div>
+      <div class="sec" data-sf="keys"><h3>SHORTCUTS · 快捷鍵</h3><p class="note" style="margin-top:0"><span class="kbd">1</span> 現在時間　<span class="kbd">2</span> 倒數　<span class="kbd">3</span> 全班　<span class="kbd">4</span> 抽號　<span class="kbd">5</span> 音量　<span class="kbd">Space</span> 開始／暫停　<span class="kbd">H</span> 觀賞模式　<span class="kbd">Z</span> 放大中央畫面　<span class="kbd">F</span> 全螢幕　<span class="kbd">T</span> 控制台　<span class="kbd">Esc</span> 返回首頁</p></div>
       ${typeof statDrawerHTML === 'function' ? statDrawerHTML() : ''}
-      <div class="sec"><h3>ABOUT · 關於</h3><div class="about-card">
+      <div class="sec" data-sf="about"><h3>ABOUT · 關於</h3><div class="about-card">
         <div class="ab-name">班級儀表板・科任版　<span style="opacity:.5;font-size:13px">v2026.11</span></div>
         <div class="ab-name"><em>Design by Ray Chen</em>　／　陳耿睿</div>
         <a class="btn" href="https://www.facebook.com/ray.chen.7370" target="_blank" rel="noopener">到 FB 留言、回饋建議</a>
         <div class="ab-meta">© 2026 Ray Chen／陳耿睿　著作權所有，保留一切權利<br>歡迎老師在教學中免費使用，也歡迎分享官方網址。<br>未經作者同意，請勿修改、改作、複製到其他網站另行發布，或用於商業用途；請保留作者署名。</div>
       </div></div>
-      <div class="sec"><h3>DANGER ZONE · 全部重設</h3><button class="btn danger w-full" data-act="resetAll">重置：清除全部資料</button>
+      <div class="sec" data-sf="reset"><h3>DANGER ZONE · 全部重設</h3><button class="btn danger w-full" data-act="resetAll">重置：清除全部資料</button>
       <p class="note mt-2">會詢問兩次才清除，清除後回到第一次使用的畫面。</p></div>`;
   }
-  body.innerHTML = twText(h); body.scrollTop = top;
+  body.innerHTML = twText(h); try { sfApply(body); } catch (e) {} body.scrollTop = top;
   if (typeof CDX_ON !== 'undefined' && CDX_ON && document.getElementById('cdxBox')) { cdxStart(); cdxRender(); }
 }
 const escapeHTML = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -7783,6 +7814,7 @@ async function onDrawerAction(act, v, el) {
   if (act && act.startsWith('cdx') && typeof cdxAction === 'function') return cdxAction(act, v);
   Sound.init();
   switch (act) {
+    case 'sfTog': sfToggle(v); break;
     case 'closeDrawer': openDrawer(false); break;
     case 'mode': setMode(v); break;
     case 'preset': Timer.preset(+v); break;
@@ -9564,7 +9596,7 @@ var XMAS = (function () {
 function xmasToggle() { const on = !xmasOn(); try { if (on) localStorage.removeItem('cd-xmas-off'); else localStorage.setItem('cd-xmas-off', '1'); } catch (e) {}
   if (on && xmasSeason()) XMAS.start(); else XMAS.stop(); try { toast(on ? '聖誕裝飾已開啟' : '聖誕裝飾已關閉（只有這台電腦）'); } catch (e) {} }
 function xmasDrawerHTML() { if (!xmasSeason() || !xmasSkinOk()) return ''; const on = xmasOn();
-  return `<div class="sec"><h3>CHRISTMAS · 聖誕裝飾</h3><button class="btn ${on ? 'on' : ''}" style="width:100%" data-act="xmasToggle">${on ? '聖誕裝飾：開啟中（按一下關閉）' : '聖誕裝飾：已關閉（按一下開啟）'}</button><p class="note mt-2">12/1～12/25 自動出現，12/26 自動收起；只改畫面。</p>${on ? `<button class="btn ${xmmOn() ? 'on' : ''}" style="width:100%;margin-top:10px" data-act="xmmToggle">${xmmOn() ? '環境音：聖誕音樂（按一下改回自然音）' : '環境音：自然音（按一下改成聖誕音樂）'}</button>
+  return `<div class="sec" data-sf="look"><h3>CHRISTMAS · 聖誕裝飾</h3><button class="btn ${on ? 'on' : ''}" style="width:100%" data-act="xmasToggle">${on ? '聖誕裝飾：開啟中（按一下關閉）' : '聖誕裝飾：已關閉（按一下開啟）'}</button><p class="note mt-2">12/1～12/25 自動出現，12/26 自動收起；只改畫面。</p>${on ? `<button class="btn ${xmmOn() ? 'on' : ''}" style="width:100%;margin-top:10px" data-act="xmmToggle">${xmmOn() ? '環境音：聖誕音樂（按一下改回自然音）' : '環境音：自然音（按一下改成聖誕音樂）'}</button>
     <p class="note mt-2" style="line-height:1.55">聖誕音樂：${XM_TRACKS.map(x => `"${x.t}"`).join('、')} Kevin MacLeod (incompetech.com)<br>Licensed under Creative Commons: By Attribution 4.0 License　http://creativecommons.org/licenses/by/4.0/</p>` : ''}</div>`; }
 try { if (xmasSeason() && xmasOn()) XMAS.start(); } catch (e) {}
 try { renderAmbient(); } catch (e) {}   // 聖誕模組載入後，環境音清單重畫一次（換成聖誕曲）
@@ -9606,7 +9638,7 @@ async function cdVerCheck() {
 function statToggle() { const on = !cdStatOn(); try { if (on) localStorage.removeItem('cd-stat-off'); else localStorage.setItem('cd-stat-off', '1'); } catch (e) {}
   try { toast(on ? '已開啟匿名計數' : '已關閉匿名計數（只有這台電腦）'); } catch (e) {} if (on) cdPing(); }
 function statDrawerHTML() { const on = cdStatOn(), v = `${CD_VER.slice(0, 4)}/${+CD_VER.slice(4, 6)}/${+CD_VER.slice(6)}`;
-  return `<div class="sec"><h3>ABOUT · 版本與使用計數</h3><p class="note" style="margin-top:0">目前版本：${v}${cdNewTold ? `　·　<b style="color:#FFD45E">有新版本，按 Ctrl＋F5 重新整理</b>` : ''}<br>每天檢查一次新版本，並匿名計算使用次數，不含任何班級、學生或老師資料。</p><button class="btn ${on ? 'on' : ''}" style="width:100%" data-act="statToggle">${on ? '匿名計數：開啟中（按一下關閉）' : '匿名計數：已關閉（按一下開啟）'}</button></div>`; }
+  return `<div class="sec" data-sf="about"><h3>ABOUT · 版本與使用計數</h3><p class="note" style="margin-top:0">目前版本：${v}${cdNewTold ? `　·　<b style="color:#FFD45E">有新版本，按 Ctrl＋F5 重新整理</b>` : ''}<br>每天檢查一次新版本，並匿名計算使用次數，不含任何班級、學生或老師資料。</p><button class="btn ${on ? 'on' : ''}" style="width:100%" data-act="statToggle">${on ? '匿名計數：開啟中（按一下關閉）' : '匿名計數：已關閉（按一下開啟）'}</button></div>`; }
 var cdLoadDay = cdToday(), cdActDay = '';
 function cdAct() { const d = cdToday(); if (d === cdActDay) return; cdActDay = d; cdPing(); }   // 當天第一次有人操作：馬上補計數
 addEventListener('pointerdown', cdAct, { capture: true, passive: true }); addEventListener('keydown', cdAct, { capture: true, passive: true });
@@ -9879,7 +9911,7 @@ function syDraw() {
   let s = null; try { s = syState(); } catch (e) {} SY.s = s; const h = s ? s.k + '|' + (s.t || '') : ''; if (h !== SY.html) { SY.html = h; b.hidden = !s; b.className = s ? s.k : ''; if (s) { b.innerHTML = SY_IC[s.k] + (s.t ? `<span>${twText(s.t)}</span>` : ''); b.title = s.k === 'ok' ? '雲端同步：已同步' : s.k === 'send' ? '雲端同步：處理中' : '雲端同步：' + s.t; b.setAttribute('aria-label', b.title); } }
   const x = document.getElementById('syBox'); if (x && x.classList.contains('on')) syFill();
 }
-function syOpen() { let x = document.getElementById('syBox'); if (!x) { x = document.createElement('div'); x.id = 'syBox'; x.onclick = e => { if (e.target === x) syClose(); const a = e.target.closest('[data-sy]'); if (!a) return; if (a.dataset.sy === 'x') syClose(); else if (a.dataset.sy === 'go') { syKick(); toast('正在重新核對雲端的資料'); } else { syClose(); drawerTab = 'special'; openDrawer(true); setTimeout(() => { const c = document.getElementById('cdxBox'); if (c) c.scrollIntoView({ block: 'center' }); }, 350); } }; document.body.appendChild(x); } x.classList.add('on'); SY.last = ''; syFill(); }
+function syOpen() { let x = document.getElementById('syBox'); if (!x) { x = document.createElement('div'); x.id = 'syBox'; x.onclick = e => { if (e.target === x) syClose(); const a = e.target.closest('[data-sy]'); if (!a) return; if (a.dataset.sy === 'x') syClose(); else if (a.dataset.sy === 'go') { syKick(); toast('正在重新核對雲端的資料'); } else { syClose(); drawerTab = 'special'; sfNext = 'acct'; if (drawerOpen) sfOpen = 'acct'; openDrawer(true); setTimeout(() => { const c = document.getElementById('cdxBox'); if (c) c.scrollIntoView({ block: 'center' }); }, 350); } }; document.body.appendChild(x); } x.classList.add('on'); SY.last = ''; syFill(); }
 function syClose() { const x = document.getElementById('syBox'); if (x) x.classList.remove('on'); }
 function syFill() {
   const x = document.getElementById('syBox'), s = SY.s || syState() || { k: 'warn', t: '沒登入', m: '登入帳號、選好班級以後，資料才會在幾台電腦之間同步。' }, cur = cdxCur(), on = cdxActive(), now = Date.now(), tm = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
