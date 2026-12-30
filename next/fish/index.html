@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=a686df61'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=f86fa9fe'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級魚群・個別加分與游泳比賽</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -1131,6 +1131,19 @@ html.t-pastel #farm .mfBtns button.pri{background:linear-gradient(180deg,#E39590
 html.t-pastel #farm .mfBtns button:not(.pri){background:#EEF7F4!important;border-color:transparent!important;color:#154D52!important}
 </style>
 <script>/* 馬卡龍：跟著班級儀表板的畫風 */(function () { try { var on = false; try { on = parent !== window && parent.document.documentElement.classList.contains('t-pastel'); } catch (e) {} if (!on && parent === window) { try { var s = JSON.parse(localStorage.getItem('aquarium-classroom-v1') || 'null'); on = !!(s && s.settings && s.settings.skin === 'pastel'); } catch (e) {} } if (on) document.documentElement.classList.add('t-pastel'); } catch (e) {} })();</script>
+
+<style id="fm-viewonly">
+/* 「只看」：沒有加點管理、班級設定、複選、＋學生、小視窗；三個下拉選單收在「篩選・排序」裡 */
+#farm.stu .fmNav [data-nav="log"],#farm.stu .fmNav [data-nav="set"]{display:none!important}
+#farm.stu #fmMulti,#farm.stu #fmAddS,#farm.stu #fmMini{display:none!important}
+#farm #fmFilt{display:none}
+#farm.stu #fmFilt{display:inline-flex;align-items:center}
+#farm .fmTool #fmFilt{height:32px!important;padding:0 12px!important;border-radius:10px!important;font:700 13px 'PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif!important;letter-spacing:.04em;background:rgba(10,30,45,.45)!important;border:0!important;color:#dbe9f2!important;box-shadow:none!important;cursor:pointer}
+#farm.stu #fmTool.fo #fmFilt{background:rgba(112,214,189,.32)!important;color:#fff!important}
+html.t-pastel #farm .fmTool #fmFilt{background:#EEF7F4!important;color:#154D52!important}
+html.t-pastel #farm.stu #fmTool.fo #fmFilt{background:#CFEBE3!important;color:#154D52!important}
+#farm.stu #fmTool:not(.fo) #fmF,#farm.stu #fmTool:not(.fo) #fmSp,#farm.stu #fmTool:not(.fo) #fmSort{display:none!important}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1170,11 +1183,11 @@ html.t-pastel #farm .mfBtns button:not(.pri){background:#EEF7F4!important;border
       <div class="fmDeco" aria-hidden="true"><canvas id="fmBg"></canvas></div>
       <div class="fmTop"><div class="fmLogo"><small>CLASS  FISH</small>班級魚群</div><div class="fmTitle"><span id="fmTitle"></span></div>
         <div class="fmStat"><i><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5c3 0 5.5 1.6 5.5 4.5"/></svg></i><div><b id="fmS1"></b><small>班級人數</small></div></div><div class="fmStat"><i><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></i><div><b id="fmS2"></b><small>今日加點</small></div></div><div class="fmStat"><i><svg class="ic" viewBox="0 0 24 24"><path d="M3 12c3-5 9-6 13-3l5-3v12l-5-3c-4 3-10 2-13-3z"/><circle cx="14" cy="11" r=".6"/></svg></i><div><b id="fmS3"></b><small>班級總點數</small></div></div><span class="sp"></span>
-        <div class="fmMode"><button id="fmStu"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>學生檢視</button><button id="fmTch" class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>教師模式</button></div><button id="fmClose" class="fmX" title="關閉"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="fmMode"><button id="fmStu"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>只看</button><button id="fmTch" class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>管理</button></div><button id="fmClose" class="fmX" title="關閉"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <nav class="fmNav"><button data-nav="grid" title="魚群總覽"><i><svg class="ic" viewBox="0 0 24 24"><path d="M3 12c3-5 9-6 13-3l5-3v12l-5-3c-4 3-10 2-13-3z"/><circle cx="14" cy="11" r=".6"/></svg></i><span>魚群總覽</span></button><button data-nav="log" title="加點管理"><i><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></i><span>加點管理</span></button><button data-nav="evt" id="fmEvt" title="游泳比賽"><i><svg class="ic" viewBox="0 0 24 24"><path d="M6 21V4M6 4h11l-2 4 2 4H6"/></svg></i><span>游泳比賽<small id="fmEvtS"></small></span></button><button data-nav="hall" id="fmHall" title="魚類圖鑑"><i><svg class="ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h5"/></svg></i><span>魚類圖鑑</span></button><button data-nav="stats" title="成長統計"><i><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></i><span>成長統計</span></button><button data-nav="shop" title="釣魚與造型"><i><svg class="ic" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg></i><span>釣魚與造型<small id="fmShopS"></small></span></button><button data-nav="set" id="fmSet" title="班級設定"><i><svg class="ic" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></i><span>班級設定</span></button>
         <div class="fmNote" id="fmNote"></div></nav>
       <div class="fmMain"><div class="fmDec" id="fmDec" aria-hidden="true"></div>
-        <div class="fmTool" id="fmTool"><input id="fmQ" placeholder="搜尋座號或姓名…"><select id="fmF"><option value="">全部學生</option><option value="0">幼魚</option><option value="1">成魚</option><option value="2">王者</option><option value="none">還沒選魚</option><option value="sel">已勾選</option></select><select id="fmSp"></select>
+        <div class="fmTool" id="fmTool"><input id="fmQ" placeholder="搜尋座號或姓名…"><button id="fmFilt" type="button" title="篩選和排序" style="white-space:nowrap">篩選・排序</button><select id="fmF"><option value="">全部學生</option><option value="0">幼魚</option><option value="1">成魚</option><option value="2">王者</option><option value="none">還沒選魚</option><option value="sel">已勾選</option></select><select id="fmSp"></select>
           <select id="fmSort"><option value="seat">依座號</option><option value="pts">點數多→少</option><option value="tro">獎盃多→少</option></select><button id="fmMulti" title="打開後，點學生卡就是勾選（可以選好幾位一起加點）" style="white-space:nowrap"><svg class="tbI" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/><path d="M8 12.3l2.8 2.8L16.2 9.4"/></svg>複選</button><button id="fmAddS" title="新增一位學生" style="white-space:nowrap">＋ 學生</button><button id="fmMini" title="浮出一個只有座號泡泡的小視窗，放在電子書上面就能加分" style="white-space:nowrap"><svg class="tbI" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="11.5" width="6.5" height="5" rx="1.2" fill="currentColor" stroke="none"/></svg>小視窗</button><span class="fmVm"><button data-vm="grid" title="卡片"><svg viewBox="0 0 16 16" width="16" height="16"><rect x="1" y="1" width="6" height="6" rx="1.5" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1.5" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1.5" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1.5" fill="currentColor"/></svg></button><button data-vm="list" title="清單"><svg viewBox="0 0 16 16" width="16" height="16"><rect x="1" y="2" width="14" height="2.4" rx="1.2" fill="currentColor"/><rect x="1" y="6.8" width="14" height="2.4" rx="1.2" fill="currentColor"/><rect x="1" y="11.6" width="14" height="2.4" rx="1.2" fill="currentColor"/></svg></button></span></div>
         <div id="fmBody"></div>
         <div class="fmSelBar" id="fmSelBar"></div>
@@ -3444,7 +3457,7 @@ window.addEventListener('storage', e => { if (e.key !== FM_KEY || !e.newValue ||
     try { if (typeof fmFollowDash === 'function') fmFollowDash(); } catch (x) {}
     try { if ($('#farm').classList.contains('on')) renderFarm(); } catch (x) {} } catch (x) {} };
   setTimeout(go, 50); });
-const FM = { step:3, bstep:5, bt:'sel', view:'grid', vm:'grid', cur:null, sel:new Set(), q:'', f:'', sp:'', reason:'課堂表現', custom:'', pickFor:null, undo:[], sort:'seat', raf:0, ev:null };
+const FM = { stu:true, step:3, bstep:5, bt:'sel', view:'grid', vm:'grid', cur:null, sel:new Set(), q:'', f:'', sp:'', reason:'課堂表現', custom:'', pickFor:null, undo:[], sort:'seat', raf:0, ev:null };
 const FM_RS = [['<svg class="ic" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h5"/></svg>', '課堂表現'], ['<svg class="ic" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg>', '作業完成'], ['<svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/></svg>', '熱心助人'], ['<svg class="ic" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>', '特殊任務']];
 function dashState(){ try { let s = JSON.parse(localStorage.getItem(DASH_KEY) || 'null');
   if (s && FM_SUBJ && Array.isArray(s.classes)){ const c = s.classes.find(x => x.id === (FM_CLS || s.current)); s = c && c.data; }   // 科任版：只看這一班
@@ -3978,7 +3991,7 @@ function renderFarm(){
   fmFillProto();
   const wk = fmWeek(), kids = fmKids(), d = dashState(), log = FARM.log || (FARM.log = []);
   if (!FM.stu && fmLocked()){ FM.stu = true; FM.cur = null; FM.view = 'grid'; }
-  $('#fmTitle').textContent = `${FARM.cls || '我們班'}・魚群管理中心`; $('#farm').classList.toggle('stu', !!FM.stu); $('#fmStu').classList.toggle('on', !!FM.stu); $('#fmTch').classList.toggle('on', !FM.stu);
+  $('#fmTitle').textContent = `${FARM.cls || '我們班'}・${FM.stu ? '小魚' : '魚群管理中心'}`; $('#farm').classList.toggle('stu', !!FM.stu); $('#fmStu').classList.toggle('on', !!FM.stu); $('#fmTch').classList.toggle('on', !FM.stu);
   $('#fmS1').textContent = FARM.n - (FARM.empty || []).length; $('#fmS2').textContent = log.filter(x => sameDay(x.t, Date.now())).reduce((a, x) => a + x.n, 0);
   $('#fmS3').textContent = kids.reduce((a, s) => a + FARM.kids[s].pts, 0).toLocaleString(); $('#fmS1').textContent = FARM.n - (FARM.empty || []).length;
   $('#fmEvtS').textContent = wk.done ? '本週已完成 ✓' : '個人賽／團體賽';
@@ -4080,11 +4093,11 @@ addEventListener('resize', () => { if ($('#farm').classList.contains('on') && FM
 const fmReason = () => FM.reason === '自訂' ? (FM.custom.trim() || '自訂') : FM.reason;
 function renderSideStu(){                            // 學生檢視右側：點自己的魚 → 看自己的加分說明（只能看，不能加分）
   const side = $('#fmSide'), s = FM.cur, k = FARM.kids[s];
-  if (!k){ side.innerHTML = `<div class="fmP qp"><h4><em>MY FISH</em>我的加分說明</h4><div class="stuHint">👆 點自己的魚<br>就能看到自己因為什麼加分、還差幾點長大</div></div>`; return; }
+  if (!k){ side.innerHTML = `<div class="fmP qp"><h4><em>FISH</em>小魚</h4><div class="stuHint">👆 點自己的魚<br>就能看到自己因為什麼加分、還差幾點長大</div></div>`; return; }
   const sp = KSP(k.sid), aw = k.aw || 0, pro = k.sid === 'proto', nx = pro ? PROTO_PTS : FM_EVO[k.stage + 1] || (aw < AW_MAX ? awNext(k) : 0), lo = pro ? 0 : FM_EVO[k.stage + 1] ? FM_EVO[k.stage] : FM_EVO[2] + AW_STEP * aw, pr = nx ? Math.max(0, Math.min(1, (k.pts - lo) / (nx - lo))) : 1, nxName = pro ? '進化成隨機魚 🎁' : FM_EVO[k.stage + 1] ? FM_STAGE[k.stage + 1] : `覺醒 ★${aw + 1}`;
   const mine = (FARM.log || []).filter(x => x.s === s), now = Date.now(), td = mine.filter(x => sameDay(x.t, now)).reduce((a, x) => a + x.n, 0), wk = mine.filter(x => x.t > now - 7 * 864e5).reduce((a, x) => a + x.n, 0), rs = {};
   mine.forEach(x => rs[x.r] = (rs[x.r] || 0) + x.n); const rsE = Object.entries(rs).sort((a, b) => b[1] - a[1]).slice(0, 6), L = mine.slice(0, 12);
-  side.innerHTML = `<div class="fmP qp qpMine stuMine"><h4><em>MY FISH</em>${fmName(s)}的加分說明</h4>
+  side.innerHTML = `<div class="fmP qp qpMine stuMine"><h4><em>FISH</em>${fmName(s)}的小魚</h4>
     <div class="stuFish"><div id="stC"></div><div><b>${sp.name}</b><span>${FM_STAGE[k.stage]}${aw ? ' ★' + aw : ''}・⭐ ${k.pts}</span><div class="qpBar"><i style="width:${Math.round(pr * 100)}%"></i></div><small>${nx ? `再 <b>${nx - k.pts}</b> 點 → ${nxName}` : '已經滿級了 🎓'}</small></div></div>
     <div class="qmSum"><span><small>今天</small><b>${td > 0 ? '+' : ''}${td}</b></span><span><small>這 7 天</small><b>${wk > 0 ? '+' : ''}${wk}</b></span><span><small>總分</small><b>${k.pts}</b></span></div>
     ${rsE.length ? `<div class="fmLab">我最常因為</div><div class="qmRs">${rsE.map(([r, n]) => `<span>${r}<b>${n > 0 ? '+' : ''}${n}</b></span>`).join('')}</div>` : ''}
@@ -5219,7 +5232,10 @@ function renderResult(body){
 }
 $('#fmClose').onclick = closeFarm;
 $('#fmAddS').onclick = () => { if (dashState()) return fmToast('人數跟著班級儀表板：請到儀表板的「控制台 → 學生」修改人數或空號'); FARM.n = Math.min(50, FARM.n + 1); fmSave(); FM.view = 'grid'; renderFarm(); fmToast(`新增 ${FARM.n} 號同學`); };
-$('#fmStu').onclick = () => { FM.stu = true; FM.cur = null; FM.view = 'grid'; renderFarm(); fmToast('學生檢視：點自己的魚，右邊會出現自己的加分說明'); };
+$('#fmStu').onclick = () => { FM.stu = true; FM.cur = null; FM.view = 'grid'; renderFarm(); fmToast('只看：點一條魚，右邊看牠的成長（這裡不會加到分）'); };
+$('#fmFilt').onclick = () => $('#fmTool').classList.toggle('fo');
+/* 儀表板的「小魚 ›」「比賽 ›」：每次進來都先回到只看 */
+window.cdFishGo = function (nav) { try { if (!document.getElementById('farm').classList.contains('on')) return false; FM.stu = true; FM.cur = null; FM.sel.clear(); FM.view = 'grid'; renderFarm(); if (nav === 'evt') { const b = document.querySelector('.fmNav [data-nav="evt"]'); if (b) b.click(); } return true; } catch (e) { return false; } };
 function fmPin(){ try { const p = JSON.parse(localStorage.getItem(DASH_KEY + '-pin') || 'null'); return !!(p && p.h); } catch (e) { return false; } }
 function fmLocked(){ try { if (window.top !== window && typeof window.top.tpinLocked === 'function') return window.top.tpinLocked(); } catch (e) {} return fmPin(); }   // 單獨開這一頁：有設密碼就只能看
 async function fmAsk(why){ try { if (window.top !== window && typeof window.top.tpinAsk === 'function') return await window.top.tpinAsk(why); } catch (e) {} fmToast('已設教師密碼：請從班級儀表板的「個人」打開這一頁，才能加點'); return false; }
@@ -5229,7 +5245,7 @@ function fmGate(){                                   // 加點、扣點、復原
   fmLockCheck(); fmAsk('加扣點數').then(ok => { if (ok){ FM.stu = false; renderFarm(); fmToast('已解鎖，請再按一次'); } }); return false; }
 function fmLockCheck(hard){ if (hard) MINI.ok = false; if (fmLocked() && !FM.stu && (hard || FM.view !== 'event')){ FM.stu = true; FM.cur = null; FM.sel.clear(); FM.view = 'grid'; renderFarm(); } }   // 儀表板設了教師密碼而且鎖住：「個人」頁只能看（學生檢視）
 window.fmLockCheck = fmLockCheck;
-$('#fmTch').onclick = async () => { if (fmLocked() && !(await fmAsk('切換到教師模式'))) return; FM.stu = false; renderFarm(); };
+$('#fmTch').onclick = async () => { if (fmLocked() && !(await fmAsk('切換到管理'))) return; FM.stu = false; renderFarm(); };
 document.querySelectorAll('[data-nav]').forEach(b => { if (!['evt', 'hall', 'set'].includes(b.dataset.nav)) b.onclick = () => { FM.view = b.dataset.nav; renderFarm(); }; });
 document.querySelectorAll('[data-vm]').forEach(b => b.onclick = () => { FM.vm = b.dataset.vm; renderFarm(); });
 $('#fmQ').oninput = e => { FM.q = e.target.value; renderFarm(); };
