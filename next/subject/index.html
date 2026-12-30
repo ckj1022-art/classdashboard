@@ -206,7 +206,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=c79ae30b'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=c669d2e1'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板・科任版</title>
 <link rel="icon" type="image/svg+xml" href="../logo/icon.svg">
@@ -970,6 +970,9 @@ body.bpmf #nbbList.vt li span.upr,body.bpmf #nbbList.vt li span.tcy{font-family:
 .nt-set label{display:grid;grid-template-columns:200px 1fr;align-items:center;gap:12px;font-size:16px}.nt-set input{height:46px;border:0;border-radius:13px;background:rgba(255,255,255,.12);color:#F1F5F4;padding:0 14px;font:500 17px var(--sans);min-width:0}.nt-set input::placeholder{color:rgba(241,245,244,.5)}.nt-set input:focus{outline:3px solid #8fd9c4}.nt-no{margin:0!important}
 @media (max-width:760px){#ntf .nt-card{padding:16px 14px;gap:12px;border-radius:20px}#ntf header h3{font-size:19px}#ntf header{gap:8px}#ntf header{flex-wrap:wrap}#ntf header .nt-b.sm{padding:0 12px;font-size:15px}#ntf header h3{margin-right:0}#ntf header .nt-seg{order:5;width:100%}#ntf header .nt-seg button{flex:1;padding:0 6px}.nt-two{display:flex;flex-direction:column;gap:12px}.nt-list{flex:none;flex-direction:row;overflow-x:auto;padding:4px 2px 6px}.nt-row{padding:5px;border-radius:50%;background:none}.nt-row>span{display:none}.nt-row>i{width:46px;height:46px}.nt-row.ok>i::after{left:34px;top:0}.nt-two>.nt-msg{flex:1}.nt-set label{grid-template-columns:1fr;gap:4px}.nt-it{flex-wrap:wrap}.nt-it .nt-seg{margin-left:44px}.nt-b{padding:0 16px}#ntfText{font-size:17px}}
 @media (max-height:520px){#ntf .nt-card{gap:8px;padding:12px 16px}#ntfText{min-height:90px}}
+#ntf .nt-card{overflow:hidden auto;overscroll-behavior:contain}
+.nt-act{flex:none}
+@media (max-height:560px){#ntf{place-items:start center}#ntf .nt-card{height:auto;min-height:0;overflow:visible}#ntf .nt-two{flex:none;min-height:auto}#ntf .nt-list{max-height:44vh}#ntf .nt-msg{min-height:auto}#ntfText{flex:none;height:132px;min-height:0}#ntf .nt-set{flex:none;overflow:visible}}
 #roster{left:280px;top:596px;width:1360px;height:356px;padding:22px 40px 24px}
 .roster-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
 .roster-title{font:500 15px var(--mono);letter-spacing:.3em;color:rgba(241,245,244,.78)}
@@ -1022,7 +1025,10 @@ body.bpmf #nbbList.vt li span.upr,body.bpmf #nbbList.vt li span.tcy{font-family:
 #bottomNav .nav-lock[hidden]{display:none}
 #pinModal{position:fixed;inset:0;z-index:2000;display:none;place-items:center;background:rgba(2,8,14,.66);padding:12px;pointer-events:auto}#pinModal.show{display:grid}#pinModal #pinNote{margin:10px 0 0;font-size:15px;line-height:1.65;color:rgba(225,240,245,.86)}#pinModal #pinNote b{color:#FFD9A0}
 
-#ui:not(.portrait) #marquee{left:744px}   /* 下方選單多了「個人加點」，公告列往右讓一點 */
+#ui:not(.portrait) #marquee{left:calc(var(--navr, 720px) + 24px)}
+#bottomNav .nav-n{position:absolute;top:4px;right:8px;min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#ffd98a;color:#3a2a08;font:800 15px/24px var(--mono);text-align:center;letter-spacing:0}#bottomNav .nav-n[hidden]{display:none}
+#ui.portrait #bottomNav{gap:4px}#ui.portrait #bottomNav .nav-btn{width:80px}
+html.lang-en #navNtf .tip{font-size:12px;letter-spacing:0}   /* 下方選單多了「個人加點」，公告列往右讓一點 */
 /* 打卡區上方：按鈕統一成同一種玻璃按鈕（只有「個人加點」金色、「清除任務」紅字）；進度條可伸縮，讓任務切換鈕不被擠扁 */
 #roster .roster-count{flex:1 1 auto;min-width:0;gap:14px;justify-content:flex-end}
 #roster #pctText{margin-right:8px}
@@ -2483,7 +2489,7 @@ html:not(.t-pastel) .ic-p,html:not(.t-pastel) .brand .en .rib,html:not(.t-pastel
           <div id="countText">0<small>COMPLETED</small></div>
           <div class="pbar"><i id="countBar"></i></div>
           <div id="pctText">0%</div>
-          <button class="all-task" id="bcReg" type="button" title="到訂正板登記誰要訂正；登記完按 ✕ 回來" style="display:none;margin-right:0"><i data-ic="pencil"></i>登記</button><button class="clear-task" id="bcDel" type="button" title="登記錯了：把這份作業整份刪掉（訂正板也會刪）" style="display:none"><i data-ic="broom"></i>刪除</button><button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task" id="clearTask" title="刪除這個任務：打卡和任務魚吃到的飼料一起刪掉。要重來，請再新增一個任務"><i data-ic="broom"></i>刪除</button><button class="ck-pt" id="ckPt" title="開一個永遠在最上層的小視窗：開著電子書，學生也能上台點座號打卡"><i data-ic="pip"></i>小視窗</button><span class="rh-sep" aria-hidden="true"></span><button class="add-pt" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="mini-pt" id="miniPt" title="個人加點用：開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>小視窗</button>
+          <button class="all-task" id="bcReg" type="button" title="到訂正板登記誰要訂正；登記完按 ✕ 回來" style="display:none;margin-right:0"><i data-ic="pencil"></i>登記</button><button class="clear-task" id="bcDel" type="button" title="登記錯了：把這份作業整份刪掉（訂正板也會刪）" style="display:none"><i data-ic="broom"></i>刪除</button><button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task" id="clearTask" title="把這個任務的打卡全部清空，重新打卡一次。任務還在，不會被刪掉"><i data-ic="broom"></i>清空打卡</button><button class="ck-pt" id="ckPt" title="開一個永遠在最上層的小視窗：開著電子書，學生也能上台點座號打卡"><i data-ic="pip"></i>小視窗</button><span class="rh-sep" aria-hidden="true"></span><button class="add-pt" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="mini-pt" id="miniPt" title="個人加點用：開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>小視窗</button>
         </div>
       </div>
       <div class="bc-hw-bar" id="bcHwBar"></div>
@@ -2517,6 +2523,7 @@ html:not(.t-pastel) .ic-p,html:not(.t-pastel) .brand .en .rib,html:not(.t-pastel
     <button class="nav-btn" data-nav="fish"><i data-ic="fish"></i><span class="tip">全班魚群</span></button>
     <button class="nav-btn" data-nav="dex"><i data-ic="book"></i><span class="tip">魚種圖鑑</span></button>
     <button class="nav-btn" data-nav="stats"><i data-ic="chart"></i><span class="tip">班級統計</span></button>
+    <button class="nav-btn nav-ntf" id="navNtf" type="button" title="把還沒完成的整理成訊息，貼到 LINE 給家長"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4C7 4 3 7.1 3 11c0 2.2 1.3 4.1 3.3 5.400L5.8 20l4-2.3c.7.1 1.4.2 2.2.2 5 0 9-3.1 9-7s-4-6.9-9-6.9Z"/></svg><span class="tip">通知家長</span><b class="nav-n" id="navNtfN" hidden></b></button>
     <button class="nav-btn" id="gearBtn"><i data-ic="gear"></i><span class="tip">控制台</span></button>
     <button class="nav-btn nav-lock" id="navLock" type="button" hidden><svg viewBox="0 0 24 24"></svg><span class="tip">已鎖定</span></button>
   </nav>
@@ -5096,16 +5103,16 @@ async function checkAllTask(opts = {}) {
   if (drawerOpen) renderDrawer();
   toast(`已完成 ${list.length} 位同學的打卡`);
 }
-async function clearTask() {   // 刪除目前的任務（原本的「清除任務」已取消：要重來就刪掉再新增）
+async function clearTask() {
   if (isBcCur()) { toast('訂正的資料在 Bubble Check，請到 Bubble Check 修改'); return; }
-  ensureMissions(); const k = state.missionIdx, m0 = state.missions[k]; if (!m0 || m0.bc || m0.idle) { toast('目前沒有任務可以刪除'); return; }
-  if (hwRevealPending || missionBusy()) { toast('任務魚正在進化，請稍候'); return; }
-  syncMission(); const mm = state.missions[k], done = mm.checked.length, title = state.homework.title || mm.title;
-  if (!(await confirmBox(`刪除任務「${title}」？`, `這個任務的 ${done} 筆打卡和任務魚吃到的 ${mm.fish.food} 份飼料會一起刪除。已經進化、收進水族箱和圖鑑的魚不受影響。`, '刪除任務'))) return;
-  if (state.missions[k] !== mm) { toast('任務剛剛有變動，請再按一次'); return; }
-  if (state.missions.filter(x => !x.bc).length <= 1) msMakeIdle(k);   // 刪掉最後一個：變成「還沒有任務」
-  else { state.missions.splice(k, 1); state.missionIdx = Math.max(0, k - 1); loadMission(); }
-  save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer(); toast('任務已刪除');
+  if (hwRevealPending || state.homework.fish.evolved) { toast('任務魚正在進化，請稍候再清除'); return; }
+  const done = doneCount(), food = state.homework.fish.food;
+  if (!done && !food) { toast('目前沒有需要清除的打卡'); return; }
+  if (!(await confirmBox(`清空「${state.homework.title}」的打卡？`, `任務還在，只是從頭再打卡一次：${done} 位同學的打卡會清空，任務魚吃到的 ${food} 份飼料也歸零。個人完成次數、水族箱和圖鑑裡的魚都不變。想把整個任務拿掉，請點任務名稱，再按「✎ 改名／刪除」。`, '清空打卡'))) return;
+  state.students.forEach(s => { s.checked = false; });   // 已完成同學的個人完成次數保留，只把這一輪的打卡歸零
+  state.totalFood = Math.max(0, state.totalFood - food);
+  state.homework.fish = freshHwFish(state.homework.fish.target); state.round.achieved = false;
+  save(); renderHwTank(); renderRoster(); if (drawerOpen) renderDrawer(); toast('已清空打卡，任務魚從頭開始餵食');
 }
 function unfeedHwFish() { const f = state.homework.fish; state.totalFood = Math.max(0, state.totalFood - 1); if (!f.evolved && f.food > 0) { f.food--; save(); renderHwTank(); } }
 function setHwTarget(n) {
@@ -6058,7 +6065,11 @@ async function ntfClick(e) {
 }
 document.addEventListener('keydown', e => { if (!NTF.open) return; const pm = document.getElementById('pModal'); if (pm && pm.classList.contains('show')) return; if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (NTF.set) { NTF.set = false; ntfRender(); } else ntfClose(); } else if (!e.target.matches('input,textarea') && !e.ctrlKey && !e.metaKey && e.key !== 'Tab' && !(e.target.closest && e.target.closest('#ntf') && (e.key === 'Enter' || e.key === ' '))) e.stopImmediatePropagation(); }, true);   /* 開著的時候，數字鍵、空白鍵不要去動到後面的畫面 */
 /* 打卡頁「未完成 ○ 人」旁邊的按鈕：有人還沒完成才出現 */
-function ntfBtn() { const b = document.getElementById('ntfBtn'); if (!b) return; let n = 0; try { n = ntfCount(); } catch (e) {} if (b.hidden !== !n) b.hidden = !n; }
+function ntfBtn() { const b = document.getElementById('ntfBtn'); if (!b) return; let n = 0; try { n = ntfCount(); } catch (e) {} if (b.hidden !== !n) b.hidden = !n;
+  const d = document.getElementById('navNtfN'); if (d) { const t = n ? String(n) : ''; if (d.textContent !== t) d.textContent = t; if (d.hidden !== !n) d.hidden = !n; } }
+/* 下方選單的實際右邊界 → 公告欄從那裡開始（選單有幾格、中英文都不會互相蓋到） */
+function navFit() { try { const nv = document.getElementById('bottomNav'), u = document.getElementById('ui'); if (!nv || !u || !nv.offsetWidth) return; const r = nv.offsetLeft + nv.offsetWidth + 'px'; if (u.style.getPropertyValue('--navr') !== r) u.style.setProperty('--navr', r); } catch (e) {} }
+setInterval(() => { try { ntfBtn(); navFit(); } catch (e) {} }, 3000); setTimeout(() => { try { ntfBtn(); navFit(); } catch (e) {} }, 600); window.addEventListener('resize', () => setTimeout(navFit, 50));
 function renderFeedHead() {
   ntfBtn();
   const c = doneCount(), sec = $('#scr-feed'), tp = $('#feedTankPanel');
@@ -7600,13 +7611,13 @@ function tpinFish(hard) { try { const f = document.querySelector('#meView iframe
 window.tpinTouch = () => { if (tpinOn() && !tpinLocked()) tpinUntil = Date.now() + TPIN_MS; };
 function tpinLockNow() { tpinUntil = 0; tpinRender(); if (drawerOpen) openDrawer(false); if (addMode) setAddMode(false); CKM.ptOk = false; if (CKM.w && !CKM.w.closed && CKM.mode === 'pt') { CKM.mode = 'ck'; ckmApply(); } tpinFish(true); toast('已鎖定：學生不能動設定'); }
 function tpinRender() {
-  const b = document.getElementById('navLock'); if (!b) return; const on = tpinOn(); b.hidden = !on;
+  const b = document.getElementById('navLock'); if (!b) return; const on = tpinOn(); b.hidden = !on; setTimeout(() => { try { navFit(); } catch (e) {} }, 0);
   const lk = tpinLocked(); b.classList.toggle('open', on && !lk); b.querySelector('.tip').textContent = lk ? '已鎖定' : '鎖定'; b.title = lk ? '輸入密碼解鎖' : '點一下馬上鎖定';
   b.innerHTML = b.innerHTML.replace(/<svg[\s\S]*?<\/svg>/, lk ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>');
 }
 setInterval(() => { if (tpinOn() && tpinUntil && Date.now() > tpinUntil) { tpinUntil = 0; tpinRender(); if (drawerOpen) openDrawer(false); tpinFish(); } }, 15000);
 async function tpinSet() {
-  const a = await tpinBox('設定教師密碼', '4～6 位數字', '設定後，控制台、全選、新增／刪除任務、個人加點、「個人」頁的加扣點和設定都要先輸入密碼。學生上台打卡不受影響。<br>忘記密碼：在網址後面加上 <b>?resetpin</b> 重新打開，就會取消密碼，資料不會不見（這個方法不要告訴學生）。'); if (a == null) return;
+  const a = await tpinBox('設定教師密碼', '4～6 位數字', '設定後，控制台、清空打卡、全選、新增／刪除任務、個人加點、「個人」頁的加扣點和設定都要先輸入密碼。學生上台打卡不受影響。<br>忘記密碼：在網址後面加上 <b>?resetpin</b> 重新打開，就會取消密碼，資料不會不見（這個方法不要告訴學生）。'); if (a == null) return;
   if (a.length < 4) { toast('密碼要 4～6 位數字'); return; }
   const b = await tpinBox('再輸入一次確認', '同一組數字'); if (b == null) return; if (a !== b) { toast('兩次輸入不一樣，沒有設定'); return; }
   const salt = Math.random().toString(36).slice(2, 10); try { localStorage.setItem(TPIN_KEY, JSON.stringify({ h: await tpinHash(a, salt), s: salt, at: Date.now() })); } catch (e) { toast('存不進去，沒有設定'); return; }
@@ -7637,7 +7648,7 @@ function renderDrawer() {
       <div class="flex gap-2 mt-2"><input class="field" id="rwName" maxlength="20" placeholder="兌換品，例如：換座位一天" style="flex:1"><input class="field" id="rwCost" type="number" min="1" max="999" placeholder="點數" style="width:90px"><button class="btn primary" data-act="rwAdd">新增</button></div></div>
       ${shopDrawerHTML()}
       <div class="sec"><h3>STUDENTS · 學生管理</h3><div class="info-box">本輪已完成 <b class="m">${c}</b> / ${activeN()}　·　未完成 <b class="m">${activeN() - c}</b>${state.emptySeats.length ? `　·　空號 ${state.emptySeats.filter(n => n <= N).map(pad).join('、')}` : ''}</div>
-      <p class="note mt-2">在任務打卡畫面，已打卡的座號再點一次可以取消；要全部重來，按右上角「刪除」把任務刪掉，再新增一個。<br>座號跳號（例如有人轉出）時，按該座號的「空號」：不列入人數、完成度、抽號和全選，過去的紀錄會保留。</p></div><div class="sec">`;
+      <p class="note mt-2">在任務打卡畫面，已打卡的座號再點一次可以取消；右上角「清空打卡」可以全部重來（任務還在）。<br>座號跳號（例如有人轉出）時，按該座號的「空號」：不列入人數、完成度、抽號和全選，過去的紀錄會保留。</p></div><div class="sec">`;
     state.students.forEach((s, i) => {
       const em = isEmptySeat(i + 1);
       h += `<div class="row ${em ? 'is-empty' : ''}"><span class="no">${pad(i + 1)}</span><span class="st">${em ? '<span class="tag">空號</span>' : s.checked ? '<span class="tag ok">已完成</span>' : '<span class="tag">未完成</span>'}　完成 ${ptsTotal(s)}・<b class="pt">可用 ${ptsLeft(s)} 點</b></span>
@@ -7690,8 +7701,8 @@ function renderDrawer() {
       ${typeof xmasDrawerHTML === 'function' ? xmasDrawerHTML() : ''}
       <div class="sec"><h3>LOCK · 教師密碼</h3>
       ${tpinOn() ? `<div class="grid grid-cols-2 gap-2"><button class="btn" data-act="pinSet">更改密碼</button><button class="btn" data-act="pinClear">取消密碼</button></div>
-      <p class="note mt-2">已設定。上鎖時，控制台、全選、改任務、刪除任務、「個人」頁教師模式都要輸入密碼；解鎖 10 分鐘，下方鎖頭可馬上鎖回去。忘記密碼：網址後面加 <b>?resetpin</b> 打開，資料不會不見。</p>`
-      : `<button class="btn w-full" data-act="pinSet">設定教師密碼（可不設）</button><p class="note mt-2">防止學生自己打開控制台或刪除任務；上台打卡不受影響。</p>`}</div>
+      <p class="note mt-2">已設定。上鎖時，控制台、清空打卡、全選、改任務、「個人」頁教師模式都要輸入密碼；解鎖 10 分鐘，下方鎖頭可馬上鎖回去。忘記密碼：網址後面加 <b>?resetpin</b> 打開，資料不會不見。</p>`
+      : `<button class="btn w-full" data-act="pinSet">設定教師密碼（可不設）</button><p class="note mt-2">防止學生自己打開控制台或清空打卡；上台打卡不受影響。</p>`}</div>
       <div class="sec"><h3>BACKUP · 資料備份</h3>
       <div class="info-box">資料存在這台電腦的瀏覽器，清除瀏覽器資料會一起清掉。上次下載備份：<b>${state.lastBackup ? fmtStamp(state.lastBackup) : '尚未備份'}</b></div>
       <div class="grid grid-cols-2 gap-2 mt-2"><button class="btn primary" data-act="backup">下載備份檔</button><button class="btn" data-act="restore">從備份檔還原</button></div>
@@ -8880,7 +8891,7 @@ function init() {
   document.querySelectorAll('#tabs .tab[data-tab]').forEach(b => b.addEventListener('click', () => { Sound.init(); setMode(b.dataset.tab); }));
   $('#tabMe').addEventListener('click', () => { Sound.init(); meOpen(); });
   $('#navMe').addEventListener('click', () => { Sound.init(); meOpen(); });
-  $('#ntfBtn').addEventListener('click', ntfOpen);
+  $('#ntfBtn').addEventListener('click', ntfOpen); $('#navNtf').addEventListener('click', ntfOpen);
   $('#navLock').addEventListener('click', () => { Sound.init(); if (tpinLocked()) tpinAsk(''); else tpinLockNow(); });
   tpinRender();   // 不管在哪一頁，下方選單都能直接打開「個人」
   $('#centerPanel').addEventListener('click', onCenterClick);
@@ -8939,7 +8950,7 @@ function init() {
   $('#daysList').addEventListener('click', e => { const b = e.target.closest('[data-cddel]'); if (b) { (b.dataset.own ? state.cdOwn : state.countdowns).splice(+b.dataset.cddel, 1); save(); renderDays(); } });
   renderDays();
   setLeftTab(state.leftTab);
-  $('#clearTask').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('刪除任務')) clearTask(); });
+  $('#clearTask').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('清空打卡')) clearTask(); });
   $('#allTask').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('全部打卡')) checkAllTask(); });
 $('#bcDel').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('刪除作業')) bcDelHw(); });
 $('#bcReg').addEventListener('click', async () => { Sound.init(); if (await tpinAsk('登記訂正')) bcRegOpen(); });
