@@ -5235,6 +5235,7 @@ $('#fmAddS').onclick = () => { if (dashState()) return fmToast('人數跟著班�
 $('#fmStu').onclick = () => { FM.stu = true; FM.cur = null; FM.view = 'grid'; renderFarm(); fmToast('只看：點一條魚，右邊看牠的成長（這裡不會加到分）'); };
 $('#fmFilt').onclick = () => $('#fmTool').classList.toggle('fo');
 /* 儀表板的「小魚 ›」「比賽 ›」：每次進來都先回到只看 */
+window.cdFishInfo = function (seat) { try { const k = FARM.kids[seat]; if (!k) return null; const sp = KSP(k.sid), c = document.createElement('canvas'); c.width = 100; c.height = 50; let img = ''; try { fmMini(c, k); img = c.toDataURL(); } catch (e) {} return { name: (sp && sp.name) || '', img, sid: k.sid, stage: k.stage }; } catch (e) { return null; } };
 window.cdFishGo = function (nav) { try { if (!document.getElementById('farm').classList.contains('on')) return false; FM.stu = true; FM.cur = null; FM.sel.clear(); FM.view = 'grid'; renderFarm(); if (nav === 'evt') { const b = document.querySelector('.fmNav [data-nav="evt"]'); if (b) b.click(); } return true; } catch (e) { return false; } };
 function fmPin(){ try { const p = JSON.parse(localStorage.getItem(DASH_KEY + '-pin') || 'null'); return !!(p && p.h); } catch (e) { return false; } }
 function fmLocked(){ try { if (window.top !== window && typeof window.top.tpinLocked === 'function') return window.top.tpinLocked(); } catch (e) {} return fmPin(); }   // 單獨開這一頁：有設密碼就只能看

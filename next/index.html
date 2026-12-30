@@ -2864,7 +2864,7 @@ html.t-pastel #news .news-list span{color:#D5E9E4}
           <div class="pbar"><i id="countBar"></i></div>
           <div id="pctText">0%</div>
           <button class="all-task" id="bcReg" type="button" title="到訂正板登記誰要訂正；登記完按 ✕ 回來" style="display:none;margin-right:0"><i data-ic="pencil"></i>登記</button><button class="clear-task rh-x" id="bcDel" type="button" title="登記錯了：把這份作業整份刪掉（訂正板也會刪）" style="display:none"><i data-ic="broom"></i>刪除</button><button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task rh-x" id="clearTask" title="把這個任務的打卡全部清空，重新打卡一次。任務還在，不會被刪掉"><i data-ic="broom"></i>清空打卡</button><button class="ck-pt rh-x" id="ckPt" title="開一個永遠在最上層的小視窗：開著電子書，學生也能上台點座號打卡"><i data-ic="pip"></i>小視窗</button><span class="rh-sep" aria-hidden="true"></span><button class="add-pt rh-x" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="mini-pt rh-x" id="miniPt" title="個人加點用：開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>小視窗</button><div class="rh-mode" id="rhMode" title="點座號的時候要做什麼"><small>點座號</small><button type="button" data-rhm="ck" class="on"><i data-ic="sqcheck"></i>打卡</button><button type="button" data-rhm="pt"><i data-ic="star"></i>加點</button></div><button type="button" class="rh-more" id="rhMore" title="清空打卡、小視窗、改名／刪除"><i data-ic="dots"></i>更多</button> </div> </div> <div class="bc-hw-bar" id="bcHwBar"></div>
-      <div class="add-banner" id="addBanner"><div class="rh-mode" title="點座號的時候要做什麼"><small>點座號</small><button type="button" data-rhm="ck"><i data-ic="sqcheck"></i>打卡</button><button type="button" data-rhm="pt" class="on"><i data-ic="star"></i>加點</button></div><div class="pt-seg" id="ptWhy" title="加點的原因"></div><div class="pt-seg" id="ptN" title="每點一下加幾點"></div><small id="ptHint"></small><button type="button" id="ptGo" hidden></button><button type="button" id="ptCancel" hidden>取消</button><button type="button" id="addUndo" disabled title="拿掉剛剛加的那一次"><i data-ic="reset"></i>復原</button><button type="button" id="ptMini" title="開一個永遠在最上層的小視窗：一邊開電子書，一邊點座號加點"><i data-ic="pip"></i>小視窗</button><button type="button" id="ptMore" title="複選加點、全班都加、顯示名字"><i data-ic="dots"></i>更多</button><button type="button" id="ptFish" class="go" title="看每位同學的小魚和成長（只看，不會加到分）"><i data-ic="fish"></i>小魚<i class="go-ar">›</i></button><button type="button" id="ptRace" class="go" title="直接進游泳比賽"><i data-ic="run"></i>比賽<i class="go-ar">›</i></button><button type="button" id="addDone" hidden>完成</button></div> <div id="seatGrid"></div>
+      <div class="add-banner" id="addBanner"><div class="pt-seg" id="ptWhy" title="加點的原因"></div><div class="pt-seg" id="ptN" title="每點一下加幾點"></div><small id="ptHint"></small><button type="button" id="ptGo" hidden></button><button type="button" id="ptCancel" hidden>取消</button><button type="button" id="addUndo" disabled title="拿掉剛剛加的那一次">復原</button><button type="button" id="ptMini" title="開一個永遠在最上層的小視窗：一邊開電子書，一邊點座號加點">小視窗</button><button type="button" id="ptFish" class="go" title="看每位同學的小魚和成長（只看，不會加到分）"><i data-ic="fish"></i>小魚<i class="go-ar">›</i></button><button type="button" id="ptRace" class="go" title="直接進游泳比賽"><i data-ic="run"></i>比賽<i class="go-ar">›</i></button><div class="rh-mode" title="點座號的時候要做什麼"><small>點座號</small><button type="button" data-rhm="ck"><i data-ic="sqcheck"></i>打卡</button><button type="button" data-rhm="pt" class="on"><i data-ic="star"></i>加點</button></div><button type="button" id="ptMore" title="複選加點、全班都加、顯示名字"><i data-ic="dots"></i>更多</button><button type="button" id="addDone" hidden>完成</button></div> <div id="seatGrid"></div>
     </div>
   </section>
 
@@ -5622,7 +5622,7 @@ function rhMenuOpen() { if (document.getElementById('rhMenu')) { rhMenuClose(); 
   d.style.top = Math.round((br.bottom - rr.top) / k + 8) + 'px'; d.style.right = Math.max(12, Math.round((rr.right - br.right) / k)) + 'px'; }
 function setAddMode(on) { try { document.querySelectorAll('[data-rhm]').forEach(b => { if (!b.closest('.add-banner')) b.classList.toggle('on', (b.dataset.rhm === 'pt') === !!on); }); rhMenuClose(); } catch (e) {}
   addMode = on; $('#roster').classList.toggle('add-mode', on); addHist = []; $('#addUndo').disabled = true; clearTimeout(addTimer);
-  if (on) toast(ptT('個人加點：選原因和點數，再點座號', 'Personal points: pick a reason, then tap seats')); try { PTM.multi = false; PTM.pick.clear(); ptBanner(); ptNavSync(); setTimeout(ptNavSync, 0); } catch (e) {} }
+  if (on) { try { ovPreloadMe(); } catch (e) {} } if (on) toast(ptT('個人加點：選原因和點數，再點座號', 'Personal points: pick a reason, then tap seats')); try { PTM.multi = false; PTM.pick.clear(); ptBanner(); ptNavSync(); setTimeout(ptNavSync, 0); } catch (e) {} }
 /* ===== 個人加點・座號頁：選原因＋每次幾點，再點座號 ===== */
 const PT_WHY = ['課堂表現', '作業完成', '熱心助人', '特殊任務'], PT_NS = [1, 2, 3, 5];
 const PTM = { multi: false, pick: new Set(), g: 0 };
@@ -5649,9 +5649,9 @@ function ptBanner() { try { const u = ptUI(), W = document.getElementById('ptWhy
   const mini = document.getElementById('ptMini'); if (mini) mini.hidden = !rhShown('miniPt'); ptDecor(); } catch (e) {} }
 function ptGive(seats) { const u = ptUI(), g = ++PTM.g; let k = 0;
   seats.forEach(seat => { const st = state.students[seat - 1]; if (!st || isEmptySeat(seat)) return; if (!Array.isArray(st.bonus)) st.bonus = []; const at = bonusAt(st); st.bonus.push({ at, pts: u.n, why: u.why }); addHist.push({ s: seat, at, g }); cdUse('pt'); k++; });
-  if (!k) return 0; $('#addUndo').disabled = false; save(); Sound.plink && Sound.plink(); if (drawerOpen) renderDrawer(); ptDecor(); return k; }
+  if (!k) return 0; $('#addUndo').disabled = false; save(); Sound.plink && Sound.plink(); if (drawerOpen) renderDrawer(); ptDecor(); try { ptEvoWatch(seats.slice()); } catch (e) {} return k; }
 function ptPop(seat, btn) { try { const old = document.getElementById('ptPop'); if (old) old.remove(); const ro = $('#roster'), r = btn.getBoundingClientRect(), rr = ro.getBoundingClientRect(), k = rr.width / ro.offsetWidth || 1, u = ptUI(), st = state.students[seat - 1], F = ptFarm(), kid = F.kids && F.kids[seat], name = F.names && F.names[seat];
-  let img = ''; try { const skin = state.settings.skin || 'classic'; if (kid && kid.sid && (skin === 'classic' || skin === 'pastel')) { const sp = SPECIES.find(x => x.id === kid.sid); if (sp) { if (lpOn()) img = window.cdLpFish ? window.cdLpFish(sp.no) : ''; else { const v = spriteOf(sp); img = (v && v.url) || ''; } } } } catch (e) {}
+  let img = ''; try { const pi = ptPet(seat); img = (pi && pi.img) || ''; } catch (e) {}
   const d = document.createElement('div'); d.id = 'ptPop'; d.innerHTML = (img ? `<span><img src="${img}" alt=""></span>` : '') + `<div><b>${pad(seat)}${name ? ' ' + escapeHTML(String(name)) : ptT(' 號', '')}　+${u.n}</b><small>${escapeHTML(u.why)}・${ptT('今天 +', 'today +')}${ptToday(st)}</small></div>`;
   ro.appendChild(d); const w = d.offsetWidth, h = d.offsetHeight; let x = (r.left - rr.left + r.width / 2) / k - w / 2, y = (r.top - rr.top) / k - h - 8; x = Math.max(8, Math.min(x, ro.clientWidth - w - 8)); if (y < 4) y = (r.bottom - rr.top) / k + 10;
   d.style.left = (x + ro.scrollLeft).toFixed(0) + 'px'; d.style.top = (y + ro.scrollTop).toFixed(0) + 'px'; setTimeout(() => { if (d.parentNode) d.remove(); }, 1750); } catch (e) {} }
@@ -5664,6 +5664,23 @@ function ptItems() { const u = ptUI(); return [
   { k: 'ptAll', i: 'star', t: ptT('全班都加', 'Whole class'), d: ptT('在場的同學每人都加（請假、空號不算）', 'Everyone present gets the points') },
   { k: 'ptNames', i: 'memo', t: u.names ? ptT('不顯示名字', 'Hide names') : ptT('顯示名字', 'Show names'), d: ptT('座號下面多一行名字（名字在「小魚 ›」的「管理」裡輸入）', 'Names under seat numbers') }]; }
 function ptSubLine() { let n = 0, k = 0; try { state.students.forEach(st => { const v = ptToday(st); if (v) { n += v; k++; } }); } catch (e) {} return ptT(`今天加點 <b>${k}</b> 人　·　共 <b>${n}</b> 點`, `Today: <b>${k}</b> students · <b>${n}</b> points`); }
+/* 加點之後，看小魚有沒有進化／長大（背景的小魚頁算好、存起來，這裡去讀） */
+function ptKidOf(F, s) { const k = F && F.kids && F.kids[s]; return k ? { sid: String(k.sid || ''), stage: +k.stage || 0 } : null; }
+/* 這位同學現在養的是什麼：先問背景的小魚頁（各版面的恐龍、飛龍、冰洋生物只有它知道名字和長相）；問不到時，海洋版用儀表板自己的魚圖 */
+function ptPet(seat) { try { const f = document.querySelector('#meView iframe[data-ov="me"]'), w = f && f.contentWindow; if (w && typeof w.cdFishInfo === 'function') { const r = w.cdFishInfo(seat); if (r && (r.name || r.img)) return r; } } catch (e) {}
+  try { const sk = state.settings.skin || 'classic'; if (sk !== 'classic' && sk !== 'pastel') return null; const F = ptFarm(), k = F.kids && F.kids[seat], sp = k && SPECIES.find(x => x.id === k.sid); if (!sp) return null; return { name: sp.name || '', img: ptSpImg(sp) }; } catch (e) { return null; } }
+function ptSpImg(sp) { try { if (!sp) return ''; if (lpOn()) return (window.cdLpFish && window.cdLpFish(sp.no)) || ''; const v = spriteOf(sp); return (v && v.url) || ''; } catch (e) { return ''; } }
+function ptEvoWatch(seats) { const F0 = ptFarm(), before = {}; seats.forEach(s => { before[s] = ptKidOf(F0, s); }); let tries = 0;
+  const look = () => { tries++; const F = ptFarm(), ch = []; seats.forEach(s => { const a = before[s], b = ptKidOf(F, s); if (a && b && (a.sid !== b.sid || b.stage > a.stage)) ch.push({ s, a, b }); }); if (ch.length) ptEvoShow(ch, F); else if (tries < 5) setTimeout(look, 700); };
+  setTimeout(look, 900); }
+function ptEvoShow(ch, F) { try { PTM.evo = PTM.evo || {}; ch = ch.filter(x => { const key = x.b.sid + ':' + x.b.stage; if (PTM.evo[x.s] === key) return false; PTM.evo[x.s] = key; return true; }); if (!ch.length || !addMode) return;
+  const old = document.getElementById('ptEvo'); if (old) old.remove(); const sk = state.settings.skin || 'classic', pet = sk === 'classic' || sk === 'pastel' ? ptT('小魚', 'fish') : ptT('小夥伴', 'pet');
+  const who = s => { const n = F.names && F.names[s]; return pad(s) + (n ? ' ' + escapeHTML(String(n)) : ptT(' 號', '')); }, d = document.createElement('div'); d.id = 'ptEvo';
+  if (ch.length === 1) { const x = ch[0], pi = ptPet(x.s) || {}, img = pi.img || '', nm = pi.name ? escapeHTML(String(pi.name)) : '';
+    const title = x.a.sid !== x.b.sid ? (nm ? ptT(`進化成「${nm}」！`, `Evolved into ${nm}!`) : ptT('進化了！', 'Evolved!')) : (nm ? ptT(`「${nm}」長大了！`, `${nm} grew up!`) : ptT('長大了！', 'Grew up!'));
+    d.innerHTML = (img ? `<span><img src="${img}" alt=""></span>` : '') + `<div><small>${ptT(`${who(x.s)}的${pet}`, `No. ${who(x.s)}'s ${pet}`)}</small><b>${title}</b></div>`; }
+  else { const list = ch.slice(0, 10).map(x => pad(x.s)).join('、') + (ch.length > 10 ? '…' : ''); d.innerHTML = `<div><small>${ptT('剛剛加點之後', 'After those points')}</small><b>${ptT(`有 ${ch.length} 位同學的${pet}進化了！`, `${ch.length} ${pet}s evolved!`)}</b><em>${list}${ptT(' 號', '')}</em></div>`; }
+  $('#roster').appendChild(d); try { Sound.fanfare && Sound.fanfare(); } catch (e) {} setTimeout(() => { if (d.parentNode) d.remove(); }, 3450); } catch (e) {} }
 function ptNavSync() { try { const me = document.getElementById('navMe'), fd = document.querySelector('#bottomNav [data-nav="feed"]'), on = addMode && curScreen === 'feed'; if (me) me.classList.toggle('on', on); if (fd && on) fd.classList.remove('on'); else if (fd && curScreen === 'feed' && !fixIs()) fd.classList.add('on'); } catch (e) {} }
 async function ptOpen() { Sound.init(); if (!(await tpinAsk('個人加點'))) { meOpen(); return; } try { fixToTask(); } catch (e) {} if (curScreen !== 'feed') setScreen('feed'); setAddMode(true); }
 function ptFishGo(nav) { meOpen(); const t0 = Date.now(); (function go() { try { const f = document.querySelector('#meView iframe[data-ov="me"]'), w = f && f.contentWindow; if (w && typeof w.cdFishGo === 'function' && w.cdFishGo(nav)) return; } catch (e) {} if (Date.now() - t0 < 15000) setTimeout(go, 250); })(); }
@@ -10095,7 +10112,7 @@ html.lang-en #tabs.has-fix .tab svg{width:17px;height:17px}
 
 /* === 個人加點・座號頁 === */
 #roster.add-mode .roster-head,#roster.add-mode #bcHwBar{display:none!important}
-#roster .add-banner{position:static;left:auto;right:auto;top:auto;height:auto;min-height:52px;margin:0 0 16px;padding:6px 8px;gap:7px;row-gap:8px;flex-wrap:wrap;border:0;border-radius:16px;background:rgba(242,182,93,.17)}
+#roster .add-banner{position:static;left:auto;right:auto;top:auto;height:auto;min-height:52px;margin:0 0 16px;padding:3px 0 3px 6px;gap:6px;row-gap:8px;flex-wrap:wrap;border:0;border-radius:16px;background:rgba(242,182,93,.17)}
 #ui.portrait #roster .add-banner{left:auto;right:auto;top:auto}
 #addBanner [hidden]{display:none!important}
 #roster .add-banner > button{height:40px;margin:0;padding:0 13px 0 11px;border:0;border-radius:11px;background:rgba(0,0,0,.22);color:#FFE2A8;font:500 16px var(--sans);letter-spacing:.05em;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;flex:none}
@@ -10105,15 +10122,16 @@ html.lang-en #tabs.has-fix .tab svg{width:17px;height:17px}
 #roster .add-banner > button.open{background:rgba(0,0,0,.42)}
 #roster .add-banner > button.go{background:linear-gradient(180deg,#EDBB66,#DDA046);color:#3a2204;font-weight:700}
 #roster .add-banner > button.go:hover{filter:brightness(1.07)}
+#roster .add-banner > #ptMore{height:44px;padding:0 11px 0 9px;border-radius:12px;font-size:16px;gap:5px}
+#roster .add-banner > #ptMore svg{width:19px;height:19px}
 #roster .add-banner > button.go .go-ar{font:700 18px var(--sans);font-style:normal;opacity:.7}
 #roster .add-banner > #ptGo{background:#F2B65D;color:#3a2204;font-weight:700}
 #roster .pt-seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:rgba(0,0,0,.22);flex:none}
-#roster .pt-seg button{height:34px;margin:0;padding:0 9px;border:0;border-radius:9px;background:transparent;color:#FFE9C4;font:500 15px var(--sans);letter-spacing:.03em;cursor:pointer;white-space:nowrap}
+#roster .pt-seg button{height:34px;margin:0;padding:0 8px;border:0;border-radius:9px;background:transparent;color:#FFE9C4;font:500 15px var(--sans);letter-spacing:.03em;cursor:pointer;white-space:nowrap}
 #roster .pt-seg button:hover{background:rgba(255,255,255,.1)}
 #roster .pt-seg button.on{background:#F2B65D;color:#3a2204;font-weight:700}
 #ptHint:empty{display:none}
 #roster .add-banner > #addUndo{margin-left:auto}
-#roster .add-banner .rh-mode small{display:none}
 #ptHint{flex:0 1 auto;min-width:0;font-size:14px;letter-spacing:.03em;color:rgba(255,236,200,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #roster.add-mode #seatGrid .seat{overflow:visible}
 #seatGrid .seat .pt-td{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);height:21px;padding:0 8px;border-radius:11px;background:#F2B65D;color:#3a2204;font:700 12.5px var(--sans);font-style:normal;letter-spacing:0;display:inline-flex;align-items:center;white-space:nowrap;z-index:3;pointer-events:none}
@@ -10130,8 +10148,27 @@ html.t-pastel #ptPop > span{background:linear-gradient(180deg,#a9dfd5,#74c2b8)}
 #ptPop b{display:block;font:700 21px var(--sans);letter-spacing:.03em}
 #ptPop small{display:block;font:500 13.5px var(--sans);opacity:.8}
 @media (prefers-reduced-motion:reduce){#ptPop{animation:none}}
+/* 訂正頁上面那塊有三行字，收緊一點才不會被下面的座號框蓋到 */
+#ui:not(.portrait) #scr-feed:has(#roster.bcmode) #feedHead{padding-top:14px;padding-bottom:12px}
+/* 馬卡龍：上面那塊因為緞帶往下移了 32px，任務魚和座號框也跟著往下移，才不會疊在一起 */
+html.t-pastel #ui:not(.portrait) #feedTankPanel{top:182px}
+html.t-pastel #ui:not(.portrait) #roster,html.t-pastel #ui:not(.portrait) #roster.rows4,html.t-pastel #ui:not(.portrait) #roster.bcmode{top:444px;height:508px}
 #bottomNav #navMe.on{background:linear-gradient(180deg,#EDBB66,#DDA046);color:#3a2204}
 #bottomNav #navMe.on svg{color:#3a2204}
+
+/* === 座號頁：進化提示 === */
+#ptEvo{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);z-index:45;display:flex;align-items:center;gap:22px;padding:22px 36px 22px 24px;border-radius:28px;background:linear-gradient(180deg,#FFF3D2,#F6DFA4);color:#3a2204;box-shadow:0 0 0 6px rgba(242,182,93,.35),0 24px 60px rgba(0,0,0,.5);pointer-events:none;white-space:nowrap;animation:ptEvo 3.4s ease forwards}
+@keyframes ptEvo{0%{opacity:0;transform:translate(-50%,-50%) scale(.7)}8%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}14%{transform:translate(-50%,-50%) scale(1)}88%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%) scale(1)}}
+#ptEvo > span{width:170px;height:116px;border-radius:20px;background:linear-gradient(180deg,#2b7f93,#17566b);display:grid;place-items:center;flex:none}
+#ptEvo img{max-width:140px;max-height:96px;image-rendering:pixelated}
+html.t-pastel #ptEvo img{image-rendering:auto}
+html.t-pastel #ptEvo > span{background:linear-gradient(180deg,#a9dfd5,#74c2b8)}
+#ptEvo small{display:block;font:600 20px var(--sans);opacity:.8;letter-spacing:.04em}
+#ptEvo b{display:block;font:800 38px var(--sans);letter-spacing:.04em;margin-top:4px}
+#ptEvo em{display:block;font:600 22px var(--sans);font-style:normal;margin-top:6px;opacity:.85;letter-spacing:.06em}
+@media (prefers-reduced-motion:reduce){#ptEvo{animation:none}}
+/* 馬卡龍：下面的工具列固定在左邊，不要首頁在中間、其他頁在左邊 */
+html.t-pastel #ui:not(.portrait) #bottomNav{left:40px!important;transform:none!important}
 </style>
 <script>
 /* 全部用 var／function，放在檔案最後；任何錯誤都只會讓裝飾不見，不影響儀表板。 */
