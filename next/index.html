@@ -134,6 +134,24 @@ html.cd-boot #ui,html.cd-boot #scene,html.cd-boot .christmas-decoration-layer,ht
 #rosterTitle .ms-ar{width:44px;height:48px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid rgba(170,220,230,.22);color:#cfe9ea;font-size:26px;line-height:1;flex:0 0 auto}
 #rosterTitle .ms-cur{height:48px;max-width:420px;padding:0 18px;border-radius:14px;background:rgba(143,217,196,.16);border:1.5px solid #8fd9c4;color:#eafaf6;display:flex;align-items:center;gap:12px;min-width:0}
 #rosterTitle .ms-cur.bc{border-color:#F2B65D;background:rgba(242,182,93,.14)}
+.ms-chips{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto}
+#ui.portrait .ms-chips{flex:0 0 auto}#ui.portrait .ms-chip{flex:0 0 auto}
+.ms-chip{height:48px;max-width:260px;padding:0 14px;border:0;border-radius:14px;background:rgba(255,255,255,.08);color:#eafaf6;display:flex;align-items:center;gap:8px;flex:0 1 auto;min-width:120px;letter-spacing:.02em;cursor:pointer}
+.ms-chip.more{min-width:0;flex:0 0 auto}
+.ms-chip b{font-size:21px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rosterTitle .ms-chip span{font:600 16px var(--mono,monospace);letter-spacing:0;margin-left:0;color:inherit;vertical-align:0;white-space:nowrap;padding:2px 8px;border-radius:9px;background:rgba(255,255,255,.1)}
+#ui #roster.panel .roster-head #rosterTitle{flex:0 1 auto;min-width:0;max-width:100%}
+html #ui.portrait #roster.panel .roster-head #rosterTitle{flex:1 1 100%;max-width:100%;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+html #ui.portrait #roster.panel .roster-head #rosterTitle::-webkit-scrollbar{display:none}
+.ms-chip em{font-style:normal;font-size:13px;opacity:.7}
+.ms-chip.on{background:linear-gradient(180deg,#8be4cd,#5fc2ab);color:#05282c}
+#rosterTitle .ms-chip.on span{background:rgba(5,40,44,.16)}
+.ms-chip.more{background:rgba(0,0,0,.25)}
+.ms-chips.bc .ms-chip{background:rgba(242,182,93,.14);color:#ffe2b0}
+.ms-chips.bc .ms-chip.on{background:linear-gradient(180deg,#ffd58f,#f5b651);color:#3a2a08}
+#rosterTitle .ms-chips.bc .ms-chip.on span{background:rgba(58,42,8,.16)}
+html.t-jungle .ms-chips:not(.bc) .ms-chip.on{background:linear-gradient(180deg,#8df8b4,#40f381);color:#07110c}
+html.t-ice .ms-chips:not(.bc) .ms-chip.on{background:linear-gradient(180deg,#c4ecff,#7cc8f0);color:#0b2a4a}
 #rosterTitle .ms-cur b{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #rosterTitle .ms-cur span{font:600 17px var(--mono,monospace);opacity:.8;white-space:nowrap}
 #rosterTitle .ms-all{display:none;height:48px;padding:0 14px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(170,220,230,.22);color:#dff3f3;font-size:17px;white-space:nowrap;flex:0 0 auto}
@@ -6814,6 +6832,19 @@ function msOrder() { const vis = state.missions.map((m, i) => i).filter(i => !st
 function msDone(i) { const m = state.missions[i]; return i === state.missionIdx ? doneCount() : m.checked.filter(n => n <= N && !isEmptySeat(n) && !isAbsent(n)).length; }
 /* 任務和訂正分成兩類：上方先選「全班任務｜訂正」，‹ › 和「全部」都只在同一類裡切換，顏色也分開（任務綠、訂正橘） */
 var msLastTask = -1;
+/* 標題列的任務／作業：一顆一顆排出來，點了就切換 */
+const MS_CHIP_MAX = 5;
+function msChipsHTML(isBc, list, sel, A) {
+  let items;
+  if (isBc) items = (list || []).map(x => ({ k: x.key, on: x === sel, t: x.label, c: `${bcFixDone(x)}/${bcOweSeats(x).length}` }));
+  else items = msOrder().filter(i => !state.missions[i].bc && (!state.missions[i].idle || i === state.missionIdx)).map(i => ({ k: i, on: i === state.missionIdx, t: i === state.missionIdx ? (state.homework.title || state.missions[i].title || '任務') : (state.missions[i].title || '任務'), c: `${msDone(i)}/${A}` }));
+  if (!items.length) return `<button type="button" class="ms-cur ${isBc ? 'bc' : ''}" data-mspanel="1" title="${isBc ? '看全部要訂正的作業' : '看全部任務'}"><b>${isBc ? '沒有要訂正的' : '任務'}</b><em>▾</em></button>`;
+  let show = items; const total = items.length;
+  if (total > MS_CHIP_MAX) { show = items.slice(0, MS_CHIP_MAX); const cur = items.find(x => x.on); if (cur && !show.includes(cur)) show[MS_CHIP_MAX - 1] = cur; }
+  const attr = isBc ? 'data-mbchip' : 'data-mchip';
+  return `<div class="ms-chips ${isBc ? 'bc' : ''}">` + show.map(x => `<button type="button" class="ms-chip ${x.on ? 'on' : ''}" ${attr}="${escapeHTML(String(x.k))}"${x.on ? ` title="${isBc ? '看全部要訂正的作業' : '看全部任務'}"` : ''}><b>${escapeHTML(x.t)}</b><span>${x.c}</span>${x.on ? '<em>▾</em>' : ''}</button>`).join('')
+    + (total > show.length ? `<button type="button" class="ms-chip more" data-mspanel="1" title="${isBc ? '看全部要訂正的作業' : '看全部任務'}"><b>全部</b><span>${total}</span><em>▾</em></button>` : '') + '</div>';
+}
 function renderMissionTabs() {
   ensureMissions(); const A = presentN(), ord = msOrder();
   $('#roster').classList.toggle('multi', ord.length > 1); $('#roster').classList.toggle('bcmode', isBcCur());
@@ -6827,7 +6858,8 @@ function renderMissionTabs() {
   try { navFixSync(); } catch (e) {}
   const seg = (bcN >= 0 || state.settings.bcShow) && !fixHas() ? `<div class="ms-seg"><button type="button" data-mscat="task" class="${isBc ? '' : 'on'}">全班任務 <i>${nT}</i></button><button type="button" data-mscat="bc" class="bc ${isBc ? 'on' : ''}">訂正 <i class="${bcN > 0 ? '' : 'z'}">${Math.max(0, bcN)}</i></button></div>` : '';
   if (idle) { $('#rosterTitle').innerHTML = seg + '<span class="ms-empty">任務清光光 🎉</span><button type="button" class="ms-addbig" data-madd="1">＋ 新增任務</button>'; if (document.getElementById('msPanel')) msPanelRender(); return; }
-  $('#rosterTitle').innerHTML = seg + `${more ? '<button type="button" class="ms-ar" data-msnav="-1" title="上一個">‹</button>' : ''}<button type="button" class="ms-cur ${isBc ? 'bc' : ''}" data-mspanel="1" title="${isBc ? '看全部要訂正的作業' : '看全部任務'}"><b>${escapeHTML(name)}</b><span>${ct}</span><em>▾</em></button>${more ? '<button type="button" class="ms-ar" data-msnav="1" title="下一個">›</button>' : ''}${!isBc && nT < MISSION_MAX ? '<button type="button" class="ms-ar ms-plus" data-madd="1" title="新增一個全班任務">＋</button>' : ''}`;
+  $('#rosterTitle').innerHTML = seg + msChipsHTML(isBc, list, sel, A) + (!isBc && nT < MISSION_MAX ? '<button type="button" class="ms-ar ms-plus" data-madd="1" title="新增一個全班任務">＋</button>' : '');
+  try { const tt = $('#rosterTitle'), on = tt.querySelector('.ms-chip.on'); if (on && tt.scrollWidth > tt.clientWidth + 2) { const l = on.offsetLeft - tt.offsetLeft; if (l < tt.scrollLeft || l + on.offsetWidth > tt.scrollLeft + tt.clientWidth) tt.scrollLeft = Math.max(0, l - 12); } } catch (e) {}
   if (document.getElementById('msPanel')) msPanelRender();
 }
 /* 打卡／訂正分兩頁：下方選單的「訂正」 */
@@ -8814,6 +8846,8 @@ $('#bcReg').addEventListener('click', async () => { Sound.init(); if (await tpin
     const ct = e.target.closest('[data-mscat]'); if (ct) { msCat(ct.dataset.mscat); return; }
     const nv = e.target.closest('[data-msnav]'); if (nv) { msPanelClose(); msNav(+nv.dataset.msnav); return; }
     if (e.target.closest('[data-madd]')) { msPanelClose(); addMission(); return; }
+    const ch = e.target.closest('[data-mchip]'); if (ch) { const k = +ch.dataset.mchip; if (k === state.missionIdx) msPanelOpen(); else { msPanelClose(); switchMission(k); } return; }
+    const bh = e.target.closest('[data-mbchip]'); if (bh) { let cur = null; try { cur = bcSelHw(); } catch (er) {} if (cur && cur.key === bh.dataset.mbchip) msPanelOpen(); else { msPanelClose(); bcSelect(bh.dataset.mbchip); } return; }
     if (e.target.closest('[data-mspanel]')) msPanelOpen();
   });
   $('#roster').addEventListener('click', e => {
