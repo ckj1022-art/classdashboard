@@ -10205,6 +10205,11 @@ html #ui.portrait #scr-feed #roster{top:742px;height:calc(var(--sh) - 968px)}
 #ui.portrait #roster.big-p .seat{width:96px;height:96px;font-size:34px}
 #ui.portrait #seatGrid .seat .ring{width:calc(100% + 14px);height:calc(100% + 14px)}
 }
+
+#meView.bcbar iframe[data-ov="bc"]{top:calc(46px + env(safe-area-inset-top,0px));height:calc(100% - 46px - env(safe-area-inset-top,0px))}
+#meView.bcbar #meX{top:calc(6px + env(safe-area-inset-top,0px))!important;left:calc(8px + env(safe-area-inset-left,0px));right:auto!important;bottom:auto!important;width:auto!important;height:34px!important;padding:0 14px 0 12px;border:0;border-radius:17px;background:rgba(255,255,255,.14);box-shadow:none;font-size:15px!important;display:flex;align-items:center;gap:6px;color:#f1f5f4}
+#meView.bcbar #meX:hover{background:rgba(255,255,255,.24)}
+#meView.bcbar #meX::after{content:attr(aria-label);font-weight:600;letter-spacing:.04em}
 </style>
 <script>
 /* 全部用 var／function，放在檔案最後；任何錯誤都只會讓裝飾不見，不影響儀表板。 */
@@ -11232,7 +11237,7 @@ try { document.fonts.load('16px RayIcon', '🏁'); } catch (e) {}
 var OV = { cur: '' };
 var OV_SRC = { me: 'fish/?b=1228', bc: /github\.io$|^localhost$/.test(location.hostname) ? '/bubblecheck/next/' : 'https://ckj1022-art.github.io/bubblecheck/next/' };
 var OV_TITLE = { get me() { var k = state.settings.skin; return '個人：個別加分與' + (k === 'dragon' ? '飛行比賽' : k === 'jungle' ? '草原賽跑' : '游泳比賽'); }, bc: '訂正板 Bubble Check' };
-function ovHideGacha(f) {   // 訂正板：拿掉「扭蛋夥伴」（工具列按鈕、抽扭蛋提示、扭蛋視窗），其他功能不動
+function ovHideGacha(f) { return; /* 貓貓狗狗（扭蛋夥伴、小屋）加回來：不再藏 */   // 訂正板：拿掉「扭蛋夥伴」（工具列按鈕、抽扭蛋提示、扭蛋視窗），其他功能不動
   try { var w = f.contentWindow, d = f.contentDocument; if (!d || w.__cdNoGacha) return; w.__cdNoGacha = true;
     var st = d.createElement('style'); st.textContent = 'div:has(> [data-gacha]),[data-gacha],button[title="扭蛋夥伴"],button[data-cdh="g"],.cd-no-gacha,div:has(> div > div > button[title^="小屋"]),div:has(> div > div > button[data-cdh="r"]){display:none!important}';   /* 連同夥伴住的那一塊（小屋、貓咪）一起拿掉，下面的內容往上切齊 */ (d.head || d.documentElement).appendChild(st);
     var sweep = function () { d.querySelectorAll('button:not(.cd-no-gacha)').forEach(function (b) { var t = (b.textContent || '') + (b.getAttribute('aria-label') || '') + (b.title || ''); if (t.indexOf('扭蛋') >= 0 || /capsule/i.test(t)) b.classList.add('cd-no-gacha'); }); };
