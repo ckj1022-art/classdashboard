@@ -170,6 +170,7 @@
 ["已備份過","Backed up"],
 ["訂正板已開啟","Correction board on"],
 ["訂正板未開啟","Correction board off"],
+["訂正：看誰還沒訂正好，訂正好的同學來點座號","Corrections: see who still owes one; students tap their seat when done"],
 ["班級儀表板","Class Dashboard"],
 ["讀取中…","Loading…"],
 ["Design by Ray Chen／陳耿睿","Design by Ray Chen"],

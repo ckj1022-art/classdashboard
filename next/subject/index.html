@@ -206,7 +206,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=0c64f97f'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=d0934ec5'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板・科任版</title>
 <link rel="icon" type="image/svg+xml" href="../logo/icon.svg">
@@ -1027,6 +1027,10 @@ body.bpmf #nbbList.vt li span.upr,body.bpmf #nbbList.vt li span.tcy{font-family:
 
 #ui:not(.portrait) #marquee{left:calc(var(--navr, 720px) + 24px)}
 #bottomNav .nav-n{position:absolute;top:4px;right:8px;min-width:24px;height:24px;padding:0 6px;box-sizing:border-box;border-radius:12px;background:#ffd98a;color:#3a2a08;font:800 15px/24px var(--mono);text-align:center;letter-spacing:0}#bottomNav .nav-n[hidden]{display:none}
+#bottomNav .nav-fix[hidden]{display:none}
+#ui.portrait #bottomNav.n10 .nav-btn{width:70px}html.lang-en #ui.portrait #bottomNav.n10 .tip{font-size:11px;letter-spacing:0}html.lang-en #ui.portrait #bottomNav.n10 #navNtf .tip{font-size:9.500px}
+#bottomNav .nav-fix.on{background:linear-gradient(180deg,#ffd58f,#f5b651);color:#3a2a08;box-shadow:0 8px 24px rgba(245,182,81,.3)}
+#bottomNav .nav-fix .nav-n{background:#f5b651}#bottomNav .nav-fix.on .nav-n{background:#3a2a08;color:#ffd58f}
 #ui.portrait #bottomNav{gap:4px}#ui.portrait #bottomNav .nav-btn{width:80px}
 html.lang-en #navNtf .tip{font-size:12px;letter-spacing:0}   /* 下方選單多了「個人加點」，公告列往右讓一點 */
 /* 打卡區上方：按鈕統一成同一種玻璃按鈕（只有「個人加點」金色、「清除任務」紅字）；進度條可伸縮，讓任務切換鈕不被擠扁 */
@@ -2537,6 +2541,7 @@ html:not(.t-pastel) .ic-p,html:not(.t-pastel) .brand .en .rib,html:not(.t-pastel
   <nav id="bottomNav" class="chrome pe">
     <button class="nav-btn on" data-nav="home"><i data-ic="home"></i><span class="tip">首頁</span></button>
     <button class="nav-btn" data-nav="feed"><i data-ic="check"></i><span class="tip">任務打卡</span></button>
+    <button class="nav-btn nav-fix" id="navFix" type="button" hidden title="訂正：看誰還沒訂正好，訂正好的同學來點座號"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13.500 7.500l3 3"/></svg><span class="tip">訂正</span><b class="nav-n" id="navFixN" hidden></b></button>
     <button class="nav-btn nav-me" id="navMe" type="button"><i data-ic="star"></i><span class="tip">個人加點</span></button>
     <button class="nav-btn" data-nav="fish"><i data-ic="fish"></i><span class="tip">全班魚群</span></button>
     <button class="nav-btn" data-nav="dex"><i data-ic="book"></i><span class="tip">魚種圖鑑</span></button>
@@ -5989,7 +5994,7 @@ function setScreen(s) {
   if (s !== 'home' && nbZoomed) setNbZoom(false);
   curScreen = s; if (s !== 'home' && Noise.on) Noise.stop(); if (addMode && s !== 'feed') setAddMode(false); setTimeout(rememberView, 0); setTimeout(placeMarqueeSoon, 0); if (s !== 'home' && zoomed) setZoom(false);
   SCREENS.forEach(k => document.getElementById('scr-' + k).classList.toggle('active', k === s));
-  document.querySelectorAll('#bottomNav [data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === s));
+  document.querySelectorAll('#bottomNav [data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === s)); try { navFixSync(); } catch (e) {}
   closeFishCard();
   if (s === 'feed') renderRoster(); else refreshSheets();
   updateBand(); try { herdPause(); } catch (e) {}
@@ -6086,8 +6091,8 @@ document.addEventListener('keydown', e => { if (!NTF.open) return; const pm = do
 function ntfBtn() { const b = document.getElementById('ntfBtn'); if (!b) return; let n = 0; try { n = ntfCount(); } catch (e) {} if (b.hidden !== !n) b.hidden = !n;
   const d = document.getElementById('navNtfN'); if (d) { const t = n ? String(n) : ''; if (d.textContent !== t) d.textContent = t; if (d.hidden !== !n) d.hidden = !n; } }
 /* 下方選單的實際右邊界 → 公告欄從那裡開始（選單有幾格、中英文都不會互相蓋到） */
-function navFit() { try { const nv = document.getElementById('bottomNav'), u = document.getElementById('ui'); if (!nv || !u || !nv.offsetWidth) return; const r = nv.offsetLeft + nv.offsetWidth + 'px'; if (u.style.getPropertyValue('--navr') !== r) u.style.setProperty('--navr', r); } catch (e) {} }
-setInterval(() => { try { ntfBtn(); navFit(); } catch (e) {} }, 3000); setTimeout(() => { try { ntfBtn(); navFit(); } catch (e) {} }, 600); window.addEventListener('resize', () => setTimeout(navFit, 50));
+function navFit() { try { const nv = document.getElementById('bottomNav'), u = document.getElementById('ui'); if (!nv || !u || !nv.offsetWidth) return; nv.classList.toggle('n10', [...nv.children].filter(e => e.classList.contains('nav-btn') && !e.hidden).length >= 10); const r = nv.offsetLeft + nv.offsetWidth + 'px'; if (u.style.getPropertyValue('--navr') !== r) u.style.setProperty('--navr', r); } catch (e) {} }
+setInterval(() => { try { ntfBtn(); navFixSync(); navFit(); } catch (e) {} }, 3000); setTimeout(() => { try { ntfBtn(); navFit(); } catch (e) {} }, 600); window.addEventListener('resize', () => setTimeout(navFit, 50));
 function renderFeedHead() {
   ntfBtn();
   const c = doneCount(), sec = $('#scr-feed'), tp = $('#feedTankPanel');
@@ -6933,11 +6938,21 @@ function renderMissionTabs() {
   const name = isBc ? (sel ? sel.label : '沒有要訂正的') : (state.homework.title || cur.title || '任務');
   const ct = isBc ? (sel ? `訂正好 ${bcFixDone(sel)}/${bcOweSeats(sel).length}` : '') : `${msDone(state.missionIdx)}/${A}`;
   const more = isBc ? list.length > 1 : nT > 1;
-  const seg = bcN >= 0 || state.settings.bcShow ? `<div class="ms-seg"><button type="button" data-mscat="task" class="${isBc ? '' : 'on'}">全班任務 <i>${nT}</i></button><button type="button" data-mscat="bc" class="bc ${isBc ? 'on' : ''}">訂正 <i class="${bcN > 0 ? '' : 'z'}">${Math.max(0, bcN)}</i></button></div>` : '';
+  try { navFixSync(); } catch (e) {}
+  const seg = (bcN >= 0 || state.settings.bcShow) && !fixHas() ? `<div class="ms-seg"><button type="button" data-mscat="task" class="${isBc ? '' : 'on'}">全班任務 <i>${nT}</i></button><button type="button" data-mscat="bc" class="bc ${isBc ? 'on' : ''}">訂正 <i class="${bcN > 0 ? '' : 'z'}">${Math.max(0, bcN)}</i></button></div>` : '';
   if (idle) { $('#rosterTitle').innerHTML = seg + '<span class="ms-empty">任務清光光 🎉</span><button type="button" class="ms-addbig" data-madd="1">＋ 新增任務</button>'; if (document.getElementById('msPanel')) msPanelRender(); return; }
   $('#rosterTitle').innerHTML = seg + `${more ? '<button type="button" class="ms-ar" data-msnav="-1" title="上一個">‹</button>' : ''}<button type="button" class="ms-cur ${isBc ? 'bc' : ''}" data-mspanel="1" title="${isBc ? '看全部要訂正的作業' : '看全部任務'}"><b>${escapeHTML(name)}</b><span>${ct}</span><em>▾</em></button>${more ? '<button type="button" class="ms-ar" data-msnav="1" title="下一個">›</button>' : ''}${!isBc && nT < MISSION_MAX ? '<button type="button" class="ms-ar ms-plus" data-madd="1" title="新增一個全班任務">＋</button>' : ''}`;
   if (document.getElementById('msPanel')) msPanelRender();
 }
+/* 打卡／訂正分兩頁：下方選單的「訂正」 */
+function fixHas() { try { return bcTaskOn() && (state.missions || []).some(x => x && x.bc); } catch (e) { return false; } }   // 訂正打卡有開、而且真的有訂正那一筆，才分頁
+function fixIs() { try { const c = state.missions[state.missionIdx]; return !!(c && c.bc); } catch (e) { return false; } }
+function fixOweN() { try { const d = bcData(), cls = d && d.classes.length ? bcFilt(bcPickCur(d)) : null, gs = cls ? bcGroups(cls) : []; return new Set(gs.flatMap(g => g.seats)).size; } catch (e) { return 0; } }
+function fixToTask() { try { if (fixHas() && fixIs()) msCat('task'); } catch (e) {} }   // 從「任務打卡」進來：一律先看全班任務
+function navFixSync() { const b = document.getElementById('navFix'); if (!b) return; const has = fixHas(); if (b.hidden !== !has) { b.hidden = !has; try { navFit(); } catch (e) {} }
+  const feed = document.querySelector('#bottomNav [data-nav="feed"]'), onFeed = curScreen === 'feed', bc = has && fixIs();
+  b.classList.toggle('on', onFeed && bc); if (feed) feed.classList.toggle('on', onFeed && !bc);
+  const n = has ? fixOweN() : 0, d = document.getElementById('navFixN'); if (d) { const t = n ? String(n) : ''; if (d.textContent !== t) d.textContent = t; if (d.hidden !== !n) d.hidden = !n; } }
 function msCat(c) {
   if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; } msPanelClose();
   if (c === 'bc') { if (!bcTaskOn()) { bcTaskSet(true); return; } const k = state.missions.findIndex(m => m.bc); if (k >= 0 && k !== state.missionIdx) switchMission(k); return; }
@@ -8574,7 +8589,7 @@ function renderBc() {
   if (!on) return;
   const d = bcData(), cls = d && d.classes.length ? bcFilt(bcPickCur(d)) : null, gs = cls ? bcGroups(cls) : [], n = new Set(gs.flatMap(g => g.seats)).size, live = bcCloud.status === 'live';
   const vw = bcView(); document.querySelectorAll('#bcSeg button').forEach(b => { b.classList.toggle('on', b.dataset.v === vw); b.setAttribute('aria-checked', b.dataset.v === vw); });
-  const bd = $('#bcBadge'); bd.textContent = n; bd.classList.toggle('on', n > 0 && state.settings.rightTab !== 'bc');
+  const bd = $('#bcBadge'); bd.textContent = n; bd.classList.toggle('on', n > 0 && state.settings.rightTab !== 'bc'); try { navFixSync(); } catch (e) {}
   $('#bcClass').textContent = cls ? (cls.name || '待訂正') + (d.classes.length > 1 ? ' ▾' : '') : '作業訂正';
   $('#bcTotal').textContent = n ? `${n} 人還沒訂正完` : '';
   $('#bcSrc').textContent = live ? '雲端同步中' : bcCloud.code ? BC_ST[bcCloud.status] + (readBc() ? '，先顯示這台電腦的資料' : '') : readBc() ? '這台電腦的 Bubble Check' : '';
@@ -8764,7 +8779,7 @@ function onCenterClick(e) {
     case 'cReset': Timer.reset(); break;
     case 'cAdj': Timer.adjust(+b.dataset.v * 60000); break;
     case 'cAgain': Timer.begin(state.timer.kind); break;
-    case 'openFeed': setScreen('feed'); break;
+    case 'openFeed': fixToTask(); setScreen('feed'); break;
   }
 }
 
@@ -9072,7 +9087,8 @@ $('#bcReg').addEventListener('click', async () => { Sound.init(); if (await tpin
     if (e.target.closest('[data-act=sellAll]')) sellAll(); else if (e.target.closest('[data-act=restAll]')) restAll(); else if (e.target.closest('[data-act=callAll]')) callAll(); });
   $('#ambVol').addEventListener('input', e => Ambient.setVol(e.target.value / 100));
   // 導覽
-  document.querySelectorAll('#bottomNav [data-nav]').forEach(b => b.addEventListener('click', () => { Sound.init(); setScreen(b.dataset.nav); }));
+  document.querySelectorAll('#bottomNav [data-nav]').forEach(b => b.addEventListener('click', () => { Sound.init(); if (b.dataset.nav === 'feed') fixToTask(); setScreen(b.dataset.nav); }));
+  $('#navFix').addEventListener('click', () => { Sound.init(); try { msCat('bc'); } catch (e) {} if (curScreen !== 'feed') setScreen('feed'); else navFixSync(); });
   $('#gearBtn').addEventListener('click', () => { Sound.init(); openDrawer(); });
   $('#btnEye').addEventListener('click', () => setHidden(true));
   $('#tankChip').addEventListener('click', e => { e.stopPropagation(); toggleClassMenu(); });
