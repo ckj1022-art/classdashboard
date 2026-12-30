@@ -5681,7 +5681,13 @@ function ptEvoShow(ch, F) { try { PTM.evo = PTM.evo || {}; ch = ch.filter(x => {
     d.innerHTML = (img ? `<span><img src="${img}" alt=""></span>` : '') + `<div><small>${ptT(`${who(x.s)}的${pet}`, `No. ${who(x.s)}'s ${pet}`)}</small><b>${title}</b></div>`; }
   else { const list = ch.slice(0, 10).map(x => pad(x.s)).join('、') + (ch.length > 10 ? '…' : ''); d.innerHTML = `<div><small>${ptT('剛剛加點之後', 'After those points')}</small><b>${ptT(`有 ${ch.length} 位同學的${pet}進化了！`, `${ch.length} ${pet}s evolved!`)}</b><em>${list}${ptT(' 號', '')}</em></div>`; }
   $('#roster').appendChild(d); try { Sound.fanfare && Sound.fanfare(); } catch (e) {} setTimeout(() => { if (d.parentNode) d.remove(); }, 3450); } catch (e) {} }
-function ptNavSync() { try { const me = document.getElementById('navMe'), fd = document.querySelector('#bottomNav [data-nav="feed"]'), on = addMode && curScreen === 'feed'; if (me) me.classList.toggle('on', on); if (fd && on) fd.classList.remove('on'); else if (fd && curScreen === 'feed' && !fixIs()) fd.classList.add('on'); } catch (e) {} }
+/* 上面那排分頁跟著畫面走：首頁放回中間那塊上面，打卡頁掛在打卡頁上；位置由同一份樣式決定，所以不會位移 */
+function tabsMark() { try { const T = document.getElementById('tabs'); if (!T) return; const feed = curScreen === 'feed', m = state.mode === 'pomodoro' ? 'focus' : state.mode, fx = (function () { try { return fixIs(); } catch (e) { return false; } })();
+  T.querySelectorAll('.tab').forEach(b => { if (b.classList.contains('go')) b.dataset.go = '1'; let on; if (feed) on = b.id === 'tabMe' ? addMode : b.id === 'tabFix' ? (!addMode && fx) : b.dataset.tab === 'homework' ? (!addMode && !fx) : false; else on = !!b.dataset.tab && b.dataset.tab === m && b.dataset.tab !== 'homework';
+    b.classList.toggle('on', !!on); if (b.dataset.go) b.classList.toggle('go', !on); }); } catch (e) {} }
+function tabsPlace() { try { const T = document.getElementById('tabs'), cp = document.getElementById('centerPanel'), fd = document.getElementById('scr-feed'); if (!T || !cp || !fd) return;
+  if (curScreen === 'feed') { if (T.parentNode !== fd) fd.appendChild(T); } else if (curScreen === 'home') { if (T.parentNode !== cp.parentNode) cp.parentNode.insertBefore(T, cp); } tabsMark(); } catch (e) {} }
+function ptNavSync() { try { tabsMark(); } catch (e) {} try { const me = document.getElementById('navMe'), fd = document.querySelector('#bottomNav [data-nav="feed"]'), on = addMode && curScreen === 'feed'; if (me) me.classList.toggle('on', on); if (fd && on) fd.classList.remove('on'); else if (fd && curScreen === 'feed' && !fixIs()) fd.classList.add('on'); } catch (e) {} }
 async function ptOpen() { Sound.init(); if (!(await tpinAsk('個人加點'))) { meOpen(); return; } try { fixToTask(); } catch (e) {} if (curScreen !== 'feed') setScreen('feed'); setAddMode(true); }
 function ptFishGo(nav) { meOpen(); const t0 = Date.now(); (function go() { try { const f = document.querySelector('#meView iframe[data-ov="me"]'), w = f && f.contentWindow; if (w && typeof w.cdFishGo === 'function' && w.cdFishGo(nav)) return; } catch (e) {} if (Date.now() - t0 < 15000) setTimeout(go, 250); })(); }
 function bumpAdd() { return; /* 座號頁不再 1 分鐘自動跳回打卡 */ clearTimeout(addTimer); addTimer = setTimeout(() => { if (addMode) { setAddMode(false); toast('已自動回到全班打卡'); } }, 60000); }
@@ -7606,7 +7612,7 @@ function fixIs() { try { const c = state.missions[state.missionIdx]; return !!(c
 function fixOweN() { try { const d = bcData(), cls = d && d.classes.length ? bcFilt(bcPickCur(d)) : null, gs = cls ? bcGroups(cls) : []; return new Set(gs.flatMap(g => g.seats)).size; } catch (e) { return 0; } }
 function fixToTask() { try { if (addMode) setAddMode(false); } catch (e) {} try { if (fixHas() && fixIs()) msCat('task'); } catch (e) {} }   // 從「任務打卡」進來：一律先看全班任務
 function tabFixSync() { const t = document.getElementById('tabFix'); if (!t) return; const has = fixHas(), n = has ? fixOweN() : 0, e = document.getElementById('tabFixN'); if (t.hidden !== !has) { t.hidden = !has; document.getElementById('tabs').classList.toggle('has-fix', has); } if (e) { e.hidden = !n; if (e.textContent !== String(n)) e.textContent = n; } }
-function navFixSync() { try { tabFixSync(); } catch (e) {} try { if (addMode && (curScreen !== 'feed' || fixIs())) setAddMode(false); else ptNavSync(); setTimeout(ptNavSync, 0); } catch (e) {} const b = document.getElementById('navFix'); if (!b) return; const has = fixHas(); if (b.hidden !== !has) { b.hidden = !has; try { navFit(); } catch (e) {} }
+function navFixSync() { try { tabFixSync(); } catch (e) {} try { tabsPlace(); } catch (e) {} try { if (addMode && (curScreen !== 'feed' || fixIs())) setAddMode(false); else ptNavSync(); setTimeout(ptNavSync, 0); } catch (e) {} const b = document.getElementById('navFix'); if (!b) return; const has = fixHas(); if (b.hidden !== !has) { b.hidden = !has; try { navFit(); } catch (e) {} }
   const feed = document.querySelector('#bottomNav [data-nav="feed"]'), onFeed = curScreen === 'feed', bc = has && fixIs();
   b.classList.toggle('on', onFeed && bc); if (feed) feed.classList.toggle('on', onFeed && !bc);
   const n = has ? fixOweN() : 0, d = document.getElementById('navFixN'); if (d) { const t = n ? String(n) : ''; if (d.textContent !== t) d.textContent = t; if (d.hidden !== !n) d.hidden = !n; } }
@@ -10169,6 +10175,36 @@ html.t-pastel #ptEvo > span{background:linear-gradient(180deg,#a9dfd5,#74c2b8)}
 @media (prefers-reduced-motion:reduce){#ptEvo{animation:none}}
 /* 馬卡龍：下面的工具列固定在左邊，不要首頁在中間、其他頁在左邊 */
 html.t-pastel #ui:not(.portrait) #bottomNav{left:40px!important;transform:none!important}
+
+/* === 打卡／訂正／個人加點頁：上面保留同一排分頁 === */
+#tabs .tab.on .go-ar{display:none}
+#tabs #tabFix{position:relative;overflow:visible}
+html #ui:not(.portrait) #scr-feed #feedHead{left:280px;width:1360px;top:220px;height:172px;box-sizing:border-box;padding:10px 540px 8px 40px!important;overflow:hidden}
+html #ui:not(.portrait) #scr-feed #feedTankPanel{left:1160px;width:470px;top:230px;height:152px;z-index:3}
+html #ui:not(.portrait) #scr-feed #roster{top:408px;height:544px}
+html.t-pastel #ui:not(.portrait) #scr-feed #feedHead{top:242px}
+html.t-pastel #ui:not(.portrait) #scr-feed #feedTankPanel{top:252px}
+html.t-pastel #ui:not(.portrait) #scr-feed #roster{top:430px;height:522px}
+#ui:not(.portrait) #scr-feed #feedTitle{zoom:.66}
+#ui:not(.portrait) #scr-feed #feedKicker{zoom:.9;margin-bottom:2px}
+#ui:not(.portrait) #scr-feed #feedSub{zoom:.92;margin-top:2px}
+html #ui:not(.portrait) #scr-feed #ntfBtn{right:560px;top:62px}
+/* 訂正頁上面有三行字：再縮一點才放得下 */
+#ui:not(.portrait) #scr-feed:has(#roster.bcmode) #feedTitle{zoom:.56}
+#ui:not(.portrait) #scr-feed:has(#roster.bcmode) #feedSub{zoom:.84;margin-top:0}
+#ui:not(.portrait) #scr-feed:has(#roster.bcmode) #feedKicker{margin-bottom:0}
+/* 手機直拿：那一排放在最上面，下面兩塊往下讓 */
+html #ui.portrait #scr-feed #feedHead{top:246px!important}
+html #ui.portrait #scr-feed #feedTankPanel{top:496px!important}
+/* 手機直拿：座號框原本離任務魚很遠（中間一大塊空白），而且座號很小不好點。座號框往上接在任務魚下面；螢幕夠長的手機，座號放大 */
+html #ui.portrait #scr-feed #roster{top:742px;height:calc(var(--sh) - 968px)}
+@media (max-aspect-ratio: 62/100){
+#ui.portrait #seatGrid{row-gap:22px}
+#ui.portrait #seatGrid .seat{width:120px;height:120px;font-size:44px}
+#ui.portrait #roster.big-p #seatGrid{row-gap:16px}
+#ui.portrait #roster.big-p .seat{width:96px;height:96px;font-size:34px}
+#ui.portrait #seatGrid .seat .ring{width:calc(100% + 14px);height:calc(100% + 14px)}
+}
 </style>
 <script>
 /* 全部用 var／function，放在檔案最後；任何錯誤都只會讓裝飾不見，不影響儀表板。 */
