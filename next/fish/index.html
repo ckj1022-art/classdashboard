@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=bc313cda'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=a686df61'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級魚群・個別加分與游泳比賽</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -1111,6 +1111,24 @@ html.t-pastel #farm .fmCur .sn2{color:#154D52!important;background:rgba(255,255,
 html.t-pastel #farm .fmRs button i{color:#286F76!important}
 html.t-pastel #farm .fmRs button.on i{color:#fff!important}
 /* 其他分頁裡的深色小框：改成藍綠的玻璃 */ html.t-pastel #farm .bpSec,html.t-pastel #farm .fmK{background:rgba(18,66,74,.5)!important;border-color:transparent!important}
+/* 成魚、王者、覺醒的卡片；複選選到的；今天加點的小標；右邊的小按鈕 */ html.t-pastel #farm .fc.s1:not(.cur){border-color:transparent!important}
+html.t-pastel #farm .fc.s2:not(.cur){background:linear-gradient(175deg,#FFF7E0,#F6E4B4)!important;border-color:transparent!important}
+html.t-pastel #farm .fc.s3:not(.cur){background:linear-gradient(175deg,#F5EEFF,#E0D3F3)!important;border-color:transparent!important}
+html.t-pastel #farm .fc.sel:not(.cur){background:linear-gradient(175deg,#E9F6F1,#CDEBE1)!important;border-color:transparent!important}
+html.t-pastel #farm .fc.sel .ck{background:#286F76!important;border-color:transparent!important;color:#fff!important}
+html.t-pastel #farm .fc .td{background:#CFEBE3!important;border-color:transparent!important;color:#154D52!important}
+html.t-pastel #farm .fc:has(.td){border-color:transparent!important}
+html.t-pastel #farm .qpLk button{background:rgba(21,77,82,.09)!important;border-color:transparent!important;color:#154D52!important}
+/* 條列檢視：珍珠白底、一列深一列淺，不用格線 */ html.t-pastel #farm table.fmL{background:linear-gradient(175deg,rgba(245,251,249,.97),rgba(228,241,236,.97))!important;border-color:transparent!important;color:#154D52!important;border-collapse:collapse!important}
+html.t-pastel #farm table.fmL th{color:#3B6F74!important;background:transparent!important;border-color:transparent!important}
+html.t-pastel #farm table.fmL td{color:#154D52!important;background:transparent!important;border-color:transparent!important}
+html.t-pastel #farm table.fmL td b{color:#154D52!important}
+html.t-pastel #farm table.fmL tr:nth-child(even) td{background:rgba(21,77,82,.055)!important}
+html.t-pastel #farm table.fmL tr.cur td{background:#FFE6D6!important}
+html.t-pastel #farm table.fmL tr.sel td{background:#D5EEE5!important}
+/* 深色小區塊裡的說明字要看得到；主要按鈕用同一個珊瑚色 */ html.t-pastel #farm .bpSec .bpNote{color:#D2E8E3!important}
+html.t-pastel #farm .mfBtns button.pri{background:linear-gradient(180deg,#E39590,#D27577)!important;border-color:transparent!important;color:#fff!important}
+html.t-pastel #farm .mfBtns button:not(.pri){background:#EEF7F4!important;border-color:transparent!important;color:#154D52!important}
 </style>
 <script>/* 馬卡龍：跟著班級儀表板的畫風 */(function () { try { var on = false; try { on = parent !== window && parent.document.documentElement.classList.contains('t-pastel'); } catch (e) {} if (!on && parent === window) { try { var s = JSON.parse(localStorage.getItem('aquarium-classroom-v1') || 'null'); on = !!(s && s.settings && s.settings.skin === 'pastel'); } catch (e) {} } if (on) document.documentElement.classList.add('t-pastel'); } catch (e) {} })();</script>
 </head>
@@ -2550,7 +2568,16 @@ function drawSnow(dt){
 const uiOpen = () => PV.on || $('#pm').classList.contains('on') || $('#card').classList.contains('on') || $('#mf').classList.contains('on') || $('#bp').classList.contains('on');
 const MF = { sel:null, slot:null, rel:false, raf:0 };
 function creHi(c){ if (WRL.k === 'o' || c._hi === c.width) return; c.width *= 3; c.height *= 3; c._hi = c.width; c.style.imageRendering = 'auto'; }   // 畫布用 3 倍解析度，畫面上的大小不變
-function spriteTo(cv2, sp, v, pad = 4, hue = 0){   // 把魚圖用最近鄰縮放放進小畫布（靜態）
+function lpImg(sp){ try { if (!sp || sp.cre || WRL.k !== 'o' || !document.documentElement.classList.contains('t-pastel')) return null; const L = lpImg.c || (lpImg.c = {}), key = sp.id; if (key in L) return L[key] && L[key].naturalWidth ? L[key] : null;
+  let u = ''; try { if (parent !== window && typeof parent.cdLpFish === 'function') u = parent.cdLpFish(sp.id === 'proto' ? 0 : sp.no) || ''; } catch (e) {}
+  if (!u){ L[key] = null; return null; } const im = new Image(); L[key] = im; im.onload = lpReady; im.onerror = () => { L[key] = null; }; im.src = u; return im.complete && im.naturalWidth ? im : null; } catch (e) { return null; } }
+function lpReady(){ clearTimeout(lpReady.t); lpReady.t = setTimeout(() => { try { if (document.getElementById('farm').classList.contains('on')) renderFarm(); } catch (e) {} }, 120); }   // 圖載好了：把管理中心重畫一次
+function lpPut(c, im, f, pad, skin){ if (c._hi !== c.width){ c.width *= 3; c.height *= 3; c._hi = c.width; c.style.imageRendering = 'auto'; }
+  const q = c.getContext('2d'), p = (pad || 0) * 3, k = Math.min((c.width - p * 2) / im.naturalWidth, (c.height - p * 2) / im.naturalHeight) * f, w = im.naturalWidth * k, h = im.naturalHeight * k;
+  q.setTransform(1, 0, 0, 1, 0, 0); q.clearRect(0, 0, c.width, c.height); q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high'; q.save();
+  if (skin && skin.gold) q.filter = 'sepia(1) saturate(2.6) hue-rotate(-12deg) brightness(1.05)'; else if (skin && skin.hue) q.filter = `hue-rotate(${skin.hue}deg)`;
+  q.drawImage(im, (c.width - w) / 2, (c.height - h) / 2, w, h); q.restore(); }
+function spriteTo(cv2, sp, v, pad = 4, hue = 0){ { const lp = lpImg(sp); if (lp){ lpPut(cv2, lp, 1, pad, v ? { gold:true } : hue ? { hue } : null); return; } }   // 把魚圖用最近鄰縮放放進小畫布（靜態）
   if (sp.cre) creHi(cv2); const c = cv2.getContext('2d'), img = sp.cre ? creSkin(sp, v ? { gold:true } : { hue }) : v ? goldOf(sp) : hue ? hueOf(sp, hue) : sp.img; if (sp.cre) cv2._re = () => spriteTo(cv2, sp, v, pad, hue); c.clearRect(0, 0, cv2.width, cv2.height); c.imageSmoothingEnabled = !!sp.cre; c.imageSmoothingQuality = 'high';
   if (!img.width) return; if (sp.cre) pad *= 3; const k = Math.min((cv2.width - pad * 2) / img.width, (cv2.height - pad * 2) / img.height), kk = k >= 1 && !sp.cre ? Math.floor(k * 4) / 4 : k;
   c.drawImage(img, Math.round((cv2.width - img.width * kk) / 2), Math.round((cv2.height - img.height * kk) / 2), Math.round(img.width * kk), Math.round(img.height * kk));
@@ -3939,7 +3966,8 @@ function closeFarmNow(){ $('#farm').classList.remove('on'); cancelAnimationFrame
 function fmToast(s){ const t = $('#fmToast'); t.textContent = s; t.style.opacity = 1; clearTimeout(t._t); t._t = setTimeout(() => t.style.opacity = 0, 2600); }
 function fmMini(c, k){                             // 小卡上的魚：幼魚小、成魚中、王者大
   if (WRL.k !== 'o'){ c._re = () => fmMini(c, k); creHi(c); }
-  const img = fmImg(k), q = c.getContext('2d'); q.clearRect(0, 0, c.width, c.height); if (!img.width) return;
+  { const lp = lpImg(KSP(k.sid)); if (lp){ lpPut(c, lp, [0.82, 0.92, 1][k.stage] || 1, 1, k.skin); return; } }
+ const img = fmImg(k), q = c.getContext('2d'); q.clearRect(0, 0, c.width, c.height); if (!img.width) return;
   const f = [0.82, 0.92, 1][k.stage], ks = Math.min(c.width * 0.92 / img.width, c.height * 0.92 / img.height) * f;
   q.imageSmoothingEnabled = !!img._c; q.imageSmoothingQuality = 'high'; q.drawImage(img, Math.round((c.width - img.width * ks) / 2), Math.round((c.height - img.height * ks) / 2), Math.round(img.width * ks), Math.round(img.height * ks));
 }

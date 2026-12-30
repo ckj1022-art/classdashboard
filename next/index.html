@@ -228,7 +228,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=bc313cda'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=a686df61'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板</title>
 <link rel="icon" type="image/svg+xml" href="logo/icon.svg">
@@ -2871,11 +2871,8 @@ html.t-pastel #news .news-list span{color:#D5E9E4}
           <div id="countText">0<small>COMPLETED</small></div>
           <div class="pbar"><i id="countBar"></i></div>
           <div id="pctText">0%</div>
-          <button class="all-task" id="bcReg" type="button" title="到訂正板登記誰要訂正；登記完按 ✕ 回來" style="display:none;margin-right:0"><i data-ic="pencil"></i>登記</button><button class="clear-task" id="bcDel" type="button" title="登記錯了：把這份作業整份刪掉（訂正板也會刪）" style="display:none"><i data-ic="broom"></i>刪除</button><button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task" id="clearTask" title="把這個任務的打卡全部清空，重新打卡一次。任務還在，不會被刪掉"><i data-ic="broom"></i>清空打卡</button><button class="ck-pt" id="ckPt" title="開一個永遠在最上層的小視窗：開著電子書，學生也能上台點座號打卡"><i data-ic="pip"></i>小視窗</button><span class="rh-sep" aria-hidden="true"></span><button class="add-pt" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="mini-pt" id="miniPt" title="個人加點用：開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>小視窗</button>
-        </div>
-      </div>
-      <div class="bc-hw-bar" id="bcHwBar"></div>
-      <div class="add-banner" id="addBanner"><span><i data-ic="star"></i>個人加點</span><small>老師點座號，幫同學加 1 點（加的點會讓學生自己的小魚長大）</small><button id="addUndo" disabled>復原</button><button id="addDone">完成</button></div>
+          <button class="all-task" id="bcReg" type="button" title="到訂正板登記誰要訂正；登記完按 ✕ 回來" style="display:none;margin-right:0"><i data-ic="pencil"></i>登記</button><button class="clear-task rh-x" id="bcDel" type="button" title="登記錯了：把這份作業整份刪掉（訂正板也會刪）" style="display:none"><i data-ic="broom"></i>刪除</button><button class="all-task" id="allTask" title="把還沒打卡的同學全部打卡"><i data-ic="sqcheck"></i>全選</button><button class="clear-task rh-x" id="clearTask" title="把這個任務的打卡全部清空，重新打卡一次。任務還在，不會被刪掉"><i data-ic="broom"></i>清空打卡</button><button class="ck-pt rh-x" id="ckPt" title="開一個永遠在最上層的小視窗：開著電子書，學生也能上台點座號打卡"><i data-ic="pip"></i>小視窗</button><span class="rh-sep" aria-hidden="true"></span><button class="add-pt rh-x" id="addPt" title="長按進入個人加點：點座號幫同學加 1 點"><i data-ic="star"></i>個人加點</button><button class="mini-pt rh-x" id="miniPt" title="個人加點用：開一個永遠在最上層的小視窗，只有座號：一邊開電子書，一邊點座號幫同學加點"><i data-ic="pip"></i>小視窗</button><div class="rh-mode" id="rhMode" title="點座號的時候要做什麼"><small>點座號</small><button type="button" data-rhm="ck" class="on"><i data-ic="sqcheck"></i>打卡</button><button type="button" data-rhm="pt"><i data-ic="star"></i>加點</button></div><button type="button" class="rh-more" id="rhMore" title="清空打卡、小視窗、改名／刪除"><i data-ic="dots"></i>更多</button> </div> </div> <div class="bc-hw-bar" id="bcHwBar"></div>
+      <div class="add-banner" id="addBanner"><div class="rh-mode" title="點座號的時候要做什麼"><small>點座號</small><button type="button" data-rhm="ck"><i data-ic="sqcheck"></i>打卡</button><button type="button" data-rhm="pt" class="on"><i data-ic="star"></i>加點</button></div><span><i data-ic="star"></i>個人加點</span><small>老師點座號，幫同學加 1 點（加的點會讓學生自己的小魚長大）</small><button id="addUndo" disabled>復原</button><button id="addDone">完成</button></div>
       <div id="seatGrid"></div>
     </div>
   </section>
@@ -5020,6 +5017,8 @@ const LPS = {};
 function lpShut(sp) { try { if (!lpOn() || !lpSVG(sp)) return ''; const src = LPC[sp.id]; if (!src || src === 'x' || src.indexOf('data:image/svg+xml,') !== 0) return ''; if (LPS[sp.id]) return LPS[sp.id];
   let n = 0; const svg = decodeURIComponent(src.slice(19)).replace(/<circle cx='([\d.-]+)' cy='([\d.-]+)' r='([\d.-]+)' fill='#3A3350'\/>(<circle[^>]*\/>)?/g, (q, x, y, r) => { n++; x = +x; y = +y; r = +r; return `<path d='M${(x - r).toFixed(1)} ${(y - r * .1).toFixed(1)} q${r.toFixed(1)} ${(r * .95).toFixed(1)} ${(2 * r).toFixed(1)} 0' fill='none' stroke='#3A3350' stroke-width='${Math.max(1.6, r * .5).toFixed(1)}' stroke-linecap='round'/>`; });
   return n ? (LPS[sp.id] = 'data:image/svg+xml,' + encodeURIComponent(svg)) : ''; } catch (e) { return ''; } }
+/* 給「個人」頁用：馬卡龍時，把第 no 號魚的低多邊形圖交出去（no = 0 是還沒進化的小魚）；不是馬卡龍就回空字串 */
+try { window.cdLpFish = function (no) { try { if (!lpOn()) return ''; const sp = no ? SPECIES[no - 1] : FRY[1]; if (!sp || !lpSVG(sp)) return ''; const u = LPC[sp.id]; return u && u !== 'x' ? u : ''; } catch (e) { return ''; } }; } catch (e) {}
 const speciesSVG = sp => { if (sp.ice || sp.dragon || sp.dino) return `<img class="px ice" src="${sp.src}" alt="${sp.name}" draggable="false" decoding="async">`; const lp = lpSVG(sp); if (lp) return lp; if (sp.gift) return `<img class="px" src="${sp.src}" alt="${sp.name}" draggable="false">`; const s = spriteOf(sp); return `<img class="px" src="${s.url}" alt="${sp.name}" draggable="false">`; };
 /* ---------- 恐龍主題：100 種恐龍（依編號分類決定稀有度，體形決定在公園裡的大小） ---------- */
 const CD_IMG = (/\/subject\//.test(location.pathname) ? '../' : '') + 'img/';   // 大圖片另外放，只有用到時才下載（科任版在 subject/ 底下）
@@ -5196,7 +5195,7 @@ const fmtClock = ts => { const p = nowParts(ts); return `${p.h}:${p.mi}`; };
 const fmtStamp = ts => { const p = nowParts(ts); return `${p.mo}/${p.d} ${p.h}:${p.mi}:${p.s}`; };
 
 /* ---------- 介面圖示（線條 SVG） ---------- */
-const ICONS = {
+const ICONS = { dots: '<circle cx="5.5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
   pip: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="11.5" width="6.5" height="5" rx="1.2" fill="currentColor" stroke="none"/>',
   star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>',
   timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M12 2.5V6M18.5 6.5l1.5 1.5"/>',
@@ -5615,7 +5614,22 @@ function newHwRound(auto) {
 // 一鍵全選：把還沒打卡的同學全部打卡（逐一點亮，任務魚吃滿就照常進化）
 // 加點模式：1 分鐘沒操作自動結束
 let addMode = false, addTimer = 0, addHist = [];
-function setAddMode(on) {
+function rhShown(id) { const b = document.getElementById(id); return !!b && getComputedStyle(b).display !== 'none'; }
+function rhItems() { const L = [], bc = (function () { try { return isBcCur(); } catch (e) { return false; } })(), tip = id => (document.getElementById(id) || {}).title || '';
+  if (!bc && rhShown('clearTask')) L.push({ k: 'clearTask', i: 'broom', t: '清空打卡', d: tip('clearTask') });
+  if (rhShown('ckPt')) L.push({ k: 'ckPt', i: 'pip', t: '打卡小視窗', d: tip('ckPt') });
+  if (rhShown('miniPt')) L.push({ k: 'miniPt', i: 'pip', t: '加點小視窗', d: tip('miniPt') });
+  if (!bc) L.push({ k: 'ms', i: 'pencil', t: '改名／刪除任務', d: '改這個任務的名字，或整個刪掉' });
+  if (bc && rhShown('bcDel')) L.push({ k: 'bcDel', i: 'broom', t: '刪除這份作業', d: tip('bcDel'), w: 1 });
+  return L; }
+function rhSync() { try { const md = document.getElementById('rhMode'), mo = document.getElementById('rhMore'); if (md) md.hidden = !rhShown('addPt'); if (mo) mo.hidden = !rhItems().length; } catch (e) {} }
+function rhMenuClose() { const d = document.getElementById('rhMenu'); if (d) d.remove(); const mo = document.getElementById('rhMore'); if (mo) mo.classList.remove('open'); }
+function rhMenuOpen() { if (document.getElementById('rhMenu')) { rhMenuClose(); return; } const L = rhItems(); if (!L.length) return; try { msPanelClose(); } catch (e) {}
+  const d = document.createElement('div'); d.id = 'rhMenu'; d.innerHTML = L.map(x => `<button type="button" data-rhk="${x.k}"${x.w ? ' class="warn"' : ''}>${ic(x.i)}<b>${x.t}</b><small>${escapeHTML(x.d)}</small></button>`).join('');
+  const R = $('#roster'), mo = document.getElementById('rhMore'); R.appendChild(d); mo.classList.add('open');
+  const rr = R.getBoundingClientRect(), br = mo.getBoundingClientRect(), k = rr.width / (R.offsetWidth || rr.width) || 1;
+  d.style.top = Math.round((br.bottom - rr.top) / k + 8) + 'px'; d.style.right = Math.max(12, Math.round((rr.right - br.right) / k)) + 'px'; }
+function setAddMode(on) { try { document.querySelectorAll('[data-rhm]').forEach(b => { if (!b.closest('.add-banner')) b.classList.toggle('on', (b.dataset.rhm === 'pt') === !!on); }); rhMenuClose(); } catch (e) {}
   addMode = on; $('#roster').classList.toggle('add-mode', on); addHist = []; $('#addUndo').disabled = true; clearTimeout(addTimer);
   if (on) { bumpAdd(); toast('加點模式：點座號幫同學加 1 點'); }
 }
@@ -7652,7 +7666,7 @@ function renderRoster() {
   renderBcBar(); if (isBcCur()) renderHwTank(); $('#allTask').innerHTML = ic('sqcheck') + '全選'; $('#allTask').title = isBcCur() ? '還沒訂正的同學全部改成訂正好' : '把還沒打卡的同學全部打卡';
   const bch = isBcCur() ? bcSelHw() : null, c = isBcCur() ? (bch ? bcFixDone(bch) : 0) : doneCount(), pct = Math.round(c / (isBcCur() ? Math.max(1, bch ? bcOweSeats(bch).length : 1) : presentN()) * 100), hw = state.mode === 'homework';
   $('#countText').innerHTML = isBcCur() ? `${c} / ${bch ? bcOweSeats(bch).length : 0}<small>人訂正好</small>` : `${c} / ${presentN()}<small>人完成</small>`;
-  $('#allTask').style.display = ''; { const rg = document.getElementById('bcReg'); if (rg) rg.style.display = isBcCur() ? '' : 'none'; const dl = document.getElementById('bcDel'); if (dl) dl.style.display = isBcCur() && bcCur() && bcSelHw() ? '' : 'none'; }
+  $('#allTask').style.display = ''; try { rhSync(); setTimeout(rhSync, 0); rhMenuClose(); } catch (e) {} { const rg = document.getElementById('bcReg'); if (rg) rg.style.display = isBcCur() ? '' : 'none'; const dl = document.getElementById('bcDel'); if (dl) dl.style.display = isBcCur() && bcCur() && bcSelHw() ? '' : 'none'; }
   $('#countBar').style.width = pct + '%'; $('#pctText').textContent = pct + '%';
   renderMissionTabs();
   renderFeedHead(); renderStats(); refreshSheets();
@@ -9470,6 +9484,15 @@ $('#bcReg').addEventListener('click', async () => { Sound.init(); if (await tpin
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => b.addEventListener(k, () => { clearTimeout(t); b.classList.remove('holding'); }));
     b.addEventListener('click', () => { if (!ok && !addMode) toast('長按「個人加點」0.5 秒進入'); }); })();
   $('#addDone').addEventListener('click', () => { setAddMode(false); toast('已回到全班打卡'); });
+/* 點座號：打卡｜加點（原本的「個人加點」長按，改成點一下；老師密碼照問） */
+$('#roster').addEventListener('click', async e => { const b = e.target.closest('[data-rhm]'); if (!b) return;
+  if (b.dataset.rhm === 'pt') { if (addMode) return; Sound.init(); if (!(await tpinAsk('個人加點'))) return; setAddMode(true); }
+  else if (addMode) { setAddMode(false); toast('已回到全班打卡'); } });
+/* 「更多」選單：去按原本那幾顆（現在不顯示）的按鈕，所以行為跟原來一樣 */
+document.getElementById('rhMore').addEventListener('click', e => { e.stopPropagation(); rhMenuOpen(); });
+document.addEventListener('click', e => { const it = e.target.closest('#rhMenu [data-rhk]'); if (it) { const k = it.dataset.rhk; rhMenuClose(); if (k === 'ms') msPanelOpen(); else { const b = document.getElementById(k); if (b) b.click(); } return; } if (document.getElementById('rhMenu') && !e.target.closest('#rhMenu')) rhMenuClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') rhMenuClose(); });
+setTimeout(rhSync, 600); setInterval(rhSync, 4000);
   $('#addUndo').addEventListener('click', undoAdd);
   $('#mqEditBtn').addEventListener('click', () => editMarquee(true));
   $('#rpTabs').addEventListener('click', e => { const b = e.target.closest('.rp-tab'); if (b) setRightTab(b.dataset.rp); });
@@ -9971,6 +9994,38 @@ if (tabPaused) setTimeout(tabPause, 0); else tabStartBeat();
 #xmasCount{position:absolute;display:flex;align-items:center;gap:8px;padding:6px 16px 6px 12px;border-radius:999px;font:600 16px/1 var(--sans,sans-serif);letter-spacing:.04em;color:#fff;white-space:nowrap;background:linear-gradient(135deg,rgba(196,44,52,.92),rgba(150,26,38,.92));box-shadow:0 6px 16px -8px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.25)}
 #xmasCount b{font-size:20px;font-weight:800;color:#FFE08A;margin:0 2px}
 @media (prefers-reduced-motion:reduce){.xs.glow,.xs.swim,.xsub img{animation:none}.xsub{animation:none;transform:translateX(var(--rest))}.xsubY{animation:none;transform:translateY(var(--y1))}}
+
+/* === 任務打卡右上：全選 ＋ 點座號（打卡｜加點）＋ 更多 === */
+#roster .roster-count > .rh-x{position:absolute!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important}
+#roster .roster-count .rh-sep{display:none!important}
+#roster .rh-mode{display:inline-flex;align-items:center;gap:2px;height:44px;padding:3px;border-radius:12px;background:rgba(255,255,255,.08);flex:none;color:rgba(241,245,244,.92)}
+#roster .rh-mode[hidden]{display:none}
+#roster.bcmode .rh-mode{display:none}
+#roster .rh-mode small{flex:none;font:500 13px var(--sans);letter-spacing:.06em;opacity:.72;padding:0 8px 0 9px;white-space:nowrap;color:inherit}
+#roster .rh-mode button{height:38px;margin:0;padding:0 13px 0 11px;border-radius:9px;border:0;background:transparent;color:inherit;font:500 16px var(--sans);letter-spacing:.06em;display:inline-flex;align-items:center;gap:5px;cursor:pointer;opacity:.78;white-space:nowrap}
+#roster .rh-mode button svg{width:17px;height:17px;flex:none}
+#roster .rh-mode button:hover{background:rgba(255,255,255,.1);opacity:1}
+#roster .rh-mode button.on{background:#70D6BD;color:#06302a;opacity:1;font-weight:700}
+#roster .rh-mode button[data-rhm="pt"].on{background:#F2B65D;color:#3a2204}
+html.t-jungle #roster .rh-mode button[data-rhm="ck"].on{background:#64F599}
+html.t-ice #roster .rh-mode button[data-rhm="ck"].on{background:#75C7F4;color:#06283c}
+#roster .roster-count > .rh-more{border-color:transparent;background:rgba(255,255,255,.08)}
+#roster .roster-count > .rh-more.open{background:rgba(255,255,255,.2)}
+#roster .roster-count > .rh-more[hidden]{display:none}
+#roster .add-banner > span{display:none}
+#roster .add-banner .rh-mode{background:rgba(0,0,0,.2);color:#FFE9C4}
+#roster .add-banner .rh-mode small{flex:none;font-size:13px;color:inherit}
+#roster .add-banner .rh-mode button{height:38px;padding:0 13px 0 11px;border:0;background:transparent;color:inherit;font:500 16px var(--sans)}
+#roster .add-banner .rh-mode button.on{background:#F2B65D;color:#3a2204;font-weight:700}
+#roster .add-banner{padding-left:8px}
+#rhMenu{position:absolute;z-index:70;width:340px;max-width:calc(100% - 24px);padding:8px;border-radius:16px;background:rgba(10,30,40,.98);box-shadow:0 18px 44px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:4px}
+#rhMenu button{display:grid;grid-template-columns:24px 1fr;column-gap:11px;align-items:center;text-align:left;margin:0;padding:10px 13px;border:0;border-radius:11px;background:rgba(255,255,255,.07);color:#f1f5f4;cursor:pointer;font-family:var(--sans)}
+#rhMenu button:hover{background:rgba(255,255,255,.15)}
+#rhMenu button svg{width:20px;height:20px;grid-row:1 / span 2;opacity:.85}
+#rhMenu button b{font:700 17px var(--sans);letter-spacing:.06em}
+#rhMenu button small{grid-column:2;font-size:13px;line-height:1.4;opacity:.72;letter-spacing:.02em}
+#rhMenu button.warn b{color:#ffb3a3}
+html.t-pastel #rhMenu{background:linear-gradient(172deg,rgba(40,106,114,.98),rgba(28,82,92,.98))}
 </style>
 <script>
 /* 全部用 var／function，放在檔案最後；任何錯誤都只會讓裝飾不見，不影響儀表板。 */
