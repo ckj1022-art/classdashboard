@@ -228,7 +228,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=1ef082ff'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=4762386e'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板</title>
 <link rel="icon" type="image/svg+xml" href="logo/icon.svg">
@@ -5662,7 +5662,8 @@ async function ptAll() { const seats = ptSeats().filter(s => !isAbsent(s)), u = 
 function ptItems() { const u = ptUI(); return [
   { k: 'ptMulti', i: 'sqcheck', t: ptT('複選加點', 'Pick several'), d: ptT('先勾好幾個座號，再一次加點', 'Tick several seats, then give once') },
   { k: 'ptAll', i: 'star', t: ptT('全班都加', 'Whole class'), d: ptT('在場的同學每人都加（請假、空號不算）', 'Everyone present gets the points') },
-  { k: 'ptNames', i: 'memo', t: u.names ? ptT('不顯示名字', 'Hide names') : ptT('顯示名字', 'Show names'), d: ptT('座號下面多一行名字（名字在「小魚 ›」的「管理」裡輸入）', 'Names under seat numbers') }]; }
+  { k: 'ptNames', i: 'memo', t: u.names ? ptT('不顯示名字', 'Hide names') : ptT('顯示名字', 'Show names'), d: ptT('座號下面多一行名字', 'Names under seat numbers') },
+  { k: 'ptNameEd', i: 'pencil', t: ptT('輸入名字', 'Enter names'), d: ptT('可以從 Excel 整欄貼上', 'Type or paste a name for each seat') }]; }
 function ptSubLine() { let n = 0, k = 0; try { state.students.forEach(st => { const v = ptToday(st); if (v) { n += v; k++; } }); } catch (e) {} return ptT(`今天加點 <b>${k}</b> 人　·　共 <b>${n}</b> 點`, `Today: <b>${k}</b> students · <b>${n}</b> points`); }
 /* 加點之後，看小魚有沒有進化／長大（背景的小魚頁算好、存起來，這裡去讀） */
 function ptKidOf(F, s) { const k = F && F.kids && F.kids[s]; return k ? { sid: String(k.sid || ''), stage: +k.stage || 0 } : null; }
@@ -5686,9 +5687,11 @@ function tabsMark() { try { const T = document.getElementById('tabs'); if (!T) r
   T.querySelectorAll('.tab').forEach(b => { if (b.classList.contains('go')) b.dataset.go = '1'; let on; if (feed) on = b.id === 'tabMe' ? addMode : b.id === 'tabFix' ? (!addMode && fx) : b.dataset.tab === 'homework' ? (!addMode && !fx) : false; else on = !!b.dataset.tab && b.dataset.tab === m && b.dataset.tab !== 'homework';
     b.classList.toggle('on', !!on); if (b.dataset.go) b.classList.toggle('go', !on); }); } catch (e) {} }
 function tabsPlace() { try { const T = document.getElementById('tabs'), cp = document.getElementById('centerPanel'), fd = document.getElementById('scr-feed'); if (!T || !cp || !fd) return;
-  if (curScreen === 'feed') { if (T.parentNode !== fd) fd.appendChild(T); } else if (curScreen === 'home') { if (T.parentNode !== cp.parentNode) cp.parentNode.insertBefore(T, cp); } tabsMark(); } catch (e) {} }
+  const hm = document.getElementById('scr-home'); if (T.parentNode !== hm.parentNode) hm.parentNode.insertBefore(T, hm);   // 固定在兩個頁面後面，切換時不動
+  T.classList.toggle('tabs-off', curScreen !== 'home' && curScreen !== 'feed'); tabsMark(); } catch (e) {} }
 function ptNavSync() { try { tabsMark(); } catch (e) {} try { const me = document.getElementById('navMe'), fd = document.querySelector('#bottomNav [data-nav="feed"]'), on = addMode && curScreen === 'feed'; if (me) me.classList.toggle('on', on); if (fd && on) fd.classList.remove('on'); else if (fd && curScreen === 'feed' && !fixIs()) fd.classList.add('on'); } catch (e) {} }
 async function ptOpen() { Sound.init(); if (!(await tpinAsk('個人加點'))) { meOpen(); return; } try { fixToTask(); } catch (e) {} if (curScreen !== 'feed') setScreen('feed'); setAddMode(true); }
+async function ptNameEd() { if (await tpinAsk(ptT('輸入名字', 'Enter names'))) ptFishGo('names'); }
 function ptFishGo(nav) { meOpen(); const t0 = Date.now(); (function go() { try { const f = document.querySelector('#meView iframe[data-ov="me"]'), w = f && f.contentWindow; if (w && typeof w.cdFishGo === 'function' && w.cdFishGo(nav)) return; } catch (e) {} if (Date.now() - t0 < 15000) setTimeout(go, 250); })(); }
 function bumpAdd() { return; /* 座號頁不再 1 分鐘自動跳回打卡 */ clearTimeout(addTimer); addTimer = setTimeout(() => { if (addMode) { setAddMode(false); toast('已自動回到全班打卡'); } }, 60000); }
 function addPointOld(seat, btn) {
@@ -9600,7 +9603,7 @@ document.getElementById('ptMini').addEventListener('click', () => { const b = do
 document.getElementById('ptFish').addEventListener('click', () => { Sound.init(); ptFishGo('grid'); });
 document.getElementById('ptRace').addEventListener('click', () => { Sound.init(); ptFishGo('evt'); });
 setTimeout(ptBanner, 700);
-document.addEventListener('click', e => { const it = e.target.closest('#rhMenu [data-rhk]'); if (it) { const k = it.dataset.rhk; rhMenuClose(); if (k === 'ptMulti') { PTM.multi = true; PTM.pick.clear(); ptBanner(); } else if (k === 'ptAll') ptAll(); else if (k === 'ptNames') { const on = !ptUI().names; ptUISet({ names: on }); ptBanner(); if (on && !Object.keys(ptFarm().names || {}).length) toast(ptT('還沒有輸入名字：到「小魚 ›」按「管理」輸入', 'No names yet: add them under Fish › Manage')); } else if (k === 'ms') msPanelOpen(); else { const b = document.getElementById(k); if (b) b.click(); } return; } if (document.getElementById('rhMenu') && !e.target.closest('#rhMenu')) rhMenuClose(); });
+document.addEventListener('click', e => { const it = e.target.closest('#rhMenu [data-rhk]'); if (it) { const k = it.dataset.rhk; rhMenuClose(); if (k === 'ptNameEd') ptNameEd(); else if (k === 'ptMulti') { PTM.multi = true; PTM.pick.clear(); ptBanner(); } else if (k === 'ptAll') ptAll(); else if (k === 'ptNames') { const on = !ptUI().names; ptUISet({ names: on }); ptBanner(); if (on && !Object.keys(ptFarm().names || {}).length) toast(ptT('還沒有輸入名字：按「更多」→「輸入名字」', 'No names yet: More › Enter names')); } else if (k === 'ms') msPanelOpen(); else { const b = document.getElementById(k); if (b) b.click(); } return; } if (document.getElementById('rhMenu') && !e.target.closest('#rhMenu')) rhMenuClose(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') rhMenuClose(); });
 setTimeout(rhSync, 600); setInterval(rhSync, 4000);
   $('#addUndo').addEventListener('click', undoAdd);
@@ -10333,6 +10336,35 @@ html.t-pastel #tabFixN{right:2px;top:-7px}
 #schedList .srow.cur .sstat{display:flex;align-items:baseline;gap:5px;font:700 calc(20px * var(--k,1))/1 var(--sans)!important}
 #schedList .srow.cur .sstat b{font-size:calc(38px * var(--k,1));font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:0}
 #schedList .srow.cur .stime em{font:600 17px var(--sans);font-style:normal;margin-left:10px;opacity:.85}
+
+/* === 分頁切平 === */
+html:not(.t-pastel) #ui:not(.portrait) #tabs{left:620px;width:760px}
+html:not(.t-pastel) #ui.portrait #tabs{left:40px;width:1000px}
+html:not(.t-pastel) #tabs .tab{border-bottom:0}
+html:not(.t-pastel) #ui:not(.zoom):not(.nbzoom) #centerPanel{border-top-left-radius:0;border-top-right-radius:0}
+html:not(.t-pastel) #ui:not(.portrait) #scr-feed #feedHead{top:218px;height:174px}
+html.t-pastel #ui:not(.portrait) #scr-feed #feedHead{top:252px}
+html.t-pastel #ui:not(.portrait) #scr-feed #feedTankPanel{top:262px}
+html.t-pastel #ui:not(.portrait) #scr-feed #roster{top:440px;height:512px}
+html.t-pastel #ui #tabs .tab.on{transform:none}
+html #ui.portrait #scr-feed #feedHead{top:232px!important}
+html #ui.portrait #scr-feed #feedTankPanel{top:488px!important}
+html:not(.t-pastel) #ui.portrait #scr-feed #feedHead{border-top-left-radius:0;border-top-right-radius:0}
+/* 右邊「收合」時整排分頁會往右移：底板右邊跟著加寬 26，才不會有一顆懸在外面 */
+html:not(.t-pastel) #ui.wide:not(.portrait) #scr-feed #feedHead{width:1386px;border-top-right-radius:0;padding-right:566px!important}
+html:not(.t-pastel) #ui.wide:not(.portrait) #scr-feed #feedTankPanel{left:1186px}
+html:not(.t-pastel) #ui.wide:not(.portrait) #scr-feed #roster{width:1386px}
+#ui.portrait #scr-feed:has(#roster.bcmode) #feedHead{padding-top:12px;padding-bottom:10px}
+#ui.portrait #scr-feed:has(#roster.bcmode) #feedTitle{margin-top:6px}#ui.portrait #scr-feed:has(#roster.bcmode) #feedSub{margin-top:4px}
+#tabs #tabMe.on{color:#05282c}html.t-jungle #tabs #tabMe.on{color:#07110c}html.t-ice #tabs #tabMe.on{color:#0b2a4a}html.t-pastel #ui #tabs #tabMe.on{color:#fff}
+
+/* === 分頁固定，底板原地換 === */
+#ui #scr-home,#ui #scr-feed{transform:none;transition:opacity .22s ease,visibility .22s}
+#ui > #tabs{transition:opacity .22s ease,visibility .22s}
+#ui > #tabs.tabs-off{opacity:0;visibility:hidden;pointer-events:none}
+#ui.hide-ui > #tabs{opacity:0!important;pointer-events:none!important}
+#ui.hide-ui > #tabs *{pointer-events:none!important}
+html.lang-en #ui:not(.portrait) #roster .add-banner .rh-mode small{display:none}
 </style>
 <script>
 /* 全部用 var／function，放在檔案最後；任何錯誤都只會讓裝飾不見，不影響儀表板。 */

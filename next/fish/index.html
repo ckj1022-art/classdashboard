@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=1ef082ff'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=4762386e'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級魚群・個別加分與游泳比賽</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -1144,7 +1144,26 @@ html.t-pastel #farm .fmTool #fmFilt{background:#EEF7F4!important;color:#154D52!i
 html.t-pastel #farm.stu #fmTool.fo #fmFilt{background:#CFEBE3!important;color:#154D52!important}
 #farm.stu #fmTool:not(.fo) #fmF,#farm.stu #fmTool:not(.fo) #fmSp,#farm.stu #fmTool:not(.fo) #fmSort{display:none!important}
 </style>
-</head>
+<style id="fm-names">
+#farm .nmBox{padding:14px 16px 18px;color:#e6f3f4}
+#farm .nmHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#farm .nmHead b{font-size:20px;letter-spacing:.08em}#farm .nmHead span{margin-right:auto;font-size:14px;opacity:.85}
+#farm .nmHead button,#farm .nmRow button{border:0!important;border-radius:12px!important;padding:8px 18px!important;font:700 15px 'PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif!important;background:rgba(255,255,255,.12)!important;color:#e6f3f4!important;box-shadow:none!important;cursor:pointer}
+#farm .nmHead button.pri,#farm .nmRow button.pri{background:#7fe0c4!important;color:#06282c!important}
+#farm .nmTip{margin:8px 0 14px;font-size:14px;line-height:1.6;opacity:.85}
+#farm #nmGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+#farm #nmGrid label{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.09);border-radius:12px;padding:6px 8px 6px 10px}
+#farm #nmGrid label:focus-within{background:rgba(127,224,196,.28)}
+#farm #nmGrid i{font:700 15px ui-monospace,Consolas,monospace;font-style:normal;color:#ffd98a;min-width:20px}
+#farm #nmGrid input{flex:1;min-width:0;width:100%;height:34px;border:0!important;outline:0;border-radius:8px;padding:0 8px;background:rgba(4,24,32,.45)!important;color:#fff!important;font:16px 'PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif}
+html.t-pastel #farm .nmBox,html.t-pastel #farm .nmBox .nmHead b,html.t-pastel #farm .nmBox .nmHead span,html.t-pastel #farm .nmBox .nmTip{color:#F1FAF7!important}
+@media (max-width:600px){#farm .nmBox{padding:10px 8px 16px}#farm .nmHead{gap:7px;flex-wrap:nowrap}#farm .nmHead b{font-size:17px;letter-spacing:0;white-space:nowrap}#farm .nmHead span{font-size:13px;white-space:nowrap}#farm .nmHead button{padding:8px 12px!important;white-space:nowrap}#farm #nmGrid{grid-template-columns:1fr 1fr}}
+html.t-pastel #farm .nmHead button,html.t-pastel #farm .nmRow button{background:#DCEDE8!important;color:#154D52!important}
+html.t-pastel #farm .nmHead button.pri,html.t-pastel #farm .nmRow button.pri{background:#4C9F92!important;color:#fff!important}
+html.t-pastel #farm #nmGrid label{background:#DFF0EB}html.t-pastel #farm #nmGrid label:focus-within{background:#BFE3D9}
+html.t-pastel #farm #nmGrid i{color:#A86E12}
+html.t-pastel #farm #nmGrid input{background:#fff!important;color:#154D52!important}
+</style></head>
 <body>
 <div class="wrap">
   <h1>船屋釣魚場<small>船屋・全景</small></h1>
@@ -3988,6 +4007,7 @@ const sameDay = (a, b) => { const x = new Date(a), y = new Date(b); return x.get
 const hhmm = t => { const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 function fmCanvas(k, w, h){ const c = document.createElement('canvas'); c.width = w; c.height = h; if (k) fmMini(c, k); return c; }
 function renderFarm(){
+  if (FM.view === 'names' && document.getElementById('nmGrid') && !fmLocked()) return;   // 正在打名字：背景同步不要重畫，才不會打到一半跳掉
   fmFillProto();
   const wk = fmWeek(), kids = fmKids(), d = dashState(), log = FARM.log || (FARM.log = []);
   if (!FM.stu && fmLocked()){ FM.stu = true; FM.cur = null; FM.view = 'grid'; }
@@ -3996,7 +4016,7 @@ function renderFarm(){
   $('#fmS3').textContent = kids.reduce((a, s) => a + FARM.kids[s].pts, 0).toLocaleString(); $('#fmS1').textContent = FARM.n - (FARM.empty || []).length;
   $('#fmEvtS').textContent = wk.done ? '本週已完成 ✓' : '個人賽／團體賽';
   $('#fmNote').innerHTML = `已選魚 ${kids.length} / ${FARM.n - (FARM.empty || []).length} 人<br>${d ? '已連到班級儀表板' : '<span style="color:#ffb0a0">未連到儀表板（測試模式）</span>'}`;
-  const nav = { grid:'grid', pick:'grid', log:'log', event:'evt', result:'evt', hall:'hall', stats:'stats', set:'set', shop:'shop' }[FM.view]; $('#fmShopS').textContent = `釣魚券 ${FARM.tix || 0} 張`;
+  const nav = { grid:'grid', pick:'grid', log:'log', event:'evt', result:'evt', hall:'hall', stats:'stats', set:'set', names:'set', shop:'shop' }[FM.view]; $('#fmShopS').textContent = `釣魚券 ${FARM.tix || 0} 張`;
   document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === nav));
   document.querySelectorAll('[data-vm]').forEach(b => b.classList.toggle('on', b.dataset.vm === FM.vm));
   $('#fmBox').classList.toggle('wide', FM.view === 'event' || FM.view === 'result');
@@ -4007,6 +4027,7 @@ function renderFarm(){
   renderSide();
   if (FM.view === 'pick') return renderPick(body);
   if (FM.view === 'set') return renderFmSet(body);
+  if (FM.view === 'names') return renderNames(body);
   if (FM.view === 'event') return renderEvent(body);
   if (FM.view === 'result') return renderResult(body);
   if (FM.view === 'hall') return renderHall(body);
@@ -4539,13 +4560,35 @@ function renderPick(body){
     fmConfirm(`要讓 <b>${fmName(s)}</b> 先不上場嗎？<br>${fmDesc(old)} 會先換下來保管，之後可以再選回來。`, '先換下來', () => { fmBox(s).unshift(old); delete FARM.kids[s]; fmSave(); fmToast(`${fmName(s)} 的魚先換下來了`); FM.view = 'grid'; renderFarm(); }); };
 }
 function fmRsBak(){ try { const b = JSON.parse(localStorage.getItem(FM_RSBAK) || 'null'); return b && b.kids && (!b.k || b.k === FM_KEY) ? b : null; } catch (e) { return null; } }
+/* 輸入名字：NMD 記住這次改過、還沒存的格子；背景同步重畫也不會不見。存的時候只改動過的座號，不會蓋掉別台剛改的 */
+let NMD = {};
+const nmSeats = () => { const E = new Set((FARM.empty || []).map(Number)); return Array.from({ length:FARM.n }, (_, i) => i + 1).filter(s => !E.has(s)); };
+const nmVal = s => s in NMD ? NMD[s] : ((FARM.names || {})[s] || '');
+function nmCount(){ return nmSeats().filter(s => String(nmVal(s)).trim()).length; }
+function renderNames(body){
+  const S = nmSeats();
+  body.innerHTML = `<div class="nmBox"><div class="nmHead"><b>輸入名字</b><span id="nmCnt"></span><button type="button" id="nmNo">取消</button><button type="button" id="nmOk" class="pri">儲存</button></div>
+    <p class="nmTip">打在座號旁邊，按 Enter 跳下一位。從 Excel 複製整欄，貼在第一格就會照順序填好。</p>
+    <div id="nmGrid">${S.map(s => `<label><i>${String(s).padStart(2, '0')}</i><input data-s="${s}" maxlength="12" autocomplete="off" spellcheck="false" aria-label="${s} 號" value="${escN(nmVal(s))}"></label>`).join('')}</div></div>`;
+  const I = [...body.querySelectorAll('#nmGrid input')], cnt = () => { $('#nmCnt').textContent = `已填 ${nmCount()} / ${S.length} 人`; }; cnt();
+  I.forEach((el, i) => {
+    el.oninput = () => { NMD[+el.dataset.s] = el.value; cnt(); };
+    el.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229){ e.preventDefault(); const n = I[i + 1]; if (n) n.focus(); else $('#nmOk').focus(); } };
+    el.onpaste = e => { const t = ((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\r/g, '').replace(/\n+$/, ''); if (!t.includes('\n')) return; e.preventDefault();
+      const L = t.split('\n').map(x => { const c = x.split('\t').map(v => v.trim()); return (c.length > 1 && /^\d+$/.test(c[0]) ? c[1] : c[0]).slice(0, 12); });   // 貼「座號＋名字」兩欄也可以
+      let k = 0; L.forEach((v, j) => { const q = I[i + j]; if (q){ q.value = v; NMD[+q.dataset.s] = v; k++; } }); cnt(); fmToast(L.length > k ? `貼上 ${k} 位，多出來的 ${L.length - k} 行沒有用到` : `貼上 ${k} 位，看一下座號對不對，再按儲存`); };
+  });
+  $('#nmNo').onclick = () => { NMD = {}; FM.view = 'grid'; renderFarm(); };
+  $('#nmOk').onclick = () => { FARM.names = FARM.names || {}; for (const s in NMD){ const v = String(NMD[s]).trim(); if (v) FARM.names[s] = v; else delete FARM.names[s]; } NMD = {}; fmSave(); const n = nmCount(); FM.view = 'grid'; renderFarm(); fmToast(`名字存好了（${n} 人）`); };
+  if (window.matchMedia && matchMedia('(pointer:fine)').matches && I[0] && !Object.keys(NMD).length) (I.find(x => !x.value) || I[0]).focus({ preventScroll:true });
+}
 function renderFmSet(body){
   const d = dashState();
   body.innerHTML = `<div class="bpSec" style="max-width:720px">
     <h4>班級設定</h4>
     <div style="margin:6px 0">班級名稱 <input id="stCls" value="${(FARM.cls || '').replace(/"/g, '&quot;')}" placeholder="例如：五年甲班" style="width:160px;font:inherit"></div>
     <div style="margin:6px 0">全班人數 <input id="stN" type="number" min="1" max="50" value="${FARM.n}" style="width:70px;font:inherit"> 人　分成 <select id="stT">${[2, 3, 4, 5, 6].map(n => `<option ${n === FARM.teams ? 'selected' : ''}>${n}</option>`).join('')}</select> 組（打魔王用，依座號連號分組）</div>
-    <div style="margin:6px 0">名字（一行一位，照座號順序；空白就顯示「幾號」）<br><textarea id="stNames" rows="8" style="width:100%;font:inherit">${Array.from({ length:FARM.n }, (_, i) => FARM.names[i + 1] || '').join('\n')}</textarea></div>
+    <div style="margin:6px 0" class="nmRow">名字　已填 ${nmCount()} 人　<button type="button" id="stNm" class="pri">輸入名字 ›</button></div>
     <div class="liteHide"><h4 style="margin-top:12px">釣魚券（每週一自動發）</h4>
     <div style="margin:6px 0">每週發 <input id="stTixW" type="number" min="0" max="20" value="${FARM.tixW ?? 5}" style="width:60px;font:inherit"> 張　用不完 <select id="stTixK"><option value="1" ${FARM.tixKeep !== false ? 'selected' : ''}>保留</option><option value="0" ${FARM.tixKeep === false ? 'selected' : ''}>歸零</option></select>　最多存 <input id="stTixC" type="number" min="1" max="60" value="${FARM.tixCap ?? 10}" style="width:60px;font:inherit"> 張</div>
     <div class="bpNote">班級金幣只在儀表板使用，遊戲不會讀取或改動儀表板的金幣。</div></div>
@@ -4558,7 +4601,8 @@ function renderFmSet(body){
     <h4 style="margin-top:12px">測試用</h4>
     <div class="mfBtns"><button id="stRnd">🧪 沒選魚的同學隨機選</button><button id="stTix" class="liteHide">🧪 釣魚券 +5</button><button id="stTro">🧪 全班獎盃 +50</button><button id="stP5">🧪 全班 +5 分（只加小魚）</button><button id="stWk">🧪 跳到下一週</button><button id="stMode">🧪 本週改成${fmWeek().mode === 'race' ? '魔王戰' : '個人賽'}</button><button class="warn" id="stReset">清空培育場</button></div>
     <div class="mfBtns" style="margin-top:12px"><button class="pri" id="stOk">儲存並回培育場</button></div></div>`;
-  const save = () => { FARM.tixW = Math.max(0, Math.min(20, Math.round(+$('#stTixW').value || 0))); FARM.tixCap = Math.max(1, Math.min(60, Math.round(+$('#stTixC').value || 10))); FARM.tixKeep = $('#stTixK').value === '1'; FARM.cls = $('#stCls').value.trim(); FARM.n = Math.max(1, Math.min(50, +$('#stN').value || FARM.n)); FARM.teams = +$('#stT').value; const L = $('#stNames').value.split('\n'); FARM.names = {}; L.forEach((n, i) => { n = n.trim(); if (n && i < FARM.n) FARM.names[i + 1] = n; }); fmSave(); };
+  const save = () => { FARM.tixW = Math.max(0, Math.min(20, Math.round(+$('#stTixW').value || 0))); FARM.tixCap = Math.max(1, Math.min(60, Math.round(+$('#stTixC').value || 10))); FARM.tixKeep = $('#stTixK').value === '1'; FARM.cls = $('#stCls').value.trim(); FARM.n = Math.max(1, Math.min(50, +$('#stN').value || FARM.n)); FARM.teams = +$('#stT').value; fmSave(); };
+  $('#stNm').onclick = () => { save(); NMD = {}; FM.view = 'names'; renderFarm(); };
   $('#stOk').onclick = () => { save(); FM.view = 'grid'; renderFarm(); };
   $('#stN2').onclick = () => { $('#stN').value = d.students.length; };
   $('#stSync').onclick = () => { save(); FM.view = 'grid'; renderFarm(); if (!fmAutoBonus()) fmToast('儀表板上沒有新的加點'); };
@@ -5236,7 +5280,7 @@ $('#fmStu').onclick = () => { FM.stu = true; FM.cur = null; FM.view = 'grid'; re
 $('#fmFilt').onclick = () => $('#fmTool').classList.toggle('fo');
 /* 儀表板的「小魚 ›」「比賽 ›」：每次進來都先回到只看 */
 window.cdFishInfo = function (seat) { try { const k = FARM.kids[seat]; if (!k) return null; const sp = KSP(k.sid), c = document.createElement('canvas'); c.width = 100; c.height = 50; let img = ''; try { fmMini(c, k); img = c.toDataURL(); } catch (e) {} return { name: (sp && sp.name) || '', img, sid: k.sid, stage: k.stage }; } catch (e) { return null; } };
-window.cdFishGo = function (nav) { try { if (!document.getElementById('farm').classList.contains('on')) return false; FM.stu = true; FM.cur = null; FM.sel.clear(); FM.view = 'grid'; renderFarm(); if (nav === 'evt') { const b = document.querySelector('.fmNav [data-nav="evt"]'); if (b) b.click(); } return true; } catch (e) { return false; } };
+window.cdFishGo = function (nav) { try { if (!document.getElementById('farm').classList.contains('on')) return false; FM.stu = true; FM.cur = null; FM.sel.clear(); FM.view = 'grid'; renderFarm(); if (nav === 'evt') { const b = document.querySelector('.fmNav [data-nav="evt"]'); if (b) b.click(); } if (nav === 'names'){ NMD = {}; FM.stu = false; FM.view = 'names'; renderFarm(); } return true; } catch (e) { return false; } };
 function fmPin(){ try { const p = JSON.parse(localStorage.getItem(DASH_KEY + '-pin') || 'null'); return !!(p && p.h); } catch (e) { return false; } }
 function fmLocked(){ try { if (window.top !== window && typeof window.top.tpinLocked === 'function') return window.top.tpinLocked(); } catch (e) {} return fmPin(); }   // 單獨開這一頁：有設密碼就只能看
 async function fmAsk(why){ try { if (window.top !== window && typeof window.top.tpinAsk === 'function') return await window.top.tpinAsk(why); } catch (e) {} fmToast('已設教師密碼：請從班級儀表板的「個人」打開這一頁，才能加點'); return false; }
