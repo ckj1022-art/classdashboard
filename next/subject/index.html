@@ -228,7 +228,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=530cbd72'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=13b1d242'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板・科任版</title>
 <link rel="icon" type="image/svg+xml" href="../logo/icon.svg">
@@ -2725,6 +2725,7 @@ html.t-pastel .bc-seats span{background:linear-gradient(180deg,#B5DEC4,#8EC9A6);
 html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
 </style>
 <style id="stat-left">.st-seg{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(0,0,0,.22)}.st-seg button{border:0;background:transparent;color:inherit;font:500 16px var(--sans);padding:8px 16px;border-radius:11px;cursor:pointer;min-height:40px}.st-seg button.on{background:var(--energy);color:#06303a;font-weight:700}.st-hint{margin:0 0 10px;font-size:15px;opacity:.75}.bars.left .bar i{background:linear-gradient(180deg,#ffd98a,#e0a04a)}#news .news-gift.news-fb{margin:0 0 18px;border:0;background:rgba(255,217,138,.16)}#news .news-fb .ng-t{font-size:21px;line-height:1.5}#news .news-fb .ng-d{font-size:17px}#news .news-old{margin:14px 0 4px}#news .news-old summary{cursor:pointer;display:inline-block;padding:9px 16px;border-radius:12px;background:rgba(255,255,255,.08);font-size:16px}#news .news-old .news-list{margin-top:14px}@media (max-width:600px){#news .news-fb .ng-t{font-size:18px}.st-seg button{padding:8px 12px;font-size:15px}}</style>
+<style id="daily-css">#pMore{margin-top:16px;display:grid;gap:14px}#pMore .dl-t{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:14px;padding:12px 16px;background:rgba(255,255,255,.07);color:inherit;font:500 18px var(--sans);text-align:left;cursor:pointer}#pMore .dl-t small{display:block;font-size:14px;opacity:.72;margin-top:2px}#pMore .dl-t .sw{flex:none;width:48px;height:28px;border-radius:14px;background:rgba(255,255,255,.18);position:relative;transition:background .2s}#pMore .dl-t .sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}#pMore .dl-t.on .sw{background:var(--energy)}#pMore .dl-t.on .sw::after{transform:translateX(20px)}#pMore h5{margin:0 0 8px;font:500 15px var(--sans);opacity:.8}#pMore .dl-c{display:flex;flex-wrap:wrap;gap:8px;max-height:136px;overflow-y:auto}#pMore .dl-c span{display:inline-flex;border-radius:12px;background:rgba(255,255,255,.1);overflow:hidden}#pMore .dl-c span.day{background:rgba(112,214,189,.22)}#pMore .dl-c button{border:0;background:transparent;color:inherit;font:500 17px var(--sans);padding:9px 14px;min-height:42px;cursor:pointer}#pMore .dl-c button.x{padding:9px 12px 9px 2px;opacity:.65}#pMore .dl-c button:disabled{opacity:.45;cursor:default}.ms-lock{border:0;background:rgba(255,255,255,.1);color:inherit;border-radius:12px;width:40px;height:38px;display:inline-grid;place-items:center;cursor:pointer;flex:none}.ms-lock svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ms-lock.on{background:#ffd98a;color:#3a2206}#roster:not(.bcmode) #rosterTitle .ms-chips:not(.bc) .ms-chip{flex:none;max-width:none}#roster:not(.bcmode) #rosterTitle .ms-chips:not(.bc) .ms-chip b{max-width:9.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ms-chips [data-hid]{display:none!important}.ms-chip.fold{background:rgba(255,255,255,.06)}.ms-chip.fold b{font-weight:500}.ms-chip.fold.ok b{color:var(--energy)}#msPanel .ms-c .ms-lock{position:absolute;left:8px;top:8px;width:36px;height:36px;border-radius:11px}#msPanel .ms-c:has(.ms-lock){padding-left:54px}#msPanel .ms-c .ms-lock:not(.on){opacity:.55}#ui:not(.portrait) #msPanel:not(.bc) .ms-grid{grid-template-columns:repeat(4,minmax(0,1fr))}#msPanel:not(.bc) .ms-c.on .ms-ed{position:static;align-self:flex-start;margin:0}#msPanel:not(.bc) .ms-c:has(.ms-ed) .pb{order:3}#msPanel .ms-dn{display:flex;flex-wrap:wrap;gap:8px}#msPanel .ms-dn span{display:inline-flex;align-items:center;border-radius:12px;background:rgba(112,214,189,.16);padding:9px 14px;font-size:16px}#msPanel .ms-clr{border:0;border-radius:12px;background:rgba(255,255,255,.1);color:inherit;font:500 15px var(--sans);padding:8px 14px;margin-left:12px;cursor:pointer}</style>
 <style id="news-v2">#news .news-card{width:min(760px,94vw);padding:28px 34px}#news h3{font-size:27px;margin:6px 0 16px}#news .news-list{gap:12px}#news .news-list b{font-size:19px}#news .news-list span{font-size:16px;line-height:1.6}#news .news-note{margin:14px 0 12px}#news .news-gift{margin:0 0 16px;padding:12px 16px}
 /* ── 馬卡龍畫風（海洋裡切換） ── */
 html.t-pastel #news .news-list span{color:#D5E9E4}
@@ -5932,7 +5933,7 @@ async function clearTask() {
   if (hwRevealPending || state.homework.fish.evolved) { toast('任務魚正在進化，請稍候再清除'); return; }
   const done = doneCount(), food = state.homework.fish.food;
   if (!done && !food) { toast('目前沒有需要清除的打卡'); return; }
-  if (!(await confirmBox(`清空「${state.homework.title}」的打卡？`, `任務還在，只是從頭再打卡一次：${done} 位同學的打卡會清空，任務魚吃到的 ${food} 份飼料也歸零。個人完成次數、水族箱和圖鑑裡的魚都不變。想把整個任務拿掉，請點任務名稱，再按「✎ 改名／刪除」。`, '清空打卡'))) return;
+  if (!(await confirmBox(`清空「${state.homework.title}」的打卡？`, `任務還在，只是從頭再打卡一次：${done} 位同學的打卡會清空，任務魚吃到的 ${food} 份飼料也歸零。個人完成次數、水族箱和圖鑑裡的魚都不變。想把整個任務拿掉，請點任務名稱，再按「✎ 編輯」。`, '清空打卡'))) return;
   state.students.forEach(s => { s.checked = false; });   // 已完成同學的個人完成次數保留，只把這一輪的打卡歸零
   state.totalFood = Math.max(0, state.totalFood - food);
   state.homework.fish = freshHwFish(state.homework.fish.target); state.round.achieved = false;
@@ -5999,13 +6000,13 @@ function msMakeIdle(k) {   // 把第 k 個任務換成「空的」位置
 function msAutoDone() {
   if (isBcCur()) return; ensureMissions(); const k = state.missionIdx, m = state.missions[k];
   if (!m || m.bc || m.idle) return;
-  const t = state.homework.title || m.title || '任務'; syncMission();
-  if (state.missions.filter(x => !x.bc).length <= 1) { msMakeIdle(k); save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer(); toast(`「${t}」全班都完成了！今天的任務清光光 🎉`, 'sched', 6000); return; }
+  const t = state.homework.title || m.title || '任務', lk = dlyAt(t); if (lk) lk.f = dayKey(); syncMission();
+  if (state.missions.filter(x => !x.bc).length <= 1) { msMakeIdle(k); save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer(); toast(lk ? `「${t}」全班都完成了！明天會再回來 🎉` : `「${t}」全班都完成了！今天的任務清光光 🎉`, 'sched', 6000); return; }
   state.missions.splice(k, 1);
   let nx = state.missions.findIndex((x, i) => !x.bc && i >= k); if (nx < 0) nx = state.missions.findIndex(x => !x.bc);
   state.missionIdx = Math.max(0, nx); loadMission();
   save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer();
-  toast(`「${t}」全班都完成了，已從任務清單移除`, 'sched', 6000);
+  toast(lk ? `「${t}」全班都完成了，先收起來，明天會再回來` : `「${t}」全班都完成了，已從任務清單移除`, 'sched', 6000);
 }
 
 /* ---------- 抽號器：從 1～班級人數隨機抽出座號 ---------- */
@@ -7741,11 +7742,54 @@ function switchMission(k) {
   renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer();
   const sg = $('#seatGrid'); sg.classList.remove('m-swap'); void sg.offsetWidth; sg.classList.add('m-swap');
 }
+/* ---------- 每天固定的任務 ----------
+   state.daily＝[{ t:名稱, d:最後一次加進清單的日子 }]；state.msHist＝用過的名稱。
+   每天第一次打開（或整天開著、過了半夜）時補上今天的：昨天沒人打卡的直接沿用；昨天還有人沒完成的，名稱加上日期留著，不會不見 */
+const LKI = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="${on ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V7.500a4 4 0 0 1 7.700-1.500'}"/></svg>`;
+const dlyOld = m => !!m && /^d\d{8}/.test(m.id || '') && /（(\d+\/\d+|之前)）$/.test(m.title || ''), dlyDone = () => (Array.isArray(state.daily) ? state.daily : []).filter(x => x && x.f === dayKey() && !state.missions.some(m => !m.bc && !m.idle && dlyNm(m.title) === dlyNm(x.t)));   // 之前沒完成的／今天做完收起來的（不在清單裡，不佔名額）
+async function dlyLock(k) { const m = state.missions[k]; if (!m || m.bc || m.idle || dlyOld(m)) return; const t = k === state.missionIdx ? state.homework.title || m.title : m.title; if (!(await tpinAsk('鎖定任務'))) return; const on = !dlyAt(t); dlySet(t, on); dlyHist(t); save(); renderRoster(); toast(on ? `「${t}」鎖定了：全班做完會收起來，明天自動回來` : `「${t}」解鎖了：全班做完就會收掉`, 'sched', 4500); }
+async function dlyClr() { const L = state.missions.filter(dlyOld); if (!L.length || !(await tpinAsk('清掉之前沒完成的'))) return; if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; } if (!(await confirmBox(`清掉 ${L.length} 個之前沒完成的任務？`, L.map(m => m.title).join('、') + '。打卡紀錄會一起刪除，今天的任務不受影響。', '清掉'))) return;
+  syncMission(); let cur = state.missions[state.missionIdx]; const rest = state.missions.filter(m => !dlyOld(m)); if (!rest.some(m => !m.bc)) rest.unshift({ id: 'm' + Date.now().toString(36), title: '今日任務', idle: true, fish: freshHwFish(presentN()), checked: [] }); state.missions = rest; if (!rest.includes(cur)) cur = rest.find(m => !m.bc); state.missionIdx = rest.indexOf(cur); loadMission(); save(); renderHwTank(); renderRoster(); updateTimeViews(); toast('清掉了'); }
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-mlock],[data-mclr]'); if (!b) return; e.stopPropagation(); b.dataset.mlock ? dlyLock(+b.dataset.mlock) : dlyClr(); }, true);
+const dlyNm = s => String(s || '').replace(/\s/g, ''), dlyAt = t => (Array.isArray(state.daily) ? state.daily : []).find(x => x && dlyNm(x.t) === dlyNm(t));
+function dlySet(t, on) { if (!Array.isArray(state.daily)) state.daily = []; const x = dlyAt(t); if (on && !x) { if (state.daily.length >= MISSION_MAX) { toast(`最多鎖定 ${MISSION_MAX} 個任務`); return; } state.daily.push({ t: String(t).trim().slice(0, 40), d: dayKey() }); } else if (!on && x) state.daily = state.daily.filter(y => y !== x); }
+function dlyHist(t) { t = String(t || '').trim(); if (!t || t === '今日任務') return; const h = (Array.isArray(state.msHist) ? state.msHist : []).filter(x => typeof x === 'string' && dlyNm(x) !== dlyNm(t)); state.msHist = [t, ...h].slice(0, 12); }
+function dlyId(t, day) { let h = 5381; for (const c of dlyNm(t)) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return 'd' + day.replace(/-/g, '') + h.toString(36); }   // 兩台電腦算出來一樣：同步時當成同一個
+function dlyRun() {
+  if (!Array.isArray(state.daily) || !state.daily.length || !state.settings.classSizeSet) return; const today = dayKey(), due = state.daily.filter(x => x && x.t && x.d !== today); if (!due.length) return;
+  if (pubLocked() || missionBusy()) return; try { if (fgOff()) return; } catch (e) {} if (document.querySelector('#pModal.show')) return;
+  ensureMissions(); syncMission(); let cur = state.missions[state.missionIdx], full = false; const add = [];
+  for (const x of due) {
+    const old = state.missions.find(m => !m.bc && !m.idle && dlyNm(m.title) === dlyNm(x.t));
+    if (old && !msHasProgress(old)) { x.d = today; continue; }
+    if (state.missions.filter(m => !m.bc && !m.idle).length + add.length >= MISSION_MAX) { full = true; x.d = today; continue; }
+    if (old) { const p = String(x.d || '').split('-'); old.title = `${x.t.slice(0, 32)}（${p.length === 3 ? +p[1] + '/' + +p[2] : '之前'}）`; }
+    const nm = { id: dlyId(x.t, today), title: x.t, fish: freshHwFish(presentN()), checked: [] }; if (state.missions.some(m => m.id === nm.id)) { x.d = today; continue; }
+    add.push(nm); if (cur === old || cur.idle) cur = nm; x.d = today;
+  }
+  if (add.length) { state.missions = [...add, ...state.missions.filter(m => !m.idle)]; state.missionIdx = Math.max(0, state.missions.indexOf(cur)); loadMission(); }
+  save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer();
+  if (full) toast(`任務已經有 ${MISSION_MAX} 個，鎖定的任務放不下，請先刪掉不要的`, 'sched', 7000); else if (add.length) toast(`鎖定的任務回來了：${add.map(x => x.title).join('、')}`, 'sched', 5000);
+}
+setTimeout(() => { try { dlyRun(); } catch (e) { console.warn(e); } }, 2500); setInterval(() => { try { dlyRun(); } catch (e) {} }, 20000);
+/* 新增、改名的小視窗：多一個「每天都要」開關；新增時列出每天固定的、用過的名稱 */
+async function msPrompt(title, val, canDel, ph, adding) {
+  const card = $('#pModal .modal-card'), box = document.createElement('div'); let day = !adding && !!dlyAt(val), pick = null; box.id = 'pMore';
+  const has = t => state.missions.some(m => !m.bc && !m.idle && dlyNm(m.title) === dlyNm(t));
+  const draw = () => { const D = adding ? (state.daily || []) : [], H = adding ? (state.msHist || []).filter(t => !dlyAt(t) && !has(t)).slice(0, 8) : [];
+    box.innerHTML = `<button type="button" class="dl-t ${day ? 'on' : ''}" data-dl="day" aria-pressed="${day}"><i class="sw"></i><span>鎖定（每天都有的任務）<small>全班做完會收起來，明天自動回來</small></span></button>`
+      + (D.length ? `<div><h5>鎖定的（按 ✕ 解鎖）</h5><div class="dl-c">${D.map((x, i) => `<span class="day"><button type="button" data-dl="add" data-t="${escapeHTML(x.t)}" ${has(x.t) ? 'disabled' : ''}>${escapeHTML(x.t)}</button><button type="button" class="x" data-dl="off" data-i="${i}" title="解鎖" aria-label="解鎖">✕</button></span>`).join('')}</div></div>` : '')
+      + (H.length ? `<div><h5>用過的，點一下就加</h5><div class="dl-c">${H.map(t => `<span><button type="button" data-dl="add" data-t="${escapeHTML(t)}">${escapeHTML(t)}</button></span>`).join('')}</div></div>` : ''); };
+  draw(); card.insertBefore(box, card.lastElementChild);
+  box.onclick = e => { const b = e.target.closest('[data-dl]'); if (!b || b.disabled) return; const k = b.dataset.dl;
+    if (k === 'day') { day = !day; draw(); } else if (k === 'off') { const x = state.daily[+b.dataset.i]; state.daily.splice(+b.dataset.i, 1); if (x) dlyHist(x.t); save(); renderRoster(); draw(); } else { pick = b.dataset.t; $('#pInput').value = pick; $('#pOk').click(); } };
+  const r = await promptBox(title, val, canDel, ph); box.remove(); if (r && r.value) r.day = pick ? day || !!dlyAt(pick) : day; return r;
+}
 async function addMission() {
   if (!(await tpinAsk('新增任務'))) return;
   ensureMissions(); if (state.missions.filter(m => !m.bc).length >= MISSION_MAX) { toast(`最多同時進行 ${MISSION_MAX} 個任務`); return; }
   if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; }
-  const r = await promptBox('新增任務', '', false, '例如：數學習作'); if (!r || !r.value) return;
+  const r = await msPrompt('新增任務', '', false, '例如：數學習作', true); if (!r || !r.value) return; dlyHist(r.value); if (r.day) dlySet(r.value, true);
   syncMission(); const nm = { id: 'm' + Date.now().toString(36), title: r.value, fish: freshHwFish(presentN()), checked: [] }, bi = state.missions.findIndex(m => m.bc);
   const ii = state.missions.findIndex(m => m.idle);
   if (ii >= 0) { state.missions[ii] = nm; state.missionIdx = ii; loadMission(); save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer(); toast(`已新增任務「${r.value}」`); return; }
@@ -7755,7 +7799,7 @@ async function editMission(k) {
   if (!(await tpinAsk('修改任務'))) return;
   ensureMissions(); const m = state.missions[k]; if (!m) return;
   if (m.bc) { bcTaskSet(false); return; }
-  const r = await promptBox('任務名稱', k === state.missionIdx ? state.homework.title : m.title, state.missions.length > 1); if (!r) return;
+  const t0 = k === state.missionIdx ? state.homework.title : m.title, r = await msPrompt('任務名稱', t0, state.missions.length > 1, '', false); if (!r) return;
   if (r.del) {
     if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; }
     syncMission(); const mm = state.missions[k], done = mm.checked.length;
@@ -7763,9 +7807,9 @@ async function editMission(k) {
     if (state.missions.filter(x => !x.bc).length <= 1) msMakeIdle(k);   // 刪掉最後一個：變成「任務清光光」
     else { state.missions.splice(k, 1);
     if (k === state.missionIdx) { state.missionIdx = Math.max(0, k - 1); loadMission(); } else if (k < state.missionIdx) state.missionIdx--; }
-    save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer(); toast('任務已刪除'); return;
+    save(); renderHwTank(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer(); toast(dlyAt(t0) ? '今天的已刪除，明天還會回來。不要的話，按「＋」解鎖' : '任務已刪除', 'sched', dlyAt(t0) ? 6000 : 3000); return;
   }
-  if (!r.value) return;
+  if (!r.value) return; { const x = dlyAt(t0); if (x && r.day) x.t = r.value; else dlySet(x ? t0 : r.value, !!r.day); dlyHist(r.value); }
   if (k === state.missionIdx) state.homework.title = r.value; m.title = r.value;
   save(); renderRoster(); updateTimeViews(); if (drawerOpen) renderDrawer();
 }
@@ -7776,21 +7820,29 @@ function msDone(i) { const m = state.missions[i]; return i === state.missionIdx 
 var msLastTask = -1;
 /* 標題列的任務／作業：一顆一顆排出來，點了就切換 */
 const MS_CHIP_MAX = 5;
+function msFit() {   // 放得下幾個就排幾個：名稱不壓縮，放不下的收進「全部」
+  const tt = $('#rosterTitle'), box = tt && tt.querySelector('.ms-chips:not(.bc)'); if (!box || !tt.clientWidth) return; const over = () => tt.scrollWidth > tt.clientWidth + 1 || box.scrollWidth > box.clientWidth + 1; box.querySelectorAll('[data-hid]').forEach(x => x.removeAttribute('data-hid'));
+  const all = box.querySelector('.ms-chip.more'), n = all ? +all.dataset.n || 0 : 0; const chips = [...box.querySelectorAll('.ms-chip:not(.fold):not(.more)')]; if (all && chips.length >= n) all.setAttribute('data-hid', 1);
+  const L = chips.filter(x => !x.classList.contains('on')); while (over() && L.length) { L.pop().setAttribute('data-hid', 1); if (all) all.removeAttribute('data-hid'); }
+  const F = [...box.querySelectorAll('.ms-chip.fold')]; while (over() && F.length) F.shift().setAttribute('data-hid', 1);
+}
+addEventListener('resize', () => { clearTimeout(msFit.t); msFit.t = setTimeout(() => { try { msFit(); } catch (e) {} }, 200); });
+function dlyFold() { const o = state.missions.filter((m, i) => dlyOld(m) && i !== state.missionIdx).length, d = dlyDone().length; return (o ? `<button type="button" class="ms-chip fold" data-mspanel="1" title="點開看是哪些"><b>之前沒完成</b><span>${o}</span></button>` : '') + (d ? `<button type="button" class="ms-chip fold ok" data-mspanel="1" title="點開看是哪些"><b>✓ 今天完成</b><span>${d}</span></button>` : ''); }
 function msChipsHTML(isBc, list, sel, A) {
   let items;
   if (isBc) items = (list || []).map(x => ({ k: x.key, on: x === sel, t: x.label, c: `${bcFixDone(x)}/${bcOweSeats(x).length}` }));
-  else items = msOrder().filter(i => !state.missions[i].bc && (!state.missions[i].idle || i === state.missionIdx)).map(i => ({ k: i, on: i === state.missionIdx, t: i === state.missionIdx ? (state.homework.title || state.missions[i].title || '任務') : (state.missions[i].title || '任務'), c: `${msDone(i)}/${A}` }));
+  else items = msOrder().filter(i => !state.missions[i].bc && (!state.missions[i].idle || i === state.missionIdx) && (!dlyOld(state.missions[i]) || i === state.missionIdx)).map(i => ({ k: i, on: i === state.missionIdx, t: i === state.missionIdx ? (state.homework.title || state.missions[i].title || '任務') : (state.missions[i].title || '任務'), c: `${msDone(i)}/${A}` }));
   if (!items.length) return `<button type="button" class="ms-cur ${isBc ? 'bc' : ''}" data-mspanel="1" title="${isBc ? '看全部要訂正的作業' : '看全部任務'}"><b>${isBc ? '沒有要訂正的' : '任務'}</b><em>▾</em></button>`;
   let show = items; const total = items.length;
   if (total > MS_CHIP_MAX) { show = items.slice(0, MS_CHIP_MAX); const cur = items.find(x => x.on); if (cur && !show.includes(cur)) show[MS_CHIP_MAX - 1] = cur; }
   const attr = isBc ? 'data-mbchip' : 'data-mchip';
   return `<div class="ms-chips ${isBc ? 'bc' : ''}">` + show.map(x => `<button type="button" class="ms-chip ${x.on ? 'on' : ''}" ${attr}="${escapeHTML(String(x.k))}"${x.on ? ` title="${isBc ? '看全部要訂正的作業' : '看全部任務'}"` : ''}><b>${escapeHTML(x.t)}</b><span>${x.c}</span>${x.on ? '<em>▾</em>' : ''}</button>`).join('')
-    + (total > show.length ? `<button type="button" class="ms-chip more" data-mspanel="1" title="${isBc ? '看全部要訂正的作業' : '看全部任務'}"><b>全部</b><span>${total}</span><em>▾</em></button>` : '') + '</div>';
+    + (total > (isBc ? show.length : 1) ? `<button type="button" class="ms-chip more" data-n="${total}" data-mspanel="1" title="${isBc ? '看全部要訂正的作業' : '看全部任務'}"><b>全部</b><span>${total}</span><em>▾</em></button>` : '') + (isBc ? '' : dlyFold()) + '</div>';
 }
 function renderMissionTabs() {
   ensureMissions(); const A = presentN(), ord = msOrder();
   $('#roster').classList.toggle('multi', ord.length > 1); $('#roster').classList.toggle('bcmode', isBcCur());
-  const bcRaw = bcTaskOn() ? bcCur() : null, list = bcRaw ? bcHwList(bcRaw.id) : [], bcN = bcRaw ? list.length : -1, nT = state.missions.filter(m => !m.bc && !m.idle).length, idle = msIdle();
+  const bcRaw = bcTaskOn() ? bcCur() : null, list = bcRaw ? bcHwList(bcRaw.id) : [], bcN = bcRaw ? list.length : -1, nT = state.missions.filter(m => !m.bc && !m.idle && !dlyOld(m)).length, idle = msIdle();
   $('#roster').classList.toggle('idle', idle);
   const cur = state.missions[state.missionIdx] || {}, isBc = !!cur.bc, sel = isBc && bcRaw ? bcSelHw() : null;
   if (!isBc) msLastTask = state.missionIdx;
@@ -7799,9 +7851,10 @@ function renderMissionTabs() {
   const more = isBc ? list.length > 1 : nT > 1;
   try { navFixSync(); } catch (e) {}
   const seg = (bcN >= 0 || state.settings.bcShow) && !fixHas() ? `<div class="ms-seg"><button type="button" data-mscat="task" class="${isBc ? '' : 'on'}">全班任務 <i>${nT}</i></button><button type="button" data-mscat="bc" class="bc ${isBc ? 'on' : ''}">訂正 <i class="${bcN > 0 ? '' : 'z'}">${Math.max(0, bcN)}</i></button></div>` : '';
-  if (idle) { $('#rosterTitle').innerHTML = seg + '<span class="ms-empty">任務清光光 🎉</span><button type="button" class="ms-addbig" data-madd="1">＋ 新增任務</button>'; if (document.getElementById('msPanel')) msPanelRender(); return; }
+  if (idle) { $('#rosterTitle').innerHTML = seg + '<span class="ms-empty">任務清光光 🎉</span><button type="button" class="ms-addbig" data-madd="1">＋ 新增任務</button>' + (dlyFold() ? `<div class="ms-chips">${dlyFold()}</div>` : ''); if (document.getElementById('msPanel')) msPanelRender(); return; }
   $('#rosterTitle').innerHTML = seg + msChipsHTML(isBc, list, sel, A) + (!isBc && nT < MISSION_MAX ? '<button type="button" class="ms-ar ms-plus" data-madd="1" title="新增一個全班任務">＋</button>' : '');
   try { const tt = $('#rosterTitle'), on = tt.querySelector('.ms-chip.on'); if (on && tt.scrollWidth > tt.clientWidth + 2) { const l = on.offsetLeft - tt.offsetLeft; if (l < tt.scrollLeft || l + on.offsetWidth > tt.scrollLeft + tt.clientWidth) tt.scrollLeft = Math.max(0, l - 12); } } catch (e) {}
+  try { msFit(); } catch (e) {}
   if (document.getElementById('msPanel')) msPanelRender();
 }
 /* 打卡／訂正分兩頁：下方選單的「訂正」 */
@@ -7830,10 +7883,12 @@ function msPanelRender() {
   const d = document.getElementById('msPanel'); if (!d) return; const A = presentN(), isBc = !!(state.missions[state.missionIdx] || {}).bc;
   let h = `<button type="button" class="ms-x" data-msclose="1">✕ 關閉</button>`;
   if (!isBc) {
-    const tasks = state.missions.map((m, i) => i).filter(i => !state.missions[i].bc); tasks.sort((a, b) => (msDone(a) >= A) - (msDone(b) >= A));
+    const all0 = state.missions.map((m, i) => i).filter(i => !state.missions[i].bc && !state.missions[i].idle), olds = all0.filter(i => dlyOld(state.missions[i])), tasks = all0.filter(i => !dlyOld(state.missions[i])), dns = dlyDone(); tasks.sort((a, b) => (msDone(a) >= A) - (msDone(b) >= A));
     const card = i => { const m = state.missions[i], on = i === state.missionIdx, dn = msDone(i), all = dn >= A;
-      return `<div class="ms-c ${on ? 'on' : ''} ${all ? 'done' : ''}" data-mpick="${i}"><b>${escapeHTML(on ? state.homework.title || m.title : m.title)}</b><small>${dn}/${A}</small><div class="pb"><i style="width:${Math.min(100, dn / Math.max(1, A) * 100)}%"></i></div>${on ? `<button type="button" class="ms-ed" data-medit="${i}">✎ 改名／刪除</button>` : ''}</div>`; };
-    h += `<h4 class="t">全班任務　${tasks.length} 項<span>大家完成後餵全班的魚・未完成在前</span></h4><div class="ms-grid">${tasks.map(card).join('')}${tasks.length < MISSION_MAX ? '<div class="ms-c add" data-madd="1">＋ 新增任務</div>' : ''}</div>`;
+      return `<div class="ms-c ${on ? 'on' : ''} ${all ? 'done' : ''}" data-mpick="${i}">${dlyOld(m) ? '' : (L => `<button type="button" class="ms-lock ${L ? 'on' : ''}" data-mlock="${i}" title="${L ? '鎖定中：全班做完會收起來，明天自動回來。點一下解鎖' : '點一下鎖定：全班做完會收起來，明天自動回來'}" aria-pressed="${L}">${LKI(L)}</button>`)(!!dlyAt(on ? state.homework.title || m.title : m.title))}<b>${escapeHTML(dlyOld(m) ? m.title.replace(/^(.*)（(.+)）$/, '$2　$1') : on ? state.homework.title || m.title : m.title)}</b><small>${dn}/${A}</small><div class="pb"><i style="width:${Math.min(100, dn / Math.max(1, A) * 100)}%"></i></div>${on ? `<button type="button" class="ms-ed" data-medit="${i}">✎ 編輯</button>` : ''}</div>`; };
+    h += `<h4 class="t">全班任務　${tasks.length} 項<span>點鎖頭變黃色：做完會收起來，明天自動回來</span></h4><div class="ms-grid">${tasks.map(card).join('')}${all0.length < MISSION_MAX ? '<div class="ms-c add" data-madd="1">＋ 新增任務</div>' : ''}</div>`;
+    if (olds.length) h += `<h4 class="t">之前沒完成　${olds.length} 項<button type="button" class="ms-clr" data-mclr="1">全部清掉</button></h4><div class="ms-grid">${olds.map(card).join('')}</div>`;
+    if (dns.length) h += `<h4 class="t">今天完成　${dns.length} 項<span>明天自動回來</span></h4><div class="ms-dn">${dns.map(x => `<span>✓ ${escapeHTML(x.t)}</span>`).join('')}</div>`;
   } else {
     const raw = bcCur(), list = raw ? bcHwList(raw.id) : [], sel = raw ? bcSelHw() : null;
     h += `<h4 class="b">訂正　${list.length} 份<span>從 Bubble Check 來的，只有要訂正的同學可以點・放越久越紅</span><button type="button" class="ms-off" data-bcoff="1">關掉訂正</button></h4><div class="ms-grid">${list.map(x => { const left = bcOweSeats(x).length - bcFixDone(x), a = bcAge(x.at), on = x === sel;
