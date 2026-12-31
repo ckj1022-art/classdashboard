@@ -228,7 +228,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=4b43129b'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=1ef082ff'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板</title>
 <link rel="icon" type="image/svg+xml" href="logo/icon.svg">
@@ -2838,7 +2838,7 @@ html.t-pastel #news .news-list span{color:#D5E9E4}
         </form>
       </div>
     </div>
-    <div id="tabs" class="pe"> <button class="tab" data-tab="clock"><i data-ic="clock"></i>時鐘</button> <button class="tab" data-tab="focus"><i data-ic="hourglass"></i>倒數</button> <button class="tab" data-tab="picker"><i data-ic="dice"></i>抽號</button> <button class="tab" data-tab="noise"><span class="ic-o"><i data-ic="mic"></i></span><span class="ic-p"><i data-ic="volume"></i></span>音量</button> <span class="tab-gap" aria-hidden="true"></span> <button class="tab go" title="進任務打卡頁" data-tab="homework"><span class="ic-o"><i data-ic="check"></i></span><span class="ic-p"><i data-ic="sqcheck"></i></span>打卡<i class="go-ar">›</i></button> <button class="tab go tab-fix" id="tabFix" type="button" hidden title="進訂正頁：看誰還沒訂正"><i data-ic="pencil"></i>訂正<i class="go-ar">›</i><em id="tabFixN" hidden></em></button> <button class="tab tab-me go" id="tabMe" type="button" title="個人加點、小魚培育與游泳比賽"><i data-ic="fish"></i>個人<i class="go-ar">›</i></button> </div> <div id="centerPanel" class="panel pe"><div id="centerBody"></div></div>
+    <div id="tabs" class="pe"> <button class="tab" data-tab="clock"><i data-ic="clock"></i>時鐘</button> <button class="tab" data-tab="focus"><i data-ic="hourglass"></i>倒數</button> <button class="tab" data-tab="picker"><i data-ic="dice"></i>抽號</button> <button class="tab" data-tab="noise"><span class="ic-o"><i data-ic="mic"></i></span><span class="ic-p"><i data-ic="volume"></i></span>音量</button> <span class="tab-gap" aria-hidden="true"></span> <button class="tab go" title="進任務打卡頁" data-tab="homework"><span class="ic-o"><i data-ic="check"></i></span><span class="ic-p"><i data-ic="sqcheck"></i></span>任務</button> <button class="tab go tab-fix" id="tabFix" type="button" hidden title="進訂正頁：看誰還沒訂正"><i data-ic="pencil"></i>訂正<em id="tabFixN" hidden></em></button> <button class="tab tab-me go" id="tabMe" type="button" title="個人加點、小魚培育與游泳比賽"><i data-ic="fish"></i>個人</button> </div> <div id="centerPanel" class="panel pe"><div id="centerBody"></div></div>
     <div id="ambPanel" class="panel pe">
       <div class="p-head amb-head">AMBIENT<span>環境音</span><div class="rp-tabs" id="rpTabs"><button type="button" class="rp-tab" data-rp="amb">環境音</button><button type="button" class="rp-tab" data-rp="bc">訂正<i id="bcBadge"></i></button></div><button class="lay-btn" id="layBtn" type="button">收合 »</button></div>
       <div id="ambList"></div>
@@ -6227,6 +6227,11 @@ function addNote(t) {
   notes.push({ t, done: false, at: Date.now() }); save(); renderNotes();
   const l = $('#notesList'); l.scrollTop = l.scrollHeight;
 }
+/* 目前這一節：節次和「剩幾分」放不下時一起縮小，不會被切掉 */
+let sFitKey = '';
+function sFit(l, n) { try { const R = l.parentNode, N = R.querySelector('.sname'), key = n.length + '|' + N.textContent + '|' + R.clientWidth + '|' + (document.fonts && document.fonts.status) + '|' + R.dataset.i; if (!R.clientWidth || (key === sFitKey && R.style.getPropertyValue('--k'))) return; sFitKey = key;
+  for (let k = 1; k >= .55; k -= .05) { R.style.setProperty('--k', k.toFixed(2)); if (N.scrollWidth <= N.clientWidth + 1) break; } } catch (e) {} }
+function sLeftSet(l, min) { const n = String(Math.max(0, Math.ceil(min))); if (l.dataset.n !== n) { l.dataset.n = n; l.innerHTML = EN ? `<b>${n}</b><span data-noen>min left</span>` : `<span>剩</span><b>${n}</b><span>分</span>`; } sFit(l, n); }
 function renderSchedule(force) {
   const st = schedNow(), key = `${st.cur}|${st.next}|${st.weekend}`;
   if (force || key !== schedKey) {
@@ -6238,7 +6243,7 @@ function renderSchedule(force) {
       if (st.cur < 0 && st.next === i && i > 0) h += `<div class="sbreak" id="sNow"><span class="sdot"></span>下課中　還有 <b id="sBrkLeft"></b>，接著「${escapeHTML(slotView(it).name)}」</div>`;
       const past = st.cur >= 0 ? i < st.cur : (st.next < 0 ? true : i < st.next);
       const cls = st.cur === i ? 'cur' : past ? 'past' : st.next === i ? 'next' : '';
-      h += `<div class="srow ${cls}" data-i="${i}" ${st.cur === i ? 'id="sNow"' : ''} title="點一下：以「${it.name}」的時間設定專注計時">${st.cur === i ? '<i class="sfill" id="sFill"></i>' : ''}<span class="sdot"></span><span class="stime">${it.ss}–${it.ee}</span><span class="sname">${ttSubj(it) ? `${escapeHTML(ttSubj(it))}<small class="sper">${it.name}</small>` : it.name}</span><span class="sstat" ${st.cur === i ? 'id="sLeft"' : ''}>${past ? '✓' : (it.e - it.s) + ' 分'}</span></div>`;
+      h += `<div class="srow ${cls}" data-i="${i}" ${st.cur === i ? 'id="sNow"' : ''} title="點一下：以「${it.name}」的時間設定專注計時">${st.cur === i ? '<i class="sfill" id="sFill"></i>' : ''}<span class="sdot"></span><span class="stime">${it.ss}–${it.ee}${st.cur === i && ttSubj(it) ? `<em>${it.name}</em>` : ''}</span><span class="sname">${ttSubj(it) ? `${escapeHTML(ttSubj(it))}${st.cur === i ? '' : `<small class="sper">${it.name}</small>`}` : it.name}</span><span class="sstat" ${st.cur === i ? 'id="sLeft"' : ''}>${past ? '✓' : (it.e - it.s) + ' 分'}</span></div>`;
     });
     if (!state.schedText) h += `<div class="sched-demo">這是開瑄國小的範例作息。<br>按右上角「編輯」，貼上自己學校的作息。</div>`;
     $('#schedList').innerHTML = h;
@@ -6253,7 +6258,7 @@ function renderSchedule(force) {
   if (st.cur >= 0) {
     const it = SCHEDULE[st.cur], f = document.getElementById('sFill'), l = document.getElementById('sLeft');
     if (f) f.style.width = ((st.m - it.s) / (it.e - it.s) * 100).toFixed(2) + '%';
-    if (l) l.textContent = '剩 ' + leftText(it.e - st.m);
+    if (l) sLeftSet(l, it.e - st.m);
   } else if (st.next > 0) { const b = document.getElementById('sBrkLeft'); if (b) b.textContent = leftText(SCHEDULE[st.next].s - st.m); }
   const dp = clamp((st.m - DAY_S) / (DAY_E - DAY_S), 0, 1);
   $('#dayFill').style.width = (dp * 100).toFixed(2) + '%'; $('#dayKnob').style.left = (dp * 100).toFixed(2) + '%';
@@ -10145,20 +10150,9 @@ html.t-pastel #rhMenu{background:linear-gradient(172deg,rgba(40,106,114,.98),rgb
 #tabs.has-fix{grid-template-columns:repeat(4,minmax(0,1fr)) 10px repeat(3,minmax(0,1fr))!important}
 #tabs .tab[hidden]{display:none!important}
 #tabs .tab-gap{display:block}
-#tabs .tab.go{position:relative;align-self:end;height:50px;margin-bottom:6px;border:0;border-radius:15px;background:linear-gradient(180deg,#EDBB66,#DDA046);color:#3a2204;font-weight:700;gap:5px;overflow:visible}
-#tabs .tab.go:hover{color:#3a2204;filter:brightness(1.07)}
-#tabs .tab.go svg{width:21px;height:21px}
-#tabs .tab.go .go-ar{font:700 19px var(--sans);font-style:normal;opacity:.7;margin-left:-1px}
 #tabs.has-fix .tab{letter-spacing:.02em;gap:4px;font-size:18px}
 #tabs.has-fix .tab svg{width:20px;height:20px}
-#tabFixN{position:absolute;right:-5px;top:-9px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#E8735A;color:#fff;font:700 14px var(--sans);font-style:normal;letter-spacing:0;display:inline-flex;align-items:center;justify-content:center}
-#tabFixN[hidden]{display:none}
-html.t-ice #tabs .tab.go{background:linear-gradient(180deg,#F6CC80,#E9B157)}
 /* 馬卡龍：選中的分頁是粉紅色，所以右邊用奶油黃＋深咖啡字（不用珊瑚色，會跟選中的分不出來） */
-html.t-pastel #ui #tabs .tab.go{--tc:#E2AC55;--te:#B8832C;background:linear-gradient(180deg,#F2CB82,#E2AC55);color:#4A2E08;text-shadow:none;height:54px;margin-top:0;margin-bottom:6px;border-radius:18px}
-html.t-pastel #ui #tabs .tab.go:hover{color:#4A2E08;background:linear-gradient(180deg,#F2CB82,#E2AC55);filter:brightness(1.05)}
-html.t-pastel #ui #tabs .tab.go svg{color:#4A2E08}
-html.lang-en #tabs .tab.go .go-ar{display:none}
 html.lang-en #tabs.has-fix .tab{font-size:.78em;gap:3px;padding-left:2px;padding-right:2px}
 html.lang-en #tabs.has-fix .tab svg{width:17px;height:17px}
 
@@ -10223,7 +10217,6 @@ html.t-pastel #ptEvo > span{background:linear-gradient(180deg,#a9dfd5,#74c2b8)}
 html.t-pastel #ui:not(.portrait) #bottomNav{left:40px!important;transform:none!important}
 
 /* === 打卡／訂正／個人加點頁：上面保留同一排分頁 === */
-#tabs .tab.on .go-ar{display:none}
 #tabs #tabFix{position:relative;overflow:visible}
 html #ui:not(.portrait) #scr-feed #feedHead{left:280px;width:1360px;top:220px;height:172px;box-sizing:border-box;padding:10px 540px 8px 40px!important;overflow:hidden}
 html #ui:not(.portrait) #scr-feed #feedTankPanel{left:1160px;width:470px;top:230px;height:152px;z-index:3}
@@ -10323,6 +10316,23 @@ html.t-jungle #dxTabs{--dxA:100,245,153}html.t-ice #dxTabs{--dxA:140,209,246}htm
 #dxFP button:hover{background:rgba(230,244,250,.17)}
 #dxFP button.on{background:rgb(var(--dxA));color:#0b2a30}
 html.t-pastel #dxFP{background:linear-gradient(172deg,rgba(40,106,114,.98),rgba(28,82,92,.98))}
+
+/* === 任務／訂正／個人：接在下面的板子上，點選變色 === */
+#tabs .tab.go{position:relative;color:#FFD390}
+#tabs .tab.go:hover{color:#FFE7BF}
+#tabs #tabMe,#tabs .tab-me{color:#FFD390}#tabs .tab-me.on{color:#05282c}
+html.t-jungle #tabs .tab-me.on{color:#07110c}html.t-ice #tabs .tab-me.on{color:#0b2a4a}
+#tabFixN{position:absolute;right:2px;top:2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#D9573D;color:#fff;font:700 12px var(--sans);font-style:normal;letter-spacing:0;display:inline-flex;align-items:center;justify-content:center;pointer-events:none}
+#tabFixN[hidden]{display:none}
+html.t-pastel #ui #tabs .tab.go,html.t-pastel #ui #tabs .tab.go:hover{--tc:#E2AC55;--te:#B8832C;background:linear-gradient(180deg,#F2CB82,#E2AC55);color:#4A2E08;text-shadow:none}
+html.t-pastel #ui #tabs .tab.go svg{color:#4A2E08}
+html.t-pastel #ui #tabs .tab.on{color:#fff}
+html.t-pastel #tabFixN{right:2px;top:-7px}
+/* === 作息表目前這一節：剩幾分 === */
+#schedList .srow.cur .sname{font-size:calc(34px * var(--k,1))!important}
+#schedList .srow.cur .sstat{display:flex;align-items:baseline;gap:5px;font:700 calc(20px * var(--k,1))/1 var(--sans)!important}
+#schedList .srow.cur .sstat b{font-size:calc(38px * var(--k,1));font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:0}
+#schedList .srow.cur .stime em{font:600 17px var(--sans);font-style:normal;margin-left:10px;opacity:.85}
 </style>
 <script>
 /* 全部用 var／function，放在檔案最後；任何錯誤都只會讓裝飾不見，不影響儀表板。 */
