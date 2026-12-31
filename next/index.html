@@ -228,7 +228,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=18827f3d'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=da1bfc9f'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板</title>
 <link rel="icon" type="image/svg+xml" href="logo/icon.svg">
@@ -6637,7 +6637,7 @@ function renderAmbient() {
 let curScreen = 'home', uiHidden = false;
 const SCREENS = ['home', 'feed', 'fish', 'dex', 'stats'];
 function rememberView() { try { sessionStorage.setItem('cd-view', JSON.stringify({ mode: state.mode, screen: curScreen, zoom: zoomed })); } catch (e) {} }
-function setScreen(s) { if (s === 'fish') { s = 'dex'; try { if (tankCollection().length) DXV.want = 'tank'; } catch (e) {} }
+function setScreen(s) { if (s === 'fish') { s = 'dex'; try { if (dexOwnN()) DXV.want = 'mine'; } catch (e) {} }
   cdUse('s_' + s);
   if (s !== 'home' && nbZoomed) setNbZoom(false);
   curScreen = s; if (s !== 'home' && Noise.on) Noise.stop(); if (addMode && s !== 'feed') setAddMode(false); setTimeout(rememberView, 0); setTimeout(placeMarqueeSoon, 0); if (s !== 'home' && zoomed) setZoom(false);
@@ -6777,7 +6777,7 @@ function dxHomeWord() { return isJungle() ? '公園裡' : isIce() ? '冰洋裡' 
 function dexTop() { const body = document.getElementById('dexSheet'); if (!body) return; const head = body.closest('.sheet').querySelector('.sheet-head'); if (!head) return; let t = document.getElementById('dxTop'); if (!t) { t = document.createElement('div'); t.id = 'dxTop'; head.appendChild(t); }
   const f = state.homework.fish, rv = hwRevealed(), st = f.evolved ? 3 : hwStage(), tw = TW(), tank = tankCollection(), rest = restCollection(), pic = rv ? speciesSVG(SPECIES_BY_ID[f.species]) : petSVG(st), kinds = new Set(tank.map(c => c.species)).size;
   const h = `<div class="dxNow" title="每位同學完成任務，進度就往前一格"><span class="pic">${pic}</span><span class="tx"><small>目前的${tw.pet}・${escapeHTML(state.homework.title || '今日任務')}</small><span class="bar"><i style="width:${Math.round((f.evolved ? 1 : f.food / f.target) * 100)}%"></i></span></span><em>${f.evolved ? f.target : f.food} / ${f.target}</em></div>`
-    + `<div class="dxSt"><small>${dxHomeWord()}</small><b>${dxT(`${tank.length} ${tw.unit}・${kinds} 種`, `${tank.length} · ${kinds} kinds`)}</b></div><div class="dxSt"><small>金幣</small><b class="gold">${state.coins}</b></div><button type="button" class="shop-mini" data-shop="1">金幣商店</button>`
+    + `<div class="dxSt"><small>金幣</small><b class="gold">${state.coins}</b></div><button type="button" class="shop-mini" data-shop="1">金幣商店</button>`
     + (tank.length || rest.length ? '<button type="button" id="dxMore" title="全部休息、全部叫出來、全部賣出">⋯ 更多</button>' : '');
   if (t._h !== h) { t._h = h; t.innerHTML = h; dexMoreClose(); } }
 function dexOwnHTML(sp) { try { const t = tankCollection().filter(c => c.species === sp.id), r = restCollection().filter(c => c.species === sp.id); if (!t.length && !r.length) return ''; const tw = TW(), ix = c => state.collection.indexOf(c), price = SELL_PRICE[sp.rarity] || 10; let h = '<div class="dxO">';
@@ -6789,28 +6789,48 @@ function dexMoreClose() { const d = document.getElementById('dxMenu'); if (d) d.
 function dexMoreOpen() { if (document.getElementById('dxMenu')) { dexMoreClose(); return; } const b = document.getElementById('dxMore'), S = document.getElementById('dexSheet').closest('.sheet'); if (!b || !S) return; const tank = tankCollection(), rest = restCollection(), d = document.createElement('div'); d.id = 'dxMenu';
   d.innerHTML = (tank.length ? `<button type="button" data-dxall="rest">全部回${REST()}休息</button>` : '') + (rest.length ? '<button type="button" data-dxall="call">全部叫出來</button>' : '') + (tank.some(c => !isGiftId(c.species)) ? '<button type="button" class="warn" data-dxall="sell">全部賣出</button>' : '');
   S.appendChild(d); b.classList.add('open'); const sr = S.getBoundingClientRect(), br = b.getBoundingClientRect(), k = sr.width / (S.offsetWidth || sr.width) || 1; d.style.top = Math.round((br.bottom - sr.top) / k + 8) + 'px'; d.style.right = Math.max(12, Math.round((sr.right - br.right) / k)) + 'px'; }
+/* ===== 圖鑑：兩顆分頁（我們的／全部圖鑑） ===== */
+function dexOwnN() { try { return tankCollection().length + restCollection().length; } catch (e) { return 0; } }
+function dexTabFix() { if (DXV.show === 'tank' || DXV.show === 'rest') DXV.show = 'all';
+  if (DXV.want) { DXV.tab = DXV.want === 'all' ? 'all' : 'mine'; DXV.want = ''; DXV.sel = ''; DXV.fp = false; }
+  if (!DXV.tab) { let t = ''; try { t = localStorage.getItem('cd-dx-tab') || ''; } catch (e) {} DXV.tab = t === 'all' ? 'all' : 'mine'; }
+  DXV.eff = DXV.tab === 'mine' && (dexOwnN() || DXV.tabUser) ? 'mine' : 'all'; if (DXV.eff === 'mine') { DXV.tabUser = true; DXV.fp = false; } }
+function dexTabs(fn, tot, kind) { const head = document.getElementById('dexSheet').closest('.sheet').querySelector('.sheet-head'); if (!head) return; let t = document.getElementById('dxTabs'); if (!t) { t = document.createElement('div'); t.id = 'dxTabs'; head.insertBefore(t, document.getElementById('dxTop')); }
+  const h = `<button type="button" data-dxtab="mine" class="${DXV.eff === 'mine' ? 'on' : ''}" title="現在養的：${dxHomeWord()}和休息中的">${dxT('我們的' + kind, 'Ours')} <i>${dexOwnN()}</i></button><button type="button" data-dxtab="all" class="${DXV.eff === 'all' ? 'on' : ''}" title="全部種類：有的亮、還沒發現的暗">${dxT('全部圖鑑', 'Full collection')} <i>${fn} / ${tot}</i></button>`; if (t._h !== h) { t._h = h; t.innerHTML = h; } }
+function dexMineHTML(kind) { const T = tankCollection(), Rs = restCollection(), tw = TW();
+  const grp = arr => { const m = new Map(); arr.forEach(c => { if (SPECIES_BY_ID[c.species]) m.set(c.species, (m.get(c.species) || 0) + 1); }); return [...m].map(([id, n]) => ({ sp: SPECIES_BY_ID[id], n })).sort((a, b) => (a.sp.no == null ? 9999 : a.sp.no) - (b.sp.no == null ? 9999 : b.sp.no)); };
+  const gt = grp(T), gr = grp(Rs), ids = [...gt, ...gr].map(x => x.sp.id); if (!ids.includes(DXV.sel)) DXV.sel = ids[0] || ''; let marked = false;
+  const cell = x => { const sp = x.sp, on = !marked && DXV.sel === sp.id; if (on) marked = true; return `<button type="button" class="dxC ${on ? 'sel' : ''}" data-dxsel="${sp.id}" style="--rc:${(RARITY[sp.rarity] || {}).hex || '#A9C2D2'}" title="${escapeHTML(sp.name)}">${sp.gift || sp.no == null ? '' : `<small>${pad(sp.no)}</small>`}${x.n > 1 ? `<em>×${x.n}</em>` : ''}<div class="pic">${dexPic(sp)}</div><b>${escapeHTML(sp.name)}</b></button>`; };
+  if (!ids.length) return `<div class="dxMy"><div class="dxT"><h4>${dxHomeWord()}</h4></div><div class="dxG"><div class="dxE">${dxT(`這裡還沒有${kind}。全班完成任務，就會有新的${kind}住進來。`, 'Nothing here yet. Finish class tasks and the first one will move in.')}</div></div></div>`;
+  return `<div class="dxMy"><div class="dxT"><h4>${dxHomeWord()}</h4><span>${dxT(`${T.length} ${tw.unit}・${gt.length} 種`, `${T.length} · ${gt.length} kinds`)}</span></div><div class="dxG">${gt.map(cell).join('') || `<div class="dxE">${dxT('現在都在休息', 'All resting now')}</div>`}</div>`
+    + (gr.length ? `<div class="dxT"><h4>休息中</h4><span>${dxT(`${Rs.length} ${tw.unit}・點一下，右邊可以叫出來`, `${Rs.length} · tap one, then call it back on the right`)}</span></div><div class="dxG rest">${gr.map(cell).join('')}</div>` : '') + '</div>'; }
+function dexFiltBtn() { const n = (DXV.show !== 'all' ? 1 : 0) + (DXV.rar ? 1 : 0), zh = [DXV.show === 'got' ? '已發現' : DXV.show === 'no' ? '還沒發現' : '', DXV.rar ? RARITY[DXV.rar].name : ''].filter(Boolean).join('・'); return `<button type="button" id="dxFilt" class="${n ? 'on' : ''}" title="只看已發現、還沒發現，或某一種稀有度">${dxT('篩選' + (zh ? '・' + zh : ''), 'Filter' + (n ? ' (' + n + ')' : ''))} ▾</button>`; }
+function dexFiltClose() { const p = document.getElementById('dxFP'); if (p) p.remove(); }
+function dexFiltOpen() { dexFiltClose(); const M = document.querySelector('#dexSheet .dxM'), b = document.getElementById('dxFilt'); if (!M || !b) { DXV.fp = false; return; } const p = document.createElement('div'); p.id = 'dxFP'; const c = (k, t) => `<button type="button" data-dxshow="${k}" class="${DXV.show === k ? 'on' : ''}">${t}</button>`;
+  p.innerHTML = `<small>看哪些</small><div>${c('all', '全部')}${c('got', '已發現')}${c('no', '還沒發現')}</div><small>稀有度</small><div><button type="button" data-dxrar="" class="${DXV.rar ? '' : 'on'}">不限</button>${RARITY_ORDER.map(r => `<button type="button" data-dxrar="${r}" class="${DXV.rar === r ? 'on' : ''}"><i style="background:${RARITY[r].hex}"></i>${RARITY[r].name}</button>`).join('')}</div>`; M.appendChild(p); p.style.top = (b.offsetTop + b.offsetHeight + 8) + 'px'; }
 function renderDex() { try { dexTop(); } catch (e) {}
   const box = $('#dexSheet'), w = world(), owners = {}; shownCollection().forEach(c => (owners[c.species] = owners[c.species] || []).push(c));
   const SP = curSpecies(), found = discoveredIds(), oc = isOcean(), kind = isJungle() ? '恐龍' : isIce() ? '冰洋生物' : isDragon() ? '龍' : '魚';
   const cats = isJungle() ? DINO_CATS.map(c => c.name) : isIce() ? ICE_GROUPS : isDragon() ? DRAGON_GROUPS : FISH_GROUPS, ul = oc ? unlockedSp() : [], cs = oc ? state.customSp : [], tk = oc ? state.drawTickets : 0;
-  if (DXV.w !== w) { DXV.w = w; DXV.show = 'all'; DXV.rar = ''; DXV.sel = ''; const L = shownCollection().filter(c => SPECIES_BY_ID[c.species] && SP.includes(SPECIES_BY_ID[c.species])).sort((a, b) => (b.at || 0) - (a.at || 0))[0]; if (L) { DXV.sel = L.species; DXV.cat = SPECIES_BY_ID[L.species].group; } else DXV.cat = 0; } if (DXV.want) { DXV.show = DXV.want; DXV.cat = -1; DXV.sel = ''; DXV.want = ''; } dexFix();
+  if (DXV.w !== w) { DXV.w = w; DXV.show = 'all'; DXV.rar = ''; DXV.sel = ''; const L = shownCollection().filter(c => SPECIES_BY_ID[c.species] && SP.includes(SPECIES_BY_ID[c.species])).sort((a, b) => (b.at || 0) - (a.at || 0))[0]; if (L) { DXV.sel = L.species; DXV.cat = SPECIES_BY_ID[L.species].group; } else DXV.cat = 0; } dexTabFix(); try { dexTabs(found.size, SP.length, kind); } catch (e) {}
   if ((DXV.cat === 'gift' && !ul.length) || (DXV.cat === 'mine' && !cs.length && !tk) || (DXV.cat === 'aur' && !oc)) DXV.cat = 0;
   const n = f => SP.filter(f).filter(s => found.has(s.id)).length, btn = (k, name, a, b, cls = '') => `<button type="button" data-dxcat="${k}" class="${String(DXV.cat) === String(k) ? 'on' : ''} ${b && a >= b ? 'full' : ''} ${cls}" style="--p:${b ? Math.round(a / b * 100) : 0}%"><span>${name}</span><em>${b ? `${a}/${b}` : a}</em>${b ? '<i></i>' : ''}</button>`;
   const nav = `<nav class="dxN"><button type="button" data-dxcat="-1" class="all ${DXV.cat === -1 ? 'on' : ''}" style="--p:${Math.round(found.size / SP.length * 100)}%"><span>${found.size >= SP.length ? '全部收集完成！' : `全部${kind}`}</span><b>${found.size}<small> / ${SP.length}</small></b><i></i></button>`
     + cats.map((g, i) => btn(i, g, n(s => s.group === i), SP.filter(s => s.group === i).length)).join('') + (oc ? btn('aur', '傳說生物', aurOn() ? 1 : 0, 1) : '') + (ul.length ? btn('gift', '隱藏圖鑑', ul.filter(s => owners[s.id]).length, ul.length) : '') + (cs.length || tk > 0 ? btn('mine', '我們畫的魚', cs.length, 0) : '') + '</nav>';
   let main = '', list = [];
-  if (DXV.cat === 'aur') main = `<div class="dxT"><h4>傳說生物</h4></div><div class="dxX">${aurDexHTML(found.size, SP.length)}</div>`;
+  if (DXV.eff === 'mine') main = dexMineHTML(kind);
+  else if (DXV.cat === 'aur') main = `<div class="dxT"><h4>傳說生物</h4></div><div class="dxX">${aurDexHTML(found.size, SP.length)}</div>`;
   else if (DXV.cat === 'mine') main = `<div class="dxT"><h4>我們畫的魚${tk > 0 ? `・畫魚券 ${tk} 張` : ''}</h4></div><div class="dxX"><div class="dg-cards">${cs.map(c => `<div class="dc found mine" title="${escapeHTML(c.name)}"><i style="background:#ffd98a"></i><button type="button" class="dc-del" data-delsp="${c.id}" title="刪除這隻自畫魚">✕</button><div class="pic">${speciesSVG(SPECIES_BY_ID[c.id])}</div><div class="nm">${escapeHTML(c.name)}</div></div>`).join('')}${tk > 0 ? `<button type="button" class="dc draw-add" data-act="drawFish" title="使用 1 張畫魚券">${ic('pencil')}<div class="nm">畫一隻魚</div></button>` : ''}</div></div>`;
   else {
     const base = DXV.cat === 'gift' ? ul : DXV.cat === -1 ? SP : SP.filter(s => s.group === DXV.cat), has = s => !!owners[s.id];
     const inT = new Set(tankCollection().map(c => c.species)), inR = new Set(restCollection().map(c => c.species)); if ((DXV.show === 'rest' && !inR.size) || (DXV.show === 'tank' && !inT.size && !inR.size)) DXV.show = 'all'; list = base.filter(s => (DXV.show === 'all' || (DXV.show === 'tank' ? inT.has(s.id) : DXV.show === 'rest' ? inR.has(s.id) : (DXV.show === 'got') === has(s))) && (!DXV.rar || s.rarity === DXV.rar));
     const chip = (k, t) => `<button type="button" data-dxshow="${k}" class="${DXV.show === k ? 'on' : ''}">${t}</button>`;
-    main = `<div class="dxT"><h4>${DXV.cat === -1 ? `全部${kind}` : DXV.cat === 'gift' ? '隱藏圖鑑' : cats[DXV.cat]}</h4>${DXV.cat === -1 ? RARITY_ORDER.map(r => `<button type="button" data-dxrar="${r}" class="${DXV.rar === r ? 'on' : ''}"><i style="background:${RARITY[r].hex}"></i>${RARITY[r].name}</button>`).join('') : ''}${chip('all', '全部')}${inT.size || inR.size ? chip('tank', dxHomeWord()) : ''}${inR.size ? chip('rest', '休息中') : ''}${chip('got', '已發現')}${chip('no', '還沒發現')}</div>
+    main = `<div class="dxT"><h4>${DXV.cat === -1 ? `全部${kind}` : DXV.cat === 'gift' ? '隱藏圖鑑' : cats[DXV.cat]}</h4>${dexFiltBtn()}</div>
       <div class="dxG ${DXV.cat === -1 ? 'wall' : ''}">${list.map(sp => { const o = owners[sp.id] || [], ok = o.length > 0, gift = DXV.cat === 'gift', nm = ok ? sp.name : gift ? sp.name + '・待抽中' : '？？？'; return `<button type="button" class="dxC ${ok ? '' : 'unk'} ${DXV.sel === sp.id ? 'sel' : ''}" data-dxsel="${sp.id}" style="--rc:${RARITY[sp.rarity].hex}" title="${nm}">${gift ? '' : `<small>${pad(sp.no)}</small>`}${o.length > 1 ? `<em>×${o.length}</em>` : ''}<div class="pic">${dexPic(sp)}</div><b>${nm}</b></button>`; }).join('') || '<div class="dxE">這裡沒有符合的' + kind + '</div>'}</div>`;
     if (!list.some(s => s.id === DXV.sel)) DXV.sel = (list.find(has) || list[0] || {}).id || '';
   }
-  const old = box.querySelector('.dxG'), top = old && box._c === DXV.cat + DXV.show + DXV.rar ? old.scrollTop : 0, nt = box.querySelector('.dxN') ? box.querySelector('.dxN').scrollTop : 0; box._c = DXV.cat + DXV.show + DXV.rar;
-  box.innerHTML = `<div class="dx ${DXV.cat === 'aur' || DXV.cat === 'mine' ? 'two' : ''}">${nav}<section class="dxM">${main}</section><aside class="dxI" id="dxInfo"></aside></div>`; const g = box.querySelector('.dxG'); if (g) g.scrollTop = top; box.querySelector('.dxN').scrollTop = nt;
+  const oM = box.querySelector('.dxMy'), mt = oM ? oM.scrollTop : 0; const old = box.querySelector('.dxG'), top = old && box._c === DXV.cat + DXV.show + DXV.rar ? old.scrollTop : 0, nt = box.querySelector('.dxN') ? box.querySelector('.dxN').scrollTop : 0; box._c = DXV.cat + DXV.show + DXV.rar;
+  box.innerHTML = `<div class="dx ${DXV.eff === 'mine' ? 'my' : DXV.cat === 'aur' || DXV.cat === 'mine' ? 'two' : ''}">${nav}<section class="dxM">${main}</section><aside class="dxI" id="dxInfo"></aside></div>`; const g = box.querySelector('.dxG'); if (g) g.scrollTop = top; box.querySelector('.dxN').scrollTop = nt; { const nM = box.querySelector('.dxMy'); if (nM) nM.scrollTop = mt; } if (DXV.sel && !box.querySelector('.dxC.sel')) { const q = [...box.querySelectorAll('.dxC')].find(x => x.dataset.dxsel === DXV.sel); if (q) q.classList.add('sel'); } if (DXV.fp) dexFiltOpen();
   const k = w === 'v' ? 'd' : w; box.style.setProperty('--dxS', `url("${new URL(CD_IMG + 'race/' + k + '_sky.webp?v=2', location.href).href}")`); box.style.setProperty('--dxNz', k === 'j' ? '74%' : '44%'); box.style.setProperty('--dxNr', `url("${new URL(CD_IMG + 'race/' + k + '_near.webp?v=2', location.href).href}")`);
   dexInfo(owners);
 }
@@ -6819,7 +6839,7 @@ function dexInfo(owners) {
   if (!owners) { owners = {}; shownCollection().forEach(c => (owners[c.species] = owners[c.species] || []).push(c)); }
   const o = (owners[sp.id] || []).slice().sort((a, b) => (a.at || 0) - (b.at || 0)), ok = o.length > 0, gift = !!sp.gift, R = RARITY[sp.rarity], g = gift ? '隱藏圖鑑' : (isJungle() ? DINO_CATS.map(c => c.name) : isIce() ? ICE_GROUPS : isDragon() ? DRAGON_GROUPS : FISH_GROUPS)[sp.group];
   const d = o[0] && o[0].at ? new Date(o[0].at) : null, day = d && !isNaN(d) ? `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` : '';
-  p.style.setProperty('--rc', R.hex); p.innerHTML = `<div class="dxA ${ok ? '' : 'unk'}">${dexPic(sp)}</div><div class="dxB"><div class="no">${gift ? '' : 'No.' + pad(sp.no)}<span>${R.name}</span></div><h5>${ok || gift ? sp.name : '還沒發現'}</h5>
+  p.style.setProperty('--rc', R.hex); p.innerHTML = `<div class="dxA ${ok ? '' : 'unk'}">${dexPic(sp)}</div><div class="dxB"><div class="no">${gift || sp.no == null ? '' : 'No.' + pad(sp.no)}<span>${R.name}</span></div><h5>${ok || gift ? sp.name : '還沒發現'}</h5>
     <p>${ok ? dexText(sp) : gift ? '已經開啟了，完成任務就有機會遇到牠。' : `完成今天的任務，就有機會遇到牠。`}</p><dl><dt>分類</dt><dd>${g || ''}${sp.dino && ok ? '・' + sizeName(sp) : ''}</dd>${ok ? `<dt>收集</dt><dd>${o.length} 次</dd>${day ? `<dt>第一次</dt><dd>${day}</dd>` : ''}${o[0].title ? `<dt>那天的任務</dt><dd>${escapeHTML(String(o[0].title).slice(0, 40))}</dd>` : ''}` : ''}</dl>${ok && sp.dino ? `<button type="button" data-dz="${sp.no}">看 3D 恐龍</button>` : ''}${dexOwnHTML(sp)}</div>`;
 }
 function dexClick(e) {
@@ -9655,6 +9675,10 @@ setTimeout(rhSync, 600); setInterval(rhSync, 4000);
   if (r) { restFish(+r.dataset.dxrest); refreshSheets(); } else if (s) { if (await tpinAsk('賣出')) confirmSell(+s.dataset.dxsell); } else if (c) { callFish(+c.dataset.dxcall); refreshSheets(); } else if (mo) { e.stopPropagation(); dexMoreOpen(); }
   else if (a) { const k = a.dataset.dxall; dexMoreClose(); if (k === 'rest') restAll(); else if (k === 'call') callAll(); else if (k === 'sell') { if (await tpinAsk('全部賣出')) sellAll(); } } else if (document.getElementById('dxMenu')) dexMoreClose(); });
 try { const fb = document.querySelector('#bottomNav [data-nav="fish"]'); if (fb) fb.hidden = true; setTimeout(() => { try { navFit(); } catch (e) {} }, 300); } catch (e) {}
+document.getElementById('dexSheet').closest('.sheet').addEventListener('click', e => { const tb = e.target.closest('[data-dxtab]'), fb = e.target.closest('#dxFilt');
+  if (tb) { DXV.tab = tb.dataset.dxtab; DXV.tabUser = true; DXV.fp = false; DXV.sel = ''; try { localStorage.setItem('cd-dx-tab', DXV.tab); } catch (x) {} renderDex(); }
+  else if (fb) { DXV.fp = !document.getElementById('dxFP'); if (DXV.fp) dexFiltOpen(); else dexFiltClose(); }
+  else if (DXV.fp && !e.target.closest('#dxFP')) { DXV.fp = false; dexFiltClose(); } });
 $('#fishSheet').addEventListener('click', e => { const b = e.target.closest('[data-sell]'); if (b) { confirmSell(+b.dataset.sell); return; }
     const r = e.target.closest('[data-rest]'); if (r) { restFish(+r.dataset.rest); return; }
     const c = e.target.closest('[data-call]'); if (c) { callFish(+c.dataset.call); return; }
@@ -10269,6 +10293,36 @@ html.t-pastel #dxMenu{background:linear-gradient(172deg,rgba(40,106,114,.98),rgb
 #ui.portrait .dxI{position:relative}
 #ui.portrait #dxInfo .dxO{position:absolute;right:18px;bottom:16px;width:300px;margin:0}
 #ui.portrait #dxInfo .dxOb button{height:44px}
+
+/* === 圖鑑：兩顆分頁 === */
+.sheet-head:has(#dxTabs)>small{display:none}
+#dxTabs{--dxA:112,214,189;display:flex;gap:6px;align-self:center;flex:none;padding:5px;border-radius:16px;background:rgba(230,244,250,.07)}
+html.t-jungle #dxTabs{--dxA:100,245,153}html.t-ice #dxTabs{--dxA:140,209,246}html.t-dragon #dxTabs{--dxA:120,226,196}
+#dxTabs button{height:42px;margin:0;padding:0 20px;border:0;border-radius:12px;background:transparent;color:rgba(241,245,244,.82);font:700 18px var(--sans);letter-spacing:.06em;display:flex;align-items:center;gap:9px;white-space:nowrap;cursor:pointer}
+#dxTabs button i{font:600 14px var(--mono);font-style:normal;letter-spacing:0;opacity:.75}
+#dxTabs button:hover{background:rgba(230,244,250,.1)}
+#dxTabs button.on{background:rgb(var(--dxA));color:#0b2a30}
+#ui.portrait .sheet-head:has(#dxTabs){flex-wrap:wrap;row-gap:10px}
+.dx.my{grid-template-columns:minmax(0,1fr) 334px}
+.dx.my .dxN{display:none}
+#ui.portrait .dx.my{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+.dxMy{flex:1;min-height:0;overflow-y:auto;padding-right:6px}
+.dxMy .dxT{margin-bottom:10px;align-items:baseline}
+.dxMy .dxT h4{margin:0}
+.dxMy .dxT span{font:500 14px var(--sans);opacity:.72;letter-spacing:.04em;margin-left:4px}
+.dxMy .dxG{flex:none;overflow:visible;grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:18px;padding-bottom:4px}
+#ui.portrait .dxMy .dxG{grid-template-columns:repeat(5,minmax(0,1fr))}
+.dxMy .dxG.rest .dxC:not(.sel){opacity:.62}
+.dxMy .dxG>.dxE{padding:26px 0}
+.dxM{position:relative}
+#dxFP{position:absolute;z-index:40;top:46px;right:8px;width:306px;max-width:calc(100% - 16px);padding:14px;border-radius:16px;background:rgba(10,30,40,.98);box-shadow:0 18px 44px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:9px}
+#dxFP small{font:500 12px var(--sans);opacity:.65;letter-spacing:.08em}
+#dxFP div{display:flex;flex-wrap:wrap;gap:6px}
+#dxFP button{display:inline-flex;align-items:center;gap:6px;height:34px;margin:0;padding:0 13px;border:0;border-radius:10px;background:rgba(230,244,250,.09);color:rgba(241,245,244,.9);font:600 14px var(--sans);cursor:pointer}
+#dxFP button i{width:10px;height:10px;border-radius:50%}
+#dxFP button:hover{background:rgba(230,244,250,.17)}
+#dxFP button.on{background:rgb(var(--dxA));color:#0b2a30}
+html.t-pastel #dxFP{background:linear-gradient(172deg,rgba(40,106,114,.98),rgba(28,82,92,.98))}
 </style>
 <script>
 /* 全部用 var／function，放在檔案最後；任何錯誤都只會讓裝飾不見，不影響儀表板。 */
