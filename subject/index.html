@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   班級儀表板 CLASS DASHBOARD・科任版
-  Design by Ray Chen／陳耿睿 · https://www.facebook.com/ray.chen.7370
+  Design by Ray Chen／陳耿睿 · https://www.facebook.com/61593893352582
   © 2026 Ray Chen／陳耿睿　著作權所有，保留一切權利（All rights reserved）
   官方網址：https://ckj1022-art.github.io/classdashboard/
 
@@ -2042,6 +2042,7 @@ html.t-pastel .bc-row b,html.t-pastel .bc-top b{color:#154D52}html.t-pastel .bc-
 html.t-pastel .bc-seats span{background:linear-gradient(180deg,#B5DEC4,#8EC9A6);color:#154D52}
 html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
 </style>
+<style id="stat-left">.st-seg{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:rgba(0,0,0,.22)}.st-seg button{border:0;background:transparent;color:inherit;font:500 16px var(--sans);padding:8px 16px;border-radius:11px;cursor:pointer;min-height:40px}.st-seg button.on{background:var(--energy);color:#06303a;font-weight:700}.st-hint{margin:0 0 10px;font-size:15px;opacity:.75}.bars.left .bar i{background:linear-gradient(180deg,#ffd98a,#e0a04a)}#news .news-gift.news-fb{margin:0 0 18px;border:0;background:rgba(255,217,138,.16)}#news .news-fb .ng-t{font-size:21px;line-height:1.5}#news .news-fb .ng-d{font-size:17px}#news .news-old{margin:14px 0 4px}#news .news-old summary{cursor:pointer;display:inline-block;padding:9px 16px;border-radius:12px;background:rgba(255,255,255,.08);font-size:16px}#news .news-old .news-list{margin-top:14px}@media (max-width:600px){#news .news-fb .ng-t{font-size:18px}.st-seg button{padding:8px 12px;font-size:15px}}</style>
 <style id="news-v2">#news .news-card{width:min(760px,94vw);padding:28px 34px}#news h3{font-size:27px;margin:6px 0 16px}#news .news-list{gap:12px}#news .news-list b{font-size:19px}#news .news-list span{font-size:16px;line-height:1.6}#news .news-note{margin:14px 0 12px}#news .news-gift{margin:0 0 16px;padding:12px 16px}html.t-pastel #news .news-list span{color:#D5E9E4}</style>
 </head>
 <body>
@@ -2289,7 +2290,7 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
   <label class="lbl">代表色</label><div class="ce-colors" id="ceColors"></div>
   <div class="ce-btns"><button class="btn danger" id="ceDel">刪除這個班級</button><span style="flex:1"></span><button class="btn" id="ceCancel">取消</button><button class="btn primary" id="ceOk">建立</button></div>
 
-  <p class="credit-line" id="ceCredit"><a href="https://www.facebook.com/ray.chen.7370" target="_blank" rel="noopener"><em>Design by Ray Chen</em>　／　陳耿睿</a>　·　© 2026 保留一切權利</p>
+  <p class="credit-line" id="ceCredit"><a href="https://www.facebook.com/61593893352582" target="_blank" rel="noopener"><em>Design by Ray Chen</em>　／　陳耿睿</a>　·　© 2026 保留一切權利</p>
 </div></div>
 <div id="classFlash"><div><small>現在上課的班級</small><b id="classFlashName"></b></div></div>
 <div id="shopModal"><div class="modal-card shop-card" id="shopCard"></div></div>
@@ -2301,20 +2302,23 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
 <div id="pModal"><div class="modal-card"><h3 id="pTitle"></h3><input class="field" id="pInput" maxlength="40" style="width:100%;font-size:20px">
   <div class="flex gap-2 items-center" style="margin-top:20px"><button class="btn danger" id="pDel">刪除這個任務</button><span style="flex:1"></span><button class="btn" id="pCancel">取消</button><button class="btn primary" id="pOk">確定</button></div></div></div>
 <div id="news" role="dialog" aria-labelledby="newsTitle"><div class="modal-card news-card">
-  <div class="news-eb">更新說明 · 2026.11.21</div>
-  <h3 id="newsTitle">新版面、新畫風，還能連 Bubble Check</h3>
+  <div class="news-eb">更新說明 · 2026.12.31</div>
+  <h3 id="newsTitle">消息搬家囉！</h3>
+  <div class="news-gift news-fb">
+    <div class="ng-t">之後最新活動和改版消息，會轉移到「葛瑞的教學日記」</div>
+    <div class="ng-d">歡迎追蹤、按讚！</div>
+    <a class="ng-link" href="https://www.facebook.com/61593893352582" target="_blank" rel="noopener">前往 葛瑞的教學日記</a>
+  </div>
   <ol class="news-list">
+    <li><b>班級統計可以看剩餘點數</b><span>在教師控制台按「兌換」扣點後，「班級統計」切到「剩餘點數」，全班就看得到扣完剩多少。</span></li>
+  </ol>
+  <details class="news-old"><summary>之前的更新</summary><ol class="news-list">
     <li><b>新的版面風格「馬卡龍・夢幻海洋」</b><span>教師控制台 → 特殊 →「版面風格」下拉選單切換。淺色卡片、柔彩按鈕，100 種魚也換成幾何切面的新畫風；隨時可以換回深海經典。</span></li>
     <li><b>連動 Bubble Check 作業訂正</b><span>教師控制台 → 特殊 → 開啟右欄「訂正」分頁，輸入 Bubble Check 的邀請碼。手機登記誰要訂正，教室大螢幕就會列出座號。</span></li>
     <li><b>聯絡簿可以單筆修改</b><span>每一項右邊的 ✎（或雙擊、按住那一項）可以直接改字，不用整筆刪掉重打。抄寫模式也能顯示注音；直書時「~ - |」會自動轉成直式符號。</span></li>
     <li><b>魚屋：魚太多不用賣掉</b><span>在「全班魚群」讓魚回魚屋休息，水族箱就不擁擠；想看的時候再叫出來。</span></li>
-  </ol>
+  </ol></details>
   <p class="news-note">原本的資料、魚群和圖鑑都會保留，換版面不會不見。</p>
-  <div class="news-gift">
-    <div class="ng-t">聖誕限定角色即將公佈 🎄</div>
-    <div class="ng-d">禮物碼在「教師控制台 → 特殊」輸入。</div>
-    <a class="ng-link" href="https://www.facebook.com/ray.chen.7370" target="_blank" rel="noopener">👉 點此追蹤作者粉專，第一時間領取聖誕禮物碼</a>
-  </div>
   <div class="news-btns"><button class="btn" id="newsTry">打開教師控制台試試</button><button class="btn primary" id="newsOk">知道了</button></div>
 </div></div>
 <div id="paint" role="dialog" aria-labelledby="ptTitle"><div class="pt-card">
@@ -2336,7 +2340,7 @@ html.t-pastel .bc-open{background:#55A596;border-color:#3B8375;color:#fff}
   <div class="setup-row"><div class="flex gap-2 items-center mt-3"><input class="field" id="setupSize" type="number" min="1" max="50" inputmode="numeric" style="flex:1;font-size:22px;text-align:center"><span style="font-size:18px">號</span></div>
   <input class="field mt-2" id="setupEmpty" placeholder="空號（沒有就不用填），例如：7、15" style="width:100%;font-size:17px"><p class="setup-hint" id="setupHint"></p>
   <button class="btn primary w-full mt-3" id="setupOk" style="padding:14px;font-size:18px">開始使用</button></div>
-  <p class="credit-line"><a href="https://www.facebook.com/ray.chen.7370" target="_blank" rel="noopener"><em>Design by Ray Chen</em>　／　陳耿睿</a>　·　© 2026 保留一切權利</p>
+  <p class="credit-line"><a href="https://www.facebook.com/61593893352582" target="_blank" rel="noopener"><em>Design by Ray Chen</em>　／　陳耿睿</a>　·　© 2026 保留一切權利</p>
 </div></div>
 <div id="toast"></div>
 
@@ -3243,7 +3247,7 @@ function dataLost(a, b) { return a.some((v, i) => v > 0 && !b[i]); }
 function loadFailed(e) { console.error('讀取資料失敗', e); LOAD_FAIL = String(e && e.message || e);
   try { const raw = localStorage.getItem(STORE_KEY); if (raw && !localStorage.getItem(STORE_KEY + '-rescue')) localStorage.setItem(STORE_KEY + '-rescue', raw); } catch (x) {}
   setTimeout(() => { try { saveLocked = true; } catch (x) {} const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:99999;max-width:760px;padding:14px 20px;border-radius:14px;background:#7a2430;color:#fff;font:600 17px/1.5 sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4)';
-    d.textContent = '儀表板讀取這台電腦的資料時出了問題。為了保護你的資料，這次不會存檔，原本的資料都還在。請先不要清除瀏覽器資料，並聯絡作者 Ray Chen（FB：ray.chen.7370）。'; document.body.appendChild(d); }, 0); }
+    d.textContent = '儀表板讀取這台電腦的資料時出了問題。為了保護你的資料，這次不會存檔，原本的資料都還在。請先不要清除瀏覽器資料，並聯絡作者 Ray Chen（FB 粉專：葛瑞的教學日記）。'; document.body.appendChild(d); }, 0); }
 /* 每天第一次打開：把「今天打開前」的資料留一份在這台電腦（只留一份，隔天覆蓋） */
 function autoBak(raw) { try { const k = STORE_KEY + '-auto', d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(), old = JSON.parse(localStorage.getItem(k) || 'null');
   if (old && old.day === day) return; localStorage.setItem(k, JSON.stringify({ day, at: Date.now(), raw })); } catch (e) {} }
@@ -5754,16 +5758,18 @@ function renderDex() {
   }
   $('#dexSheet').innerHTML = h;
 }
+const stLeft = () => { try { return localStorage.getItem('cd-stat-left') === '1'; } catch (e) { return !!stLeft.v; } };   // 班級統計看哪一種：累計次數（預設）／剩餘點數
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-stv]'); if (!b) return; stLeft.v = b.dataset.stv === '1'; try { localStorage.setItem('cd-stat-left', b.dataset.stv); } catch (x) {} renderStatsSheet(); });
 function renderStatsSheet() {
   const done = doneCount(), list = shownCollection(), cnt = r => list.filter(c => c.rarity === r).length, f = state.homework.fish;
-  const times = state.students.map(s => s.records.length), max = Math.max(1, ...times);
+  const left = stLeft(), times = state.students.map(s => left ? ptsLeft(s) : s.records.length), max = Math.max(1, ...times);
   const tile = (lab, val, sub, c) => `<div class="stile"><small>${lab}</small><b style="${c ? `color:${c}` : ''}">${val}</b><span>${sub || ''}</span></div>`;
   $('#statsSheet').innerHTML = `<div class="stiles">
     ${tile('本次已完成', `${done}<i> / ${presentN()}</i>`, Math.round(done / presentN() * 100) + '%')}${tile('全班圖鑑', `${discoveredIds().size}<i> / ${curSpecies().length}</i>`, '種' + TW().kind)}
     ${tile(TW().home, tankCollection().length, TW().unit + TW().kind)}${tile('金幣', state.coins, '枚', RARITY.epic.hex)}
     ${RARITY_ORDER.map(r => tile(RARITY[r].name + (isJungle() ? '恐龍' : '魚種'), cnt(r), '隻', RARITY[r].hex)).join('')}</div>
-    <h4 class="sh4">每位同學完成次數</h4>
-    <div class="bars">${times.map((n, i) => `<div class="bar"><em>${n}</em><i style="height:${n / max * 85}%"></i><span>${pad(i + 1)}</span></div>`).join('')}</div>`;
+    <div class="sheet-tools"><h4 class="sh4">${left ? '每位同學剩餘點數' : '每位同學完成次數'}</h4><div class="st-seg"><button type="button" data-stv="0" class="${left ? '' : 'on'}">累計次數</button><button type="button" data-stv="1" class="${left ? 'on' : ''}">剩餘點數</button></div></div>
+    ${left ? '<p class="st-hint">完成次數加上老師加點，再扣掉已兌換的點數</p>' : ''}<div class="bars${left ? ' left' : ''}">${times.map((n, i) => `<div class="bar"><em>${n}</em><i style="height:${n / max * 85}%"></i><span>${pad(i + 1)}</span></div>`).join('')}</div>`;
 }
 
 /* ===================================================================
@@ -6381,12 +6387,12 @@ function doRedeem(item, pts) {
   if (!(pts >= 1 && pts <= 999)) { toast('請輸入要扣的點數（1～999）'); return; }
   if (pts > ptsLeft(st)) { toast(`點數不夠：可用 ${ptsLeft(st)} 點`); return; }
   st.redeems.push({ at: Date.now(), pts, item }); st.spent = (st.spent || 0) + pts;
-  save(); $('#rdModal').classList.remove('show'); if (drawerOpen) renderDrawer();
+  save(); refreshSheets(); $('#rdModal').classList.remove('show'); if (drawerOpen) renderDrawer();
   Sound.init(); Sound.plink && Sound.plink(); toast(`${pad(rdSeat)} 號兌換「${item}」，扣 ${pts} 點，剩 ${ptsLeft(st)} 點`);
 }
 function undoRedeem(seat, idx) {
   const st = state.students[seat - 1], r = st && st.redeems[idx]; if (!r) return;
-  st.redeems.splice(idx, 1); st.spent = Math.max(0, (st.spent || 0) - r.pts); save(); renderDrawer(); toast(`已撤銷「${r.item}」，退回 ${r.pts} 點`);
+  st.redeems.splice(idx, 1); st.spent = Math.max(0, (st.spent || 0) - r.pts); save(); refreshSheets(); renderDrawer(); toast(`已撤銷「${r.item}」，退回 ${r.pts} 點`);
 }
 function promptBox(title, value, canDel, ph) {
   return new Promise(res => {
@@ -7063,7 +7069,7 @@ function renderDrawer() {
       <div class="sec"><h3>ABOUT · 關於</h3><div class="about-card">
         <div class="ab-name">班級儀表板・科任版　<span style="opacity:.5;font-size:13px">v2026.11</span></div>
         <div class="ab-name"><em>Design by Ray Chen</em>　／　陳耿睿</div>
-        <a class="btn" href="https://www.facebook.com/ray.chen.7370" target="_blank" rel="noopener">到 FB 粉專留言、回饋建議</a>
+        <a class="btn" href="https://www.facebook.com/61593893352582" target="_blank" rel="noopener">到粉專「葛瑞的教學日記」追蹤、留言</a>
         <div class="ab-meta">© 2026 Ray Chen／陳耿睿　著作權所有，保留一切權利<br>歡迎老師在教學中免費使用，也歡迎分享官方網址。<br>未經作者同意，請勿修改、改作、複製到其他網站另行發布，或用於商業用途；請保留作者署名。</div>
       </div></div>
       <div class="sec"><h3>DANGER ZONE · 全部重設</h3><button class="btn danger w-full" data-act="resetAll">重置：清除全部資料</button>
@@ -7085,7 +7091,7 @@ function setClassSize(n) {
   if (n !== old) toast(`座號已設定為 01～${pad(n)}`);
 }
 /* ---------- 更新說明：每個版本只在第一次打開時出現，按掉就不再出現 ---------- */
-const NEWS_ID = '2026-11-21-skin-bc';
+const NEWS_ID = '2026-12-31-fb';
 function newsSeen() { try { localStorage.setItem('cd-news-subject', NEWS_ID); } catch (e) {} }
 function showNews() {
   let seen = null; try { seen = localStorage.getItem('cd-news-subject'); } catch (e) {}
@@ -7094,7 +7100,7 @@ function showNews() {
 }
 function closeNews(openNotes) {
   $('#news').classList.remove('show'); newsSeen();
-  if (openNotes) { if (curScreen !== 'home') setScreen('home'); drawerTab = 'special'; document.querySelectorAll('.dr-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'special')); openDrawer(true); }
+  if (openNotes) { if (curScreen !== 'home') setScreen('home'); drawerTab = 'students'; document.querySelectorAll('.dr-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'students')); openDrawer(true); }
 }
 function showSetup() { openClassEditor('first'); }
 function showSetupOld() {
@@ -8573,7 +8579,7 @@ try { renderAmbient(); } catch (e) {}   // 聖誕模組載入後，環境音清�
 /* ---------- 版本檢查＋匿名計數：每天第一次打開時，檢查有沒有新版本，並讓雲端「當天總數」加 1。
    雲端只有每天的總數（依版本、導師／科任、有無串聯碼分開計），沒有任何一台電腦、班級、學生或老師的資料。
    不寫進班級存檔；失敗就安靜跳過，不影響任何功能；教師控制台可以關閉計數。 ---------- */
-var CD_VER = '20261229', CD_KIND = 's';   // 版本日期、t＝導師版／s＝科任版
+var CD_VER = '20261231', CD_KIND = 's';   // 版本日期、t＝導師版／s＝科任版
 var CD_STAT_URL = 'https://firestore.googleapis.com/v1/projects/bubblecheck-test/databases/(default)/documents:commit?key=AIzaSyCVX7j9z8B4H5xCz7uvxDlomm2skS_8ink';
 function cdStatOn() { try { return localStorage.getItem('cd-stat-off') !== '1'; } catch (e) { return false; } }
 function cdToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }

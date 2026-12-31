@@ -1,6 +1,6 @@
 # 班級儀表板 Class Dashboard
 
-> **Design by Ray Chen／陳耿睿**　·　回饋與建議：[FB 粉專](https://www.facebook.com/ray.chen.7370)
+> **Design by Ray Chen／陳耿睿**　·　回饋與建議：[FB 粉專](https://www.facebook.com/61593893352582)
 >
 > 授權：[創用 CC 姓名標示─非商業性 4.0 國際（CC BY-NC 4.0）](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hant)。歡迎免費使用與分享，轉載或改作請標示作者「Ray Chen／陳耿睿」並附上原始連結，不得用於商業用途。
 
@@ -275,6 +275,6 @@
 
 ## 作者與授權
 
-Design by Ray Chen／陳耿睿　·　[FB 粉專](https://www.facebook.com/ray.chen.7370)
+Design by Ray Chen／陳耿睿　·　[FB 粉專](https://www.facebook.com/61593893352582)
 
 本作品採用創用 CC 姓名標示─非商業性 4.0 國際授權條款（CC BY-NC 4.0）：可以自由使用、分享、改作，但必須標示原作者並附上原始連結，且不得用於商業用途。詳見 `LICENSE`。

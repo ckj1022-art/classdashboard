@@ -3,7 +3,7 @@
 教室大螢幕用的班級儀表板：大時鐘、作息表、聯絡簿、倒數與番茄鐘、抽號、音量偵測，還有全班一起養魚的任務打卡。免安裝、免帳號，打開就能用。
 
 - 直接使用：<https://ckj1022-art.github.io/classdashboard/>
-- 作者：Ray Chen／陳耿睿　·　意見回饋：<https://www.facebook.com/ray.chen.7370>
+- 作者：Ray Chen／陳耿睿　·　意見回饋：<https://www.facebook.com/61593893352582>
 
 ## 使用條款
 

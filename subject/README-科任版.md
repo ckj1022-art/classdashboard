@@ -1,6 +1,6 @@
 # 班級儀表板・科任版
 
-> **Design by Ray Chen／陳耿睿**　·　回饋與建議：[FB 粉專](https://www.facebook.com/ray.chen.7370)
+> **Design by Ray Chen／陳耿睿**　·　回饋與建議：[FB 粉專](https://www.facebook.com/61593893352582)
 >
 > © 2026 Ray Chen／陳耿睿　著作權所有，保留一切權利。歡迎在教學與班級經營中免費使用、分享官方網址；未經作者書面同意，請勿修改、改作或另行架站發布。（2026-11-21 之前發布的舊版本仍依當時標示的 CC BY-NC 4.0 授權。）
 
