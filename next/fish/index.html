@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=1c505e70'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=00b804d2'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級魚群・個別加分與游泳比賽</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -5283,12 +5283,12 @@ window.cdFishInfo = function (seat) { try { const k = FARM.kids[seat]; if (!k) r
 window.cdFishGo = function (nav) { try { if (!document.getElementById('farm').classList.contains('on')) return false; FM.stu = true; FM.cur = null; FM.sel.clear(); FM.view = 'grid'; renderFarm(); if (nav === 'evt') { const b = document.querySelector('.fmNav [data-nav="evt"]'); if (b) b.click(); } if (nav === 'names'){ NMD = {}; FM.stu = false; FM.view = 'names'; renderFarm(); } return true; } catch (e) { return false; } };
 function fmPin(){ try { const p = JSON.parse(localStorage.getItem(DASH_KEY + '-pin') || 'null'); return !!(p && p.h); } catch (e) { return false; } }
 function fmLocked(){ try { if (window.top !== window && typeof window.top.tpinLocked === 'function') return window.top.tpinLocked(); } catch (e) {} return fmPin(); }   // 單獨開這一頁：有設密碼就只能看
-async function fmAsk(why){ try { if (window.top !== window && typeof window.top.tpinAsk === 'function') return await window.top.tpinAsk(why); } catch (e) {} fmToast('已設教師密碼：請從班級儀表板的「個人」打開這一頁，才能加點'); return false; }
+async function fmAsk(why){ try { if (window.top !== window && typeof window.top.tpinAsk === 'function') return await window.top.tpinAsk(why); } catch (e) {} fmToast('已設教師密碼：請從班級儀表板的「加點」打開這一頁，才能加點'); return false; }
 function fmGate(){                                   // 加點、扣點、復原、撤回、改總分都要先過這關
   if (!fmLocked()){ try { window.top.tpinTouch && window.top.tpinTouch(); } catch (e) {} return true; }
   if (MINI.act && MINI.ok) return true; try { if (MINI.act && window.top.ckmPtOk && window.top.ckmPtOk()) return true; } catch (e) {}
   fmLockCheck(); fmAsk('加扣點數').then(ok => { if (ok){ FM.stu = false; renderFarm(); fmToast('已解鎖，請再按一次'); } }); return false; }
-function fmLockCheck(hard){ if (hard) MINI.ok = false; if (fmLocked() && !FM.stu && (hard || FM.view !== 'event')){ FM.stu = true; FM.cur = null; FM.sel.clear(); FM.view = 'grid'; renderFarm(); } }   // 儀表板設了教師密碼而且鎖住：「個人」頁只能看（學生檢視）
+function fmLockCheck(hard){ if (hard) MINI.ok = false; if (fmLocked() && !FM.stu && (hard || FM.view !== 'event')){ FM.stu = true; FM.cur = null; FM.sel.clear(); FM.view = 'grid'; renderFarm(); } }   // 儀表板設了教師密碼而且鎖住：「加點」頁只能看（學生檢視）
 window.fmLockCheck = fmLockCheck;
 $('#fmTch').onclick = async () => { if (fmLocked() && !(await fmAsk('切換到管理'))) return; FM.stu = false; renderFarm(); };
 document.querySelectorAll('[data-nav]').forEach(b => { if (!['evt', 'hall', 'set'].includes(b.dataset.nav)) b.onclick = () => { FM.view = b.dataset.nav; renderFarm(); }; });

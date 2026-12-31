@@ -121,7 +121,7 @@ html.cd-boot #ui,html.cd-boot #scene,html.cd-boot .christmas-decoration-layer,ht
 .tab-me{color:#ffd9a0}
 
 #meView{position:fixed;inset:0;z-index:300;display:none;background:#071B2C}
-/* 儀表板不再做個人加點（改到「個人」分頁）：打卡畫面的加點按鈕和加點模式藏起來，舊的點數資料保留不刪 */
+/* 儀表板不再做個人加點（改到「加點」分頁）：打卡畫面的加點按鈕和加點模式藏起來，舊的點數資料保留不刪 */
 #roster.bcmode #addPt{display:none}
 .dc.mine{position:relative}
 .dc.mine .dc-del{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:13px;line-height:26px;padding:0;cursor:pointer;opacity:0;transition:opacity .15s;z-index:2}
@@ -228,7 +228,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=1c505e70'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=00b804d2'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板・科任版</title>
 <link rel="icon" type="image/svg+xml" href="../logo/icon.svg">
@@ -2878,7 +2878,7 @@ html.t-pastel #news .news-list span{color:#D5E9E4}
         </form>
       </div>
     </div>
-    <div id="tabs" class="pe"> <button class="tab" data-tab="clock"><i data-ic="clock"></i>時鐘</button> <button class="tab" data-tab="focus"><i data-ic="hourglass"></i>倒數</button> <button class="tab" data-tab="picker"><i data-ic="dice"></i>抽號</button> <button class="tab" data-tab="noise"><span class="ic-o"><i data-ic="mic"></i></span><span class="ic-p"><i data-ic="volume"></i></span>音量</button> <span class="tab-gap" aria-hidden="true"></span> <button class="tab go" title="進任務打卡頁" data-tab="homework"><span class="ic-o"><i data-ic="check"></i></span><span class="ic-p"><i data-ic="sqcheck"></i></span>任務</button> <button class="tab go tab-fix" id="tabFix" type="button" hidden title="進訂正頁：看誰還沒訂正"><i data-ic="pencil"></i>訂正<em id="tabFixN" hidden></em></button> <button class="tab tab-me go" id="tabMe" type="button" title="個人加點、小魚培育與游泳比賽"><i data-ic="fish"></i>個人</button> </div> <div id="centerPanel" class="panel pe"><div id="centerBody"></div></div>
+    <div id="tabs" class="pe"> <button class="tab" data-tab="clock"><i data-ic="clock"></i>時鐘</button> <button class="tab" data-tab="focus"><i data-ic="hourglass"></i>倒數</button> <button class="tab" data-tab="picker"><i data-ic="dice"></i>抽號</button> <button class="tab" data-tab="noise"><span class="ic-o"><i data-ic="mic"></i></span><span class="ic-p"><i data-ic="volume"></i></span>音量</button> <span class="tab-gap" aria-hidden="true"></span> <button class="tab go" title="進任務打卡頁" data-tab="homework"><span class="ic-o"><i data-ic="check"></i></span><span class="ic-p"><i data-ic="sqcheck"></i></span>任務</button> <button class="tab go tab-fix" id="tabFix" type="button" hidden title="進訂正頁：看誰還沒訂正"><i data-ic="pencil"></i>訂正<em id="tabFixN" hidden></em></button> <button class="tab tab-me go" id="tabMe" type="button" title="個人加點、小魚培育與游泳比賽"><i data-ic="star"></i><span id="tabMeT" data-noi18n>加點</span></button> </div> <div id="centerPanel" class="panel pe"><div id="centerBody"></div></div>
     <div id="ambPanel" class="panel pe">
       <div class="p-head amb-head">AMBIENT<span>環境音</span><div class="rp-tabs" id="rpTabs"><button type="button" class="rp-tab" data-rp="amb">環境音</button><button type="button" class="rp-tab" data-rp="bc">訂正<i id="bcBadge"></i></button></div><button class="lay-btn" id="layBtn" type="button">收合 »</button></div>
       <div id="ambList"></div>
@@ -4438,7 +4438,7 @@ const SHARED_KEYS = ['mqAt', 'cdAt', 'bellAt', 'rewards', 'mode', 'focusMin', 'p
 const SHARED_SET = ['sound', 'bgPaused', 'perf', 'bpmf', 'bpmfFont', 'marquee', 'mqHide', 'wide', 'nzTh', 'nbVert', 'theme', 'skin', 'iceSkin', 'bcShow', 'rightTab', 'bcCode', 'bcView'];
 const CLASS_COLORS = ['#70D6BD', '#7FB8E8', '#F2B65D', '#F2808F', '#B79CF2', '#9BD36A', '#F29A5B', '#5BC8E8'];
 let store = null;
-function readStore() { try { const raw = localStorage.getItem(STORE_KEY), s = JSON.parse(raw || 'null'); if (s && Array.isArray(s.classes) && s.classes.length) { autoBak(raw); return s; } } catch (e) { if (localStorage.getItem(STORE_KEY)) loadFailed(e); } return null; }
+function readStore() { try { const raw = localStorage.getItem(STORE_KEY); fgRaw = raw; const s = JSON.parse(raw || 'null'); if (s && Array.isArray(s.classes) && s.classes.length) { preBak(raw); autoBak(raw); return s; } } catch (e) { if (localStorage.getItem(STORE_KEY)) loadFailed(e); } return null; }
 const curClass = () => store && (store.classes.find(c => c.id === store.current) || store.classes[0]);
 function loadState() { try { return loadState0(); } catch (e) { loadFailed(e); store = null; return defaultState(); } }
 function loadState0() {
@@ -4456,11 +4456,39 @@ function splitState(st) {
   for (const k in st.settings) (SHARED_SET.includes(k) ? shared.settings : cls.settings)[k] = st.settings[k];
   return { shared, cls };
 }
-function writeStore() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); return true; } catch (e) { console.warn('儲存失敗', e); return false; } }
+
+/* ===== 新舊兩版同時開著也不互相蓋掉 =====
+   fgRaw＝這一頁最後讀到／存進去的樣子。跟瀏覽器裡的不一樣＝別的分頁（例如正式版）存過：
+   老師正在用這一頁 → 以這一頁為準；沒在用 → 停止存檔，切回來時自動更新成最新的 */
+var fgRaw = null, fgStale = false, fgT = 0, fgN = [], fgGo = false;
+function fgCur() { try { return localStorage.getItem(STORE_KEY); } catch (e) { return fgRaw; } }
+function fgActive() { try { return document.visibilityState === 'visible' && document.hasFocus(); } catch (e) { return false; } }
+function fgOff() { try { return saveLocked || !!LOAD_FAIL || tabPaused; } catch (e) { return true; } }
+function fgReload() { if (fgGo) return; fgGo = true; try { saveLocked = true; clearTimeout(saveTimer); } catch (e) {} try { location.reload(); } catch (e) {} }
+function fgBar() { try { if (document.getElementById('fgBar')) return; const d = document.createElement('div'); d.id = 'fgBar';
+  d.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99998;width:max-content;max-width:min(92vw,860px);padding:12px 22px;border-radius:14px;background:#12354f;color:#fff;font:600 17px/1.5 sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:pointer;text-align:center;text-wrap:balance';
+  d.textContent = '另一個分頁也開著儀表板，這一頁先暫停存檔。點一下畫面，就會更新成最新的資料。'; (document.body || document.documentElement).appendChild(d); } catch (e) {} }
+function fgGoStale() { if (fgStale) return; fgStale = true; try { saveLocked = true; clearTimeout(saveTimer); } catch (e) {} clearTimeout(fgT); if (!document.hidden) fgBar(); }
+function fgForeign() { if (fgStale || fgOff()) return; const now = Date.now(); if (fgCur() === fgRaw) return;
+  if (fgActive()) { fgN = fgN.filter(t => now - t < 30000); if (fgN.length < 6) { fgN.push(now); fgRaw = fgCur(); clearTimeout(fgT); fgT = setTimeout(() => { if (!fgStale) saveNow(); }, 1200); return; } }
+  fgGoStale(); }
+function fgMay() { if (fgStale) return false; if (fgCur() !== fgRaw) { if (!fgActive()) { fgForeign(); return false; } fgRaw = fgCur(); } return true; }
+function fgWake() { if (fgStale) { fgReload(); return; } if (!fgOff() && fgCur() !== fgRaw) { fgStale = true; fgReload(); } }
+try {
+  window.addEventListener('storage', e => { try { if (e.storageArea === localStorage && (e.key === STORE_KEY || e.key === null)) fgForeign(); } catch (x) {} });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) fgWake(); });
+  window.addEventListener('focus', fgWake);
+  window.addEventListener('pageshow', e => { if (e.persisted) fgWake(); });
+  ['pointerdown', 'keydown'].forEach(t => window.addEventListener(t, e => { if (fgStale) { try { e.preventDefault(); e.stopImmediatePropagation(); } catch (x) {} fgReload(); } }, true));
+} catch (e) {}
+/* 第一次用新版打開：先把原本的資料原封不動留一份（只留第一次的） */
+function preBak(raw) { try { const k = STORE_KEY + '-before-next'; if (raw && !localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ at: Date.now(), raw })); } catch (e) {} }
+function preBakInfo() { try { const o = JSON.parse(localStorage.getItem(STORE_KEY + '-before-next') || 'null'); return o && o.raw ? o : null; } catch (e) { return null; } }
+function writeStore() { if (!fgMay()) return false; try { const out = JSON.stringify(store); localStorage.setItem(STORE_KEY, out); fgRaw = out; return true; } catch (e) { console.warn('儲存失敗', e); return false; } }
 let saveTimer = null;
 let saveLocked = false;
 function msUnlocal() { try { if (typeof cdxSync === 'undefined' || !cdxSync || !state || !Array.isArray(state.missions)) return false; let n = 0; for (const x of state.missions) if (x && x.local) { delete x.local; n++; } return n > 0; } catch (e) { return false; } }   // 雲端班級：任務不再「只留在這台」，一起同步
-function saveNow() { if (saveLocked || LOAD_FAIL || !store) return; syncMission(); msUnlocal(); try { ckDetect(); } catch (e) {} try { bankDetect(); } catch (e) {} try { nbDetect(); } catch (e) {} try { rosterDetect(); } catch (e) {} try { msDetect(); } catch (e) {} try { pubDetect(); } catch (e) {} const { shared, cls } = splitState(state); store.shared = shared; curClass().data = cls; writeStore(); fbkTouch(); }
+function saveNow() { if (saveLocked || LOAD_FAIL || !store || !fgMay()) return; syncMission(); msUnlocal(); try { ckDetect(); } catch (e) {} try { bankDetect(); } catch (e) {} try { nbDetect(); } catch (e) {} try { rosterDetect(); } catch (e) {} try { msDetect(); } catch (e) {} try { pubDetect(); } catch (e) {} const { shared, cls } = splitState(state); store.shared = shared; curClass().data = cls; writeStore(); fbkTouch(); }
 function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 150); }
 let state = loadState();
 const feedTotal = () => state.settings.feedTotal;
@@ -5126,7 +5154,7 @@ const LPS = {};
 function lpShut(sp) { try { if (!lpOn() || !lpSVG(sp)) return ''; const src = LPC[sp.id]; if (!src || src === 'x' || src.indexOf('data:image/svg+xml,') !== 0) return ''; if (LPS[sp.id]) return LPS[sp.id];
   let n = 0; const svg = decodeURIComponent(src.slice(19)).replace(/<circle cx='([\d.-]+)' cy='([\d.-]+)' r='([\d.-]+)' fill='#3A3350'\/>(<circle[^>]*\/>)?/g, (q, x, y, r) => { n++; x = +x; y = +y; r = +r; return `<path d='M${(x - r).toFixed(1)} ${(y - r * .1).toFixed(1)} q${r.toFixed(1)} ${(r * .95).toFixed(1)} ${(2 * r).toFixed(1)} 0' fill='none' stroke='#3A3350' stroke-width='${Math.max(1.6, r * .5).toFixed(1)}' stroke-linecap='round'/>`; });
   return n ? (LPS[sp.id] = 'data:image/svg+xml,' + encodeURIComponent(svg)) : ''; } catch (e) { return ''; } }
-/* 給「個人」頁用：馬卡龍時，把第 no 號魚的低多邊形圖交出去（no = 0 是還沒進化的小魚）；不是馬卡龍就回空字串 */
+/* 給「加點」頁用：馬卡龍時，把第 no 號魚的低多邊形圖交出去（no = 0 是還沒進化的小魚）；不是馬卡龍就回空字串 */
 try { window.cdLpFish = function (no) { try { if (!lpOn()) return ''; const sp = no ? SPECIES[no - 1] : FRY[1]; if (!sp || !lpSVG(sp)) return ''; const u = LPC[sp.id]; return u && u !== 'x' ? u : ''; } catch (e) { return ''; } }; } catch (e) {}
 const speciesSVG = sp => { if (sp.ice || sp.dragon || sp.dino) return `<img class="px ice" src="${sp.src}" alt="${sp.name}" draggable="false" decoding="async">`; const lp = lpSVG(sp); if (lp) return lp; if (sp.gift) return `<img class="px" src="${sp.src}" alt="${sp.name}" draggable="false">`; const s = spriteOf(sp); return `<img class="px" src="${s.url}" alt="${sp.name}" draggable="false">`; };
 /* ---------- 恐龍主題：100 種恐龍（依編號分類決定稀有度，體形決定在公園裡的大小） ---------- */
@@ -5824,8 +5852,8 @@ function addPointOld(seat, btn) {
   toast(`已幫 ${pad(seat)} 號加 1 點`); if (drawerOpen) renderDrawer();
 }
 /* ===== 加點統一：在哪裡加點，小魚點數和兌換點數都一起加 =====
-   儀表板的加點記在 students[].bonus；「個人」頁（和小視窗）加的點由那邊寫成通知（FARM_LS-o-…），這裡收進 bonus。
-   反過來，儀表板撤銷加點時寫一則通知（FARM_LS-u-…），「個人」頁把那一筆從小魚扣回去。每筆加點用時間當編號，不會重複算 */
+   儀表板的加點記在 students[].bonus；「加點」頁（和小視窗）加的點由那邊寫成通知（FARM_LS-o-…），這裡收進 bonus。
+   反過來，儀表板撤銷加點時寫一則通知（FARM_LS-u-…），「加點」頁把那一筆從小魚扣回去。每筆加點用時間當編號，不會重複算 */
 var fishSeq = 0;
 const BZ_WEEK = 7 * 864e5, bzWk = at => Math.floor((at - 4 * 864e5) / BZ_WEEK);
 function cdSlot(t) { if (cdSlot.n === undefined) { let d = ''; try { d = localStorage.getItem('cd-dev') || ''; if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('cd-dev', d); } } catch (e) { d = String(Math.random()); } let h = 7; for (const c of d) h = (h * 31 + c.charCodeAt(0)) % 100003; cdSlot.n = h % 25 * 2 + 0; } return t + (cdSlot.n - t % 50 + 50) % 50; }
@@ -7775,7 +7803,7 @@ function fixHas() { try { return bcTaskOn() && (state.missions || []).some(x => 
 function fixIs() { try { const c = state.missions[state.missionIdx]; return !!(c && c.bc); } catch (e) { return false; } }
 function fixOweN() { try { const d = bcData(), cls = d && d.classes.length ? bcFilt(bcPickCur(d)) : null, gs = cls ? bcGroups(cls) : []; return new Set(gs.flatMap(g => g.seats)).size; } catch (e) { return 0; } }
 function fixToTask() { try { if (addMode) setAddMode(false); } catch (e) {} try { if (fixHas() && fixIs()) msCat('task'); } catch (e) {} }   // 從「任務打卡」進來：一律先看全班任務
-function tabFixSync() { const t = document.getElementById('tabFix'); if (!t) return; const has = fixHas(), n = has ? fixOweN() : 0, e = document.getElementById('tabFixN'); if (t.hidden !== !has) { t.hidden = !has; document.getElementById('tabs').classList.toggle('has-fix', has); } if (e) { e.hidden = !n; if (e.textContent !== String(n)) e.textContent = n; } }
+function tabFixSync() { const mt = document.getElementById('tabMeT'); if (mt) { const s = ptT('加點', 'Points'); if (mt.textContent !== s) mt.textContent = s; } const t = document.getElementById('tabFix'); if (!t) return; const has = fixHas(), n = has ? fixOweN() : 0, e = document.getElementById('tabFixN'); if (t.hidden !== !has) { t.hidden = !has; document.getElementById('tabs').classList.toggle('has-fix', has); } if (e) { e.hidden = !n; if (e.textContent !== String(n)) e.textContent = n; } }
 function navFixSync() { try { tabFixSync(); } catch (e) {} try { tabsPlace(); } catch (e) {} try { if (addMode && (curScreen !== 'feed' || fixIs())) setAddMode(false); else ptNavSync(); setTimeout(ptNavSync, 0); } catch (e) {} const b = document.getElementById('navFix'); if (!b) return; const has = fixHas(); if (b.hidden !== !has) { b.hidden = !has; try { navFit(); } catch (e) {} }
   const feed = document.querySelector('#bottomNav [data-nav="feed"]'), onFeed = curScreen === 'feed', bc = has && fixIs();
   b.classList.toggle('on', onFeed && bc); if (feed) feed.classList.toggle('on', onFeed && !bc);
@@ -8419,7 +8447,7 @@ document.addEventListener('click', e => { if (!e.target.closest('#fishCard') && 
    =================================================================== */
 let drawerOpen = false, drawerTab = 'students', openRecords = null;
 
-/* ---------- 教師密碼（可設可不設）：設了之後，教師控制台、清除任務、全選、新增／刪除任務、「個人」頁教師模式都要先輸入密碼 ----------
+/* ---------- 教師密碼（可設可不設）：設了之後，教師控制台、清除任務、全選、新增／刪除任務、「加點」頁教師模式都要先輸入密碼 ----------
    只存在這台電腦（雜湊，不存原本的數字）。輸入正確後解鎖 10 分鐘；按下方選單的鎖頭可以馬上鎖回去。
    這是防止學生隨手亂按，不是資安保護：清掉瀏覽器資料就能繞過。 */
 const TPIN_KEY = STORE_KEY + '-pin', TPIN_MS = 10 * 60 * 1000;
@@ -8432,7 +8460,7 @@ async function tpinHash(pin, salt) {
   try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(salt + ':' + pin)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   catch (e) { let h = 5381; for (const c of salt + ':' + pin) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return 'd' + h.toString(16); }
 }
-function tpinBox(title, ph, note) {   // 輸入數字密碼的小視窗：放在最上層（連「個人」頁上面也看得到），輸入時看不到數字
+function tpinBox(title, ph, note) {   // 輸入數字密碼的小視窗：放在最上層（連「加點」頁上面也看得到），輸入時看不到數字
   return new Promise(res => {
     let m = document.getElementById('pinModal');
     if (!m) {
@@ -8477,7 +8505,7 @@ function tpinRender() {
 }
 setInterval(() => { if (tpinOn() && tpinUntil && Date.now() > tpinUntil) { tpinUntil = 0; tpinRender(); if (drawerOpen) openDrawer(false); tpinFish(); } }, 15000);
 async function tpinSet() {
-  const a = await tpinBox('設定教師密碼', '4～6 位數字', '設定後，控制台、清空打卡、全選、新增／刪除任務、個人加點、「個人」頁的加扣點和設定都要先輸入密碼。學生上台打卡不受影響。<br>忘記密碼：在網址後面加上 <b>?resetpin</b> 重新打開，就會取消密碼，資料不會不見（這個方法不要告訴學生）。'); if (a == null) return;
+  const a = await tpinBox('設定教師密碼', '4～6 位數字', '設定後，控制台、清空打卡、全選、新增／刪除任務、個人加點、「加點」頁的加扣點和設定都要先輸入密碼。學生上台打卡不受影響。<br>忘記密碼：在網址後面加上 <b>?resetpin</b> 重新打開，就會取消密碼，資料不會不見（這個方法不要告訴學生）。'); if (a == null) return;
   if (a.length < 4) { toast('密碼要 4～6 位數字'); return; }
   const b = await tpinBox('再輸入一次確認', '同一組數字'); if (b == null) return; if (a !== b) { toast('兩次輸入不一樣，沒有設定'); return; }
   const salt = Math.random().toString(36).slice(2, 10); try { localStorage.setItem(TPIN_KEY, JSON.stringify({ h: await tpinHash(a, salt), s: salt, at: Date.now() })); } catch (e) { toast('存不進去，沒有設定'); return; }
@@ -8575,12 +8603,13 @@ function renderDrawer() {
       ${typeof xmasDrawerHTML === 'function' ? xmasDrawerHTML() : ''}
       <div class="sec" data-sf="lock" data-sfs="${tpinOn() ? '已設定' : '未設定'}"><h3>LOCK · 教師密碼</h3>
       ${tpinOn() ? `<div class="grid grid-cols-2 gap-2"><button class="btn" data-act="pinSet">更改密碼</button><button class="btn" data-act="pinClear">取消密碼</button></div>
-      <p class="note mt-2">已設定。上鎖時，控制台、清空打卡、全選、改任務、「個人」頁教師模式都要輸入密碼；解鎖 10 分鐘，下方鎖頭可馬上鎖回去。忘記密碼：網址後面加 <b>?resetpin</b> 打開，資料不會不見。</p>`
+      <p class="note mt-2">已設定。上鎖時，控制台、清空打卡、全選、改任務、「加點」頁教師模式都要輸入密碼；解鎖 10 分鐘，下方鎖頭可馬上鎖回去。忘記密碼：網址後面加 <b>?resetpin</b> 打開，資料不會不見。</p>`
       : `<button class="btn w-full" data-act="pinSet">設定教師密碼（可不設）</button><p class="note mt-2">防止學生自己打開控制台或清空打卡；上台打卡不受影響。</p>`}</div>
       <div class="sec" data-sf="backup" data-sfs="${state.lastBackup ? '已備份過' : '尚未備份'}"><h3>BACKUP · 資料備份</h3>
       <div class="info-box">資料存在這台電腦的瀏覽器，清除瀏覽器資料會一起清掉。上次下載備份：<b>${state.lastBackup ? fmtStamp(state.lastBackup) : '尚未備份'}</b></div>
       <div class="grid grid-cols-2 gap-2 mt-2"><button class="btn primary" data-act="backup">下載備份檔</button><button class="btn" data-act="restore">從備份檔還原</button></div>
       ${autoBakInfo() ? `<button class="btn mt-2" style="width:100%" data-act="restoreAuto">還原自動備份（${fmtStamp(autoBakInfo().at)} 打開前的資料）</button>` : ''}
+      ${preBakInfo() ? `<button class="btn mt-2" style="width:100%" data-act="restorePre">還原改用新版之前的資料（${fmtStamp(preBakInfo().at)}）</button>` : ''}
       ${fbkHTML()}
       <input type="file" id="restoreFile" accept=".json,application/json" hidden></div>
       <div class="sec" data-sf="bc" data-sfs="${se.bcShow ? '訂正板已開啟' : '訂正板未開啟'}"><h3>CONNECT · 訂正板與禮物碼</h3>
@@ -8742,6 +8771,10 @@ async function onDrawerAction(act, v, el) {
     case 'xmmToggle': if (typeof xmmToggle === 'function') xmmToggle(); break;
     case 'statToggle': if (typeof statToggle === 'function') { statToggle(); renderDrawer(); } break;
     case 'xmasToggle': if (typeof xmasToggle === 'function') { xmasToggle(); renderDrawer(); try { renderAmbient(); const i = state.ambient.id; if (i !== 'none' && Ambient.out) Ambient.play(i); } catch (e) {} } break;
+    case 'restorePre': { const o = preBakInfo(); if (!o) break;
+      if (!(await confirmBox('還原改用新版之前的資料？', `會回到 ${fmtStamp(o.at)} 的樣子，之後做的改變會被取代。`, '還原'))) break;
+      try { const cur = localStorage.getItem(STORE_KEY); if (cur) localStorage.setItem(STORE_KEY + '-before-restore', cur); localStorage.setItem(STORE_KEY, o.raw); } catch (e) { toast('還原失敗：瀏覽器無法儲存資料'); break; }
+      saveLocked = true; clearTimeout(saveTimer); location.reload(); break; }
     case 'restoreAuto': { const o = autoBakInfo(); if (!o) { toast('這台電腦還沒有自動備份'); break; }
       if (!(await confirmBox('還原自動備份？', `會回到 ${fmtStamp(o.at)} 打開儀表板之前的資料，之後做的改變會被取代。`, '還原'))) break;
       try { const cur = localStorage.getItem(STORE_KEY); if (cur) localStorage.setItem(STORE_KEY + '-before-restore', cur); localStorage.setItem(STORE_KEY, o.raw); } catch (e) { toast('還原失敗：瀏覽器無法儲存資料'); break; }
@@ -9151,7 +9184,7 @@ function cdKeep(name, sub, next, err) {
   return function () { off = true; clearTimeout(t); delete CDK.lost[id]; CDK.live = CDK.live.filter(function (f) { return f !== kick; }); stop(); };
 }
 window.addEventListener('online', function () { CDK.kick(); });
-/* 訂正的人：自己的小魚 +1、兌換點 +1（記在 students[].bonus，「個人」頁會自動加到他的魚） */
+/* 訂正的人：自己的小魚 +1、兌換點 +1（記在 students[].bonus，「加點」頁會自動加到他的魚） */
 function bcBonusUndo(seat, tap) { const st = state.students[seat - 1]; if (!st || !tap || !tap.bid || !Array.isArray(st.bonus)) return;
   if (st.bonus.some(r => r && r.at === tap.bid && /^訂正/.test(r.why || ''))) bonusDel(seat, tap.bid); }
 /* 照紀錄本對一次加點：訂正好的一定有一點、收回的一定沒有。每台都照同一本算，編號一樣，同步後只會留一筆 */
@@ -9609,7 +9642,7 @@ function frame(now) {
   if (pm === 'high' && cdIdle(now) && now - perfSkip < 30 && !FX.busy()) { requestAnimationFrame(frame); return; }
   perfProbeTick(now, now - perfSkip); perfSkip = now;
   nextFrame();
-  if (window.OV && OV.cur) { lastT = now; return; }   // 「個人」或訂正板蓋滿畫面時：後面的魚群先停，把效能留給前面
+  if (window.OV && OV.cur) { lastT = now; return; }   // 「加點」或訂正板蓋滿畫面時：後面的魚群先停，把效能留給前面
   let dt = (now - lastT) / 1000;
   if (document.hidden) { hiddenAcc += dt; if (hiddenAcc < .25) return; dt = hiddenAcc; hiddenAcc = 0; }  // 背景分頁降頻
   lastT = now; dt = Math.min(dt, pm === 'high' ? .05 : .1);
@@ -9809,7 +9842,7 @@ function init() {
   $('#navMe').addEventListener('click', () => { ptOpen(); });
   $('#ntfBtn').addEventListener('click', ntfOpen); $('#navNtf').addEventListener('click', ntfOpen);
   $('#navLock').addEventListener('click', () => { Sound.init(); if (tpinLocked()) tpinAsk(''); else tpinLockNow(); });
-  tpinRender();   // 不管在哪一頁，下方選單都能直接打開「個人」
+  tpinRender();   // 不管在哪一頁，下方選單都能直接打開「加點」
   $('#centerPanel').addEventListener('click', onCenterClick);
   $('#centerPanel').addEventListener('change', e => {
     if (!e.target.matches('.wx-select')) return;
@@ -10764,7 +10797,7 @@ var XMAS = (function () {
     ctx.globalAlpha = 1; }
   let lastSnow = 0, snowDpr = 0;
   function draw(now) { raf = requestAnimationFrame(draw); if (document.hidden || !ctx || still() || snow.style.display === 'none') return;
-    let pm = 'high'; try { pm = perfNow(); } catch (e) {} if (pm === 'min' || (window.OV && OV.cur)) return;   /* 靜止模式、或「個人」頁蓋滿畫面時：雪先停 */
+    let pm = 'high'; try { pm = perfNow(); } catch (e) {} if (pm === 'min' || (window.OV && OV.cur)) return;   /* 靜止模式、或「加點」頁蓋滿畫面時：雪先停 */
     if ((pm === 'eco' && now - lastSnow < 40) || (cdIdle(now) && now - lastSnow < 30)) return; lastSnow = now;   /* 省電：約每秒 24 格 */
     const want = pm === 'high' ? Math.min(1.25, devicePixelRatio || 1) : 1; if (want !== snowDpr) { snowDpr = want; resize(); }
     paint(true); }
@@ -11290,7 +11323,7 @@ async function bankFromCloud(doc) {
     if (bankEmpty(r)) { try { localStorage.setItem(cdxNs() + 'bank-bak', JSON.stringify({ at: Date.now(), v: r })); } catch (e) {} bank.ready = true; bank.force = true; bankPush(); return; }   // 雲端那份是空的：直接用這台的
     bank.asking = true;
     const cnt = o => `${o.collection.length} 隻魚、${o.coins} 金幣`;
-    const useCloud = cdxPick() ?? await confirmBox('魚和金幣要用哪一份？', `雲端（別台電腦）：${cnt(r)}。這台：${cnt(loc)}。選一份給這個班級共用，「個人」小魚也會跟著用同一份。另一份會在這台留一個備份。`, '用雲端的', '用這台的'); cdxPick(useCloud);
+    const useCloud = cdxPick() ?? await confirmBox('魚和金幣要用哪一份？', `雲端（別台電腦）：${cnt(r)}。這台：${cnt(loc)}。選一份給這個班級共用，每個人的小魚也會跟著用同一份。另一份會在這台留一個備份。`, '用雲端的', '用這台的'); cdxPick(useCloud);
     bank.asking = false;
     try { localStorage.setItem((cdxNs() + 'bank-bak'), JSON.stringify({ at: Date.now(), v: useCloud ? loc : r })); } catch (e) {}
     if (useCloud) { bank.base = r; bank.baseAt = doc.at; bankBaseSave(); bank.ready = true; bankApply(r); syOk('bank'); toast('已改用雲端的魚和金幣'); }
@@ -11351,7 +11384,7 @@ function farmMerge(b, l, r) {
   });
   return o;
 }
-/* 「個人」頁小魚培育場的資料（localStorage fishFarm1）也放進雲端班級：每位學生的魚、點數、能力、比賽紀錄。合併方式和金幣一樣 */
+/* 「加點」頁小魚培育場的資料（localStorage fishFarm1）也放進雲端班級：每位學生的魚、點數、能力、比賽紀錄。合併方式和金幣一樣 */
 const FARM_LS = (CD_KIND === 's' && curClass()) ? 'sfarm-' + curClass().id : 'fishFarm1';   // 科任版每班一個培育場
 var farmS = { cid: null, base: null, baseAt: 0, last: null, ready: false, t: 0, wait: null, asking: false, force: false };
 function farmReset(cid) { let sv = null; try { sv = JSON.parse(localStorage.getItem((cdxNs() + 'farm')) || 'null'); } catch (e) {}
@@ -11393,11 +11426,11 @@ async function farmFromCloud(doc) {
     if (farmZero(r)) { try { localStorage.setItem(cdxNs() + 'farm-bak', JSON.stringify({ at: Date.now(), v: r })); } catch (e) {} farmS.ready = true; farmS.force = true; farmPush(); return; }   // 雲端那份還沒有任何分數：直接用這台的
     farmS.asking = true;
     const cnt = o => { const ks = Object.values(o.kids || {}); return `${ks.length} 位同學有魚、共 ${ks.reduce((a, k) => a + (+k.pts || 0), 0)} 分`; };
-    const useCloud = cdxPick() ?? await confirmBox('「個人」小魚要用哪一份？', `雲端（別台電腦）：${cnt(r)}。這台：${cnt(loc)}。選一份給這個班級共用，魚和金幣也會跟著用同一份。另一份會在這台留一個備份。`, '用雲端的', '用這台的'); cdxPick(useCloud);
+    const useCloud = cdxPick() ?? await confirmBox('每個人的小魚要用哪一份？', `雲端（別台電腦）：${cnt(r)}。這台：${cnt(loc)}。選一份給這個班級共用，魚和金幣也會跟著用同一份。另一份會在這台留一個備份。`, '用雲端的', '用這台的'); cdxPick(useCloud);
     farmS.asking = false;
     try { localStorage.setItem((cdxNs() + 'farm-bak'), JSON.stringify({ at: Date.now(), v: useCloud ? loc : r })); } catch (e) {}
-    if (useCloud) { farmS.base = r; farmS.baseAt = doc.at; farmBaseSave(); farmS.ready = true; farmWrite(r); syOk('farm'); toast('「個人」小魚已改用雲端的'); }
-    else { farmS.ready = true; farmS.force = true; farmPush(); toast('「個人」小魚用這台的，其他電腦會跟著更新'); }
+    if (useCloud) { farmS.base = r; farmS.baseAt = doc.at; farmBaseSave(); farmS.ready = true; farmWrite(r); syOk('farm'); toast('每個人的小魚已改用雲端的'); }
+    else { farmS.ready = true; farmS.force = true; farmPush(); toast('每個人的小魚用這台的，其他電腦會跟著更新'); }
     return;
   }
   if (loc && farmZero(loc) && !farmZero(farmS.base) && !farmZero(r)) { farmS.base = r; farmS.baseAt = doc.at; farmBaseSave(); farmS.ready = true; farmWrite(r); syOk('farm'); return; }   // 這台的小魚被清空了：用雲端的
@@ -11606,7 +11639,7 @@ function cdxRender() {
       <div class="flex gap-2"><input class="field" id="cdxEmail" type="email" placeholder="Email" autocomplete="username" style="flex:1"></div>
       <div class="flex gap-2 mt-2"><input class="field" id="cdxPw" type="password" placeholder="密碼（至少 6 個字）" autocomplete="current-password" style="flex:1"></div>
       <div class="flex gap-2 mt-2"><button class="btn" style="flex:1" data-act="cdxLogin" ${dis}>登入</button><button class="btn" style="flex:1" data-act="cdxSignup" ${dis}>註冊新帳號</button></div>${err}
-      <p class="note mt-2">測試中：選好班級後，人數空號、任務清單和打卡、訂正板的作業、金幣、魚的收藏、個人加點、「個人」頁的小魚、課表、聯絡簿、公告，會在登入同一班的電腦之間同步，不用邀請碼。</p>${cdxOutMark() ? '<p class="note mt-2">現在是登出狀態。登出後在這台做的變動，再登入時會先問你要不要放進班級。</p>' : ''}`;
+      <p class="note mt-2">測試中：選好班級後，人數空號、任務清單和打卡、訂正板的作業、金幣、魚的收藏、個人加點、「加點」頁的小魚、課表、聯絡簿、公告，會在登入同一班的電腦之間同步，不用邀請碼。</p>${cdxOutMark() ? '<p class="note mt-2">現在是登出狀態。登出後在這台做的變動，再登入時會先問你要不要放進班級。</p>' : ''}`;
   } else if (cdx.status === 'in') {
     const u = cdx.user, cur = cdxCur();
     h = `<div class="info-box">已登入：<b>${E(u.email || u.displayName || '')}</b>${cdxIsAdmin() ? '　<span class="tag ok">管理者</span>' : ''}</div>`;
@@ -11616,7 +11649,7 @@ function cdxRender() {
       const SUBJ = CD_KIND === 's', lc = SUBJ && typeof curClass === 'function' && curClass();
       if (SUBJ && lc) h += `<p class="note mt-2">每個班各自連線。現在設定的是：<b>${E(lc.name)}</b>（換班級後，這裡會換成那一班）</p>`;
       if (SUBJ && cur && cdxRole() === 'subj') h += `<div class="info-box mt-2">這一班已用<b>科任</b>身分連到導師的「${E(cur.name)}」：名單、請假和個人小魚跟導師同步。</div>`;
-      else if (SUBJ) h += `<div class="info-box mt-2"><b>用導師的邀請碼加入</b><p class="note" style="margin:4px 0 8px">導師在他的儀表板「控制台 → 設定 → 帳號」按「產生科任邀請碼」，把 6 碼給你。加入後，名單、請假和「個人」頁的小魚會跟導師同步；你自己的任務、打卡、金幣不會跑到導師那邊。</p>
+      else if (SUBJ) h += `<div class="info-box mt-2"><b>用導師的邀請碼加入</b><p class="note" style="margin:4px 0 8px">導師在他的儀表板「控制台 → 設定 → 帳號」按「產生科任邀請碼」，把 6 碼給你。加入後，名單、請假和「加點」頁的小魚會跟導師同步；你自己的任務、打卡、金幣不會跑到導師那邊。</p>
         <div class="flex gap-2"><input class="field" id="cdxCode" maxlength="7" placeholder="例如：K7P2QX" style="flex:1;text-transform:uppercase;letter-spacing:.2em"><button class="btn primary" data-act="cdxJoin" ${dis}>加入</button></div></div>`;
       const roleTag = c => c.subj && c.subj[u.uid] ? '　<span class="tag">科任</span>' : '';
       h += cdx.classes.length ? `<div class="mt-2">${cdx.classes.map(c => `<div class="row"><span class="st">${E(c.name)}${roleTag(c)}${cur && cur.id === c.id ? '　<span class="tag ok">這台電腦使用中</span>' : ''}</span><button class="btn sm ${cur && cur.id === c.id ? 'on' : ''}" data-act="cdxUse" data-v="${E(c.id)}" ${dis}>使用這個班</button></div>`).join('')}</div>` : '<p class="note mt-2">還沒有班級，先建立一個。</p>';
@@ -11641,7 +11674,7 @@ function cdxRender() {
 <script>
 try { document.fonts.load('16px RayIcon', '🏁'); } catch (e) {}
 
-/* 整頁小視窗：「個人」（fish/ 個別加分與游泳比賽）、「訂正板」（Bubble Check，拿掉扭蛋抽夥伴）。按 ✕ 回到儀表板。
+/* 整頁小視窗：「加點」（fish/ 個別加分與游泳比賽）、「訂正板」（Bubble Check，拿掉扭蛋抽夥伴）。按 ✕ 回到儀表板。
    兩個頁面都放在同一個網站底下，資料本來就是共用的；這裡只是把它們打開，不會改到儀表板的資料。 */
 var OV = { cur: '' };
 var OV_SRC = { me: (CD_KIND === 's' && curClass()) ? '../fish/?k=sfarm-' + curClass().id + '&d=s&b=1228&c=' + curClass().id : 'fish/?b=1228', bc: /github\.io$|^localhost$/.test(location.hostname) ? '/bubblecheck/next/' : 'https://ckj1022-art.github.io/bubblecheck/next/' };
@@ -11686,14 +11719,14 @@ function bcRegOpen() {
 }
 function meClose() { var v = document.getElementById('meView'), was = OV.cur; v.classList.remove('on'); v.setAttribute('aria-hidden', 'true'); OV.cur = ''; try { herdPause(); } catch (e) {} if (was === 'bc') { try { bcAfter(); } catch (e) {} } }
 document.getElementById('meX').addEventListener('click', meClose);
-/* ⧉ 小視窗：Chrome／Edge 開一個永遠在最上層的小視窗，只有座號泡泡。老師全螢幕開電子書時，點座號就能幫同學加點（加到「個人」頁的小魚） */
-function ovPreloadMe() {   // 儀表板開好、閒下來之後，先在背景載入「個人」頁，第一次點開就不用等
+/* ⧉ 小視窗：Chrome／Edge 開一個永遠在最上層的小視窗，只有座號泡泡。老師全螢幕開電子書時，點座號就能幫同學加點（加到「加點」頁的小魚） */
+function ovPreloadMe() {   // 儀表板開好、閒下來之後，先在背景載入「加點」頁，第一次點開就不用等
   try { if (perfNow() === 'min') return; } catch (e) {}
   const v = document.getElementById('meView'); if (!v || v.querySelector('iframe[data-ov="me"]')) return;
   const f = document.createElement('iframe'); f.dataset.ov = 'me'; f.title = OV_TITLE.me; f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write'); f.style.display = 'none';
   f.addEventListener('load', function () { ovWaitReady(f, 'me'); }); f.src = OV_SRC.me; v.appendChild(f); }
 window.addEventListener('load', () => { const t0 = performance.now(), t = setInterval(() => { const n = performance.now(); if (n - t0 < 12000 || document.hidden || (n - cdLastAct < 6000 && n - t0 < 120000)) return; try { if (Shows.running || OV.cur) return; } catch (e) {} clearInterval(t); (window.requestIdleCallback || (fn => setTimeout(fn, 1))) (ovPreloadMe, { timeout: 8000 }); }, 2000); });
-/* ⧉ 小視窗：Chrome／Edge 開一個永遠在最上層的小視窗。上方切換「任務打卡」（學生上台點座號打卡）和「個人加點」（加到「個人」頁的小魚）
+/* ⧉ 小視窗：Chrome／Edge 開一個永遠在最上層的小視窗。上方切換「任務打卡」（學生上台點座號打卡）和「個人加點」（加到「加點」頁的小魚）
    瀏覽器一次只能開一個浮動小視窗，所以兩種合在同一個視窗；從哪一區按，就先停在哪一種 */
 const CKM = { w: null, mode: 'pt', undo: [], armAll: 0, msg: '' };
 const CKM_CSS = `html,body{margin:0;height:100%;overflow:hidden;background:#123a50;color:#dbe9f2;font-family:RayIcon,'PingFang TC','Microsoft JhengHei','Noto Sans TC',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
@@ -11775,7 +11808,7 @@ async function miniPipOpen(mode) {
   w.addEventListener('resize', () => ckmRender());
   w.addEventListener('pagehide', () => { if (CKM.w === w) CKM.w = null; });
   ckmApply(); if (ask) ckmPt();
-  // 個人加點那一塊由「個人」頁負責畫（同一份小魚資料）
+  // 個人加點那一塊由「加點」頁負責畫（同一份小魚資料）
   const v = document.getElementById('meView'); let f = v.querySelector('iframe[data-ov="me"]');
   if (!f) { f = document.createElement('iframe'); f.dataset.ov = 'me'; f.title = OV_TITLE.me; f.setAttribute('allow', 'autoplay; fullscreen; clipboard-write'); f.style.display = 'none';
     f.addEventListener('load', function () { ovWaitReady(f, 'me'); }); f.src = OV_SRC.me; v.appendChild(f); }
