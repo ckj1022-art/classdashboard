@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=efd11c59'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=530cbd72'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級魚群・個別加分與游泳比賽</title>
 <meta name="author" content="Ray Chen／陳耿睿">
@@ -3499,17 +3499,24 @@ function creTint(c, tint){ if (!tint) return c; try { const f = { img:c }; c.com
 function creImg(w, no, tint, big){   // 靜態圖（卡片、名單用）；載好以前寬度是 0，畫圖的地方會先跳過
   const key = w + no + '/' + (tint || '') + (big ? 'B' : ''); if (CIMG[key]) return CIMG[key]; const c = document.createElement('canvas'); c.width = 0; c.height = 0; c._c = { w, no, tint:tint || 0, big:big ? 1 : 0 }; CIMG[key] = c;
   const put = s => { const o = creTint(s, tint); c.width = o.width; c.height = o.height; c.getContext('2d').drawImage(o, 0, 0); creRedraw(); };
-  if (!no){ if (w === 'd') dEgg(e => { const o = document.createElement('canvas'); o.width = e.width / 12; o.height = e.height; o.getContext('2d').drawImage(e, 0, 0); put(o); }); else put(babyStrip(w, true)); return c; }
+  if (!no){ if (w === 'd') bbImg('d', '../img/dragon/000s.webp?v=2', e => put(e), () => dEgg(e => put(bbOne(e)))); else if (w === 'j') bbDino(e => put(bbOne(e)), () => put(babyStrip('j', true))); else put(babyStrip(w, true)); return c; }
   const im = new Image(); im.onload = () => { const s = document.createElement('canvas'); s.width = im.naturalWidth; s.height = im.naturalHeight; s.getContext('2d').drawImage(im, 0, 0); put(s); };
   im.onerror = () => { if (!im._r){ im._r = 1; setTimeout(() => im.src = im.src + '&r=1', 1500); } }; im.src = `../img/${{ d:'dragon', i:'ice', j:'dino' }[w]}/${String(no).padStart(3, '0')}.webp?v=${w === 'j' ? 1 : 3}`; return c;
 }
 let EGGD = null; function dEgg(cb){   // 還沒進化成龍的小龍蛋：有翅膀的蛋，12 格拍翅動作圖。圖片載不到就先用程式畫的小龍寶寶
   if (EGGD && EGGD.c) return cb(EGGD.c); if (EGGD) return void EGGD.q.push(cb); EGGD = { c:null, q:[cb] }; const im = new Image(), ok = c => { EGGD.c = c; const q = EGGD.q; EGGD.q = []; q.forEach(f => f(c)); };
-  im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); ok(c); }; im.onerror = () => { if (!im._r){ im._r = 1; setTimeout(() => { im.src = im.src + '&r=1'; }, 1500); } else ok(babyStrip('d')); }; im.src = '../img/dragon/000.webp?v=1';
+  im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); ok(c); }; im.onerror = () => { if (!im._r){ im._r = 1; setTimeout(() => { im.src = im.src + '&r=1'; }, 1500); } else ok(babyStrip('d')); }; im.src = '../img/dragon/000.webp?v=2';
 }
+const BBI = {}; function bbImg(key, src, cb, bad){   // 原始形態的圖（小龍坐姿、小恐龍跑步）：只下載一次；載不到就用原本程式畫的
+  const o = BBI[key]; if (o && o.c) return cb(o.c); if (o && o.bad) return bad(); if (o) return void o.q.push([cb, bad]); const O = BBI[key] = { q:[[cb, bad]] }, im = new Image();
+  im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); O.c = c; O.q.forEach(f => f[0](c)); O.q = []; };
+  im.onerror = () => { if (!im._r){ im._r = 1; setTimeout(() => { im.src = src + '&r=1'; }, 1500); } else { O.bad = 1; O.q.forEach(f => f[1]()); O.q = []; } }; im.src = src;
+}
+const bbDino = (cb, bad) => bbImg('j', '../img/dinorun/000.webp?v=2', cb, bad), bbOne = e => { const o = document.createElement('canvas'); o.width = e.width / 12; o.height = e.height; o.getContext('2d').drawImage(e, 0, 0); return o; };
 function creStrip(ci){   // 龍的拍翅、恐龍的跑步：事先畫好的 12 格動作圖，用到才下載；比賽時只要貼圖，不用即時算 3D
   const key = ci.w + ci.no + '/' + ci.tint + (ci.big ? 'B' : ''); if (CSTR[key]) return CSTR[key].c ? CSTR[key] : null; const S = CSTR[key] = { c:null, n:12 };
   if (!ci.no && ci.w === 'd'){ dEgg(e => { S.fw = e.width / 12; S.fh = e.height; S.c = creTint(e, ci.tint); creRedraw(); }); return S.c ? S : null; }
+  if (!ci.no && ci.w === 'j'){ const go = e => { S.fw = e.width / 12; S.fh = e.height; S.c = creTint(e, ci.tint); creRedraw(); }; bbDino(go, () => go(babyStrip('j'))); return S.c ? S : null; }
   if (!ci.no){ S.c = creTint(babyStrip(ci.w), ci.tint); S.fw = S.c.width / 12; S.fh = S.c.height; return S; } if (ci.w === 'j'){ const im = new Image(); im.decoding = 'async'; im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0); S.fw = c.width / 12; S.fh = c.height; S.c = creTint(c, ci.tint); creRedraw(); }; im.onerror = () => { setTimeout(() => { delete CSTR[key]; }, 4000); }; im.src = `../img/dinorun/${ci.big ? 'b' : ''}${String(ci.no).padStart(3, '0')}.webp?v=1`; return null; }
   if (ci.w !== 'd') return null;
   const im = new Image(); im.onload = () => { const u = im.naturalWidth / 3072, x0 = 3, x1 = 253; let y0 = 40, y1 = 200;
@@ -3563,14 +3570,14 @@ function babyStrip(w, one){
 }
 /* 這個版面裡，這種魚看起來是誰。能力、天賦要用的欄位（身形 shapeName）照舊，只換名字、圖、編號、稀有度 */
 function KSP(id){ const f = FISH_BY_ID(id); if (WRL.k === 'o' || !f) return f; const key = WRL.k + id; if (CRE[key]) return CRE[key]; const D = WDEX[WRL.k], no = id === 'proto' ? 0 : wMap(WRL.k).to[id], rk = no ? D.r(no) : 'common';
-  const sp = Object.assign({}, f, { cre:WRL.k, cno:no, no, name:no ? D.n[no - 1] : W3('', '冰晶寶寶', '龍蛋寶寶', '恐龍蛋寶寶'), group:no ? D.g[D.gi ? D.gi(no) : Math.floor((no - 1) / 10)] : W3('', '冰晶寶寶', '龍蛋寶寶', '恐龍蛋寶寶'), rarityKey:rk, rarity:WRTX[rk], hueC:null, goldN:null, goldF:null }); Object.defineProperty(sp, 'img', { get:() => creImg(WRL.k, no), configurable:true }); return (CRE[key] = sp); }
+  const sp = Object.assign({}, f, { cre:WRL.k, cno:no, no, name:no ? D.n[no - 1] : W3('', '冰晶寶寶', '小龍寶寶', '小恐龍寶寶'), group:no ? D.g[D.gi ? D.gi(no) : Math.floor((no - 1) / 10)] : W3('', '冰晶寶寶', '小龍寶寶', '小恐龍寶寶'), rarityKey:rk, rarity:WRTX[rk], hueC:null, goldN:null, goldF:null }); Object.defineProperty(sp, 'img', { get:() => creImg(WRL.k, no), configurable:true }); return (CRE[key] = sp); }
 const spShape = sp => sp.cre ? sp.group : sp.shapeName;
 const creSkin = (sp, sk) => creImg(sp.cre, sp.cno, sk && sk.gold ? 'gold' : sk && sk.hue ? sk.hue : 0);
 /* 大小：照品種分，小動物型的龍小、巨龍大；迅猛龍小、長頸龍大；小燈魚小、鯨魚大。只影響看起來的大小，比賽規則和碰撞都一樣 */
 const creZ = ci => { const D = WDEX[ci.w]; return !ci.no || !D.z ? 1 : D.z[ci.no - 1]; };
 const FZ = [0.9, 0.95, 0.97, 0.88, 0.88, 0.9, 0.93, 0.9, 0.98, 0.98, 0.93, 0.96, 0.95, 0.94, 0.98, 1.0, 0.93, 0.9, 0.91, 0.95, 0.88, 0.98, 0.93, 0.95, 1.16, 1.0, 0.95, 1.14, 1.24, 0.93, 1.26, 1.32, 1.35, 1.28, 1.26, 1.26, 1.26, 1.16, 1.14, 1.34, 0.88, 0.98, 0.94, 1.0, 0.89, 1.05, 0.92, 0.98, 0.95, 0.88, 1.05, 1.14, 0.95, 1.16, 1.28, 1.24, 1.07, 0.97, 0.88, 1.14, 0.98, 0.95, 0.97, 1.12, 0.92, 1.1, 1.26, 1.1, 0.88, 0.95, 0.97, 1.0, 1.07, 1.0, 1.02, 1.07, 0.96, 0.93, 0.94, 0.95, 0.95, 0.94, 0.94, 0.95, 0.96, 0.96, 1.14, 0.95, 0.99, 1.0, 1.35, 1.35, 1.32, 1.26, 1.28, 1.0, 1.14, 1.0, 0.88, 1.14], szOf = k => { const sp = KSP(k.sid); return !sp || sp.cre ? 1 : FZ[sp.no - 1] || .8; };   // 魚的大小
 const isLand = ci => ci.w === 'j', isFly = ci => ci.w === 'j' && !!ci.no && WDEX.j.b[ci.no - 1] === 'p';
-const creK = (ci, S, w, h) => !ci.no ? Math.min(w * .9 / S.fw, h * 1.25 / S.fh) * (ci.w === 'd' ? .82 : 1) : ci.w === 'j' ? Math.min(w * 1.06 * creZ(ci) / S.fw, h * 1.75 / S.fh) : w * 1.14 * creZ(ci) / S.fw;
+const creK = (ci, S, w, h) => !ci.no ? Math.min(w * .9 / S.fw, h * 1.25 / S.fh) * (ci.w === 'd' ? .82 : ci.w === 'j' ? .84 : 1) : ci.w === 'j' ? Math.min(w * 1.06 * creZ(ci) / S.fw, h * 1.75 / S.fh) : w * 1.14 * creZ(ci) / S.fw;
 const creTop = (img, w, h) => { const ci = img._c, S = ci && creStrip(ci); return !S ? h * .5 : isFly(ci) ? h * .34 + S.fh * creK(ci, S, w, h) * .3 : S.fh * creK(ci, S, w, h) - h * .5; };   // 頭頂離中心多高（號碼牌要貼著頭頂）
 /* 畫一隻：龍用拍翅動作圖；冰洋生物照類型游、漂、爬。w、h 是框的大小，ph 是動作的相位 */
 function creDraw(q, img, x, y, w, h, o){
@@ -3680,8 +3687,8 @@ function wLanes(W, H, x0, x1, top, lh, n, fx, Z = 1){
 }
 
 /* ---------- 文字：畫面上「魚、游」的說法換成龍、冰洋生物。只換整組的詞，不會動到同學的名字 ---------- */
-const WTX = { j:[['班內個人賽', '草原賽跑'], ['游泳比賽', '賽跑'], ['魚進化成王者', '恐龍進化成王者'], ['★5 的魚', '★5 的恐龍'], ['代表魚', '代表恐龍'], ['原型小魚', '恐龍蛋寶寶'], ['陪練魚', '陪練恐龍'], ['魚類圖鑑', '恐龍圖鑑'], ['魚群總覽', '恐龍總覽'], ['魚群管理中心', '恐龍管理中心'], ['班級魚群', '班級恐龍'], ['小魚培育', '恐龍培育'], ['全部魚種', '全部恐龍'], ['選魚', '選恐龍'], ['換魚', '換恐龍'], ['新魚', '新恐龍'], ['舊魚', '舊恐龍'], ['隨機魚', '隨機恐龍'], ['種魚', '種恐龍'], ['隻魚', '隻恐龍'], ['魚種', '恐龍'], ['幼魚', '幼龍'], ['成魚', '成年恐龍'], ['看我的魚', '看我的恐龍'], ['自己的魚', '自己的恐龍'], ['全班一起游', '全班一起跑'], ['泳道賽', '跑道賽'], ['每人一條泳道', '每人一條跑道'], ['不分泳道', '不分跑道'], ['小魚點數', '恐龍點數'], ['小魚不會', '恐龍不會'], ['只加小魚', '只加恐龍'], ['CLASS  FISH', 'CLASS  DINO'], ['MY FISH', 'MY DINO']],
-  d:[['游泳比賽', '飛行比賽'], ['魚進化成王者', '龍進化成王者'], ['★5 的魚', '★5 的龍'], ['代表魚', '代表龍'], ['原型小魚', '龍蛋寶寶'], ['陪練魚', '陪練龍'], ['魚類圖鑑', '龍族圖鑑'], ['魚群總覽', '龍群總覽'], ['魚群管理中心', '龍群管理中心'], ['班級魚群', '班級龍群'], ['小魚培育', '小龍培育'], ['全部魚種', '全部龍種'], ['選魚', '選龍'], ['換魚', '換龍'], ['新魚', '新龍'], ['舊魚', '舊龍'], ['隨機魚', '隨機龍'], ['種魚', '種龍'], ['隻魚', '隻龍'], ['魚種', '龍種'], ['幼魚', '幼龍'], ['成魚', '成年龍'], ['看我的魚', '看我的龍'], ['自己的魚', '自己的龍'], ['全班一起游', '全班一起飛'], ['泳道賽', '航道賽'], ['每人一條泳道', '每人一條航道'], ['不分泳道', '不分航道'], ['小魚點數', '小龍點數'], ['小魚不會', '小龍不會'], ['只加小魚', '只加小龍'], ['CLASS  FISH', 'CLASS  DRAGON'], ['MY FISH', 'MY DRAGON']],
+const WTX = { j:[['班內個人賽', '草原賽跑'], ['游泳比賽', '賽跑'], ['魚進化成王者', '恐龍進化成王者'], ['★5 的魚', '★5 的恐龍'], ['代表魚', '代表恐龍'], ['原型小魚', '小恐龍寶寶'], ['陪練魚', '陪練恐龍'], ['魚類圖鑑', '恐龍圖鑑'], ['魚群總覽', '恐龍總覽'], ['魚群管理中心', '恐龍管理中心'], ['班級魚群', '班級恐龍'], ['小魚培育', '恐龍培育'], ['全部魚種', '全部恐龍'], ['選魚', '選恐龍'], ['換魚', '換恐龍'], ['新魚', '新恐龍'], ['舊魚', '舊恐龍'], ['隨機魚', '隨機恐龍'], ['種魚', '種恐龍'], ['隻魚', '隻恐龍'], ['魚種', '恐龍'], ['幼魚', '幼龍'], ['成魚', '成年恐龍'], ['看我的魚', '看我的恐龍'], ['自己的魚', '自己的恐龍'], ['全班一起游', '全班一起跑'], ['泳道賽', '跑道賽'], ['每人一條泳道', '每人一條跑道'], ['不分泳道', '不分跑道'], ['小魚點數', '恐龍點數'], ['小魚不會', '恐龍不會'], ['只加小魚', '只加恐龍'], ['CLASS  FISH', 'CLASS  DINO'], ['MY FISH', 'MY DINO']],
+  d:[['游泳比賽', '飛行比賽'], ['魚進化成王者', '龍進化成王者'], ['★5 的魚', '★5 的龍'], ['代表魚', '代表龍'], ['原型小魚', '小龍寶寶'], ['陪練魚', '陪練龍'], ['魚類圖鑑', '龍族圖鑑'], ['魚群總覽', '龍群總覽'], ['魚群管理中心', '龍群管理中心'], ['班級魚群', '班級龍群'], ['小魚培育', '小龍培育'], ['全部魚種', '全部龍種'], ['選魚', '選龍'], ['換魚', '換龍'], ['新魚', '新龍'], ['舊魚', '舊龍'], ['隨機魚', '隨機龍'], ['種魚', '種龍'], ['隻魚', '隻龍'], ['魚種', '龍種'], ['幼魚', '幼龍'], ['成魚', '成年龍'], ['看我的魚', '看我的龍'], ['自己的魚', '自己的龍'], ['全班一起游', '全班一起飛'], ['泳道賽', '航道賽'], ['每人一條泳道', '每人一條航道'], ['不分泳道', '不分航道'], ['小魚點數', '小龍點數'], ['小魚不會', '小龍不會'], ['只加小魚', '只加小龍'], ['CLASS  FISH', 'CLASS  DRAGON'], ['MY FISH', 'MY DRAGON']],
   i:[['游泳比賽', '極地游泳賽'], ['魚進化成王者', '夥伴進化成王者'], ['★5 的魚', '★5 的夥伴'], ['代表魚', '代表夥伴'], ['原型小魚', '冰晶寶寶'], ['陪練魚', '陪練夥伴'], ['魚類圖鑑', '冰洋圖鑑'], ['魚群總覽', '夥伴總覽'], ['魚群管理中心', '極地夥伴中心'], ['班級魚群', '極地夥伴'], ['小魚培育', '夥伴培育'], ['全部魚種', '全部種類'], ['選魚', '選夥伴'], ['換魚', '換夥伴'], ['新魚', '新夥伴'], ['舊魚', '舊夥伴'], ['隨機魚', '隨機夥伴'], ['種魚', '種生物'], ['隻魚', '隻夥伴'], ['魚種', '種類'], ['幼魚', '寶寶'], ['成魚', '成年'], ['看我的魚', '看我的'], ['自己的魚', '自己的夥伴'], ['小魚點數', '夥伴點數'], ['小魚不會', '夥伴不會'], ['只加小魚', '只加夥伴'], ['CLASS  FISH', 'POLAR  CLASS'], ['MY FISH', 'MY FRIEND']] };
 const WT = s => { if (WRL.k === 'o' || !s || !/[魚游泳]|FISH/.test(s)) return s; for (const [a, b] of WTX[WRL.k]) if (s.includes(a)) s = s.split(a).join(b); return s.replace(/(化過|表板|最看好|過|來|班上|同學|位)的魚(?!缸|餌|券)/g, (m, a) => a + W3('', '的夥伴', '的龍', '的恐龍')); };
 function wText(root){ const fix = n => { if (n.nodeType === 3){ const v = WT(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; return; } if (n.nodeType !== 1 || /^(SCRIPT|STYLE|CANVAS|SVG|INPUT)$/i.test(n.tagName)) return; for (const a of ['title', 'placeholder']) if (n.hasAttribute(a)){ const v = n.getAttribute(a), w = WT(v); if (v !== w) n.setAttribute(a, w); } n.childNodes.forEach(fix); };
