@@ -233,6 +233,7 @@
 ["貼上 {} 位，看一下座號對不對，再按儲存","Pasted {0}. Check the seat numbers, then Save"],
 ["貼上 {} 位，多出來的 {} 行沒有用到","Pasted {0}. {1} extra lines were not used"],
 ["名字存好了（{} 人）","Names saved ({0})"],
+["全班賣{}得到的金幣，點左上角的金幣就能打開商店。抽{}會優先補齊圖鑑。覺得收集太慢，就把「抽一隻」調便宜；太快就調貴。","Coins the class earns by selling {0:l}. Tap the coins at the top left to open the shop. A draw fills missing ones first. Collecting too slowly? Make a draw cheaper. Too fast? Make it cost more."],
 ["班級儀表板","Class Dashboard"],
 ["讀取中…","Loading…"],
 ["Design by Ray Chen／陳耿睿","Design by Ray Chen"],

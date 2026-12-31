@@ -228,7 +228,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=4762386e'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = 'en/en.js?v=1c505e70'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板</title>
 <link rel="icon" type="image/svg+xml" href="logo/icon.svg">
@@ -5528,7 +5528,7 @@ function renderHwTank() {
     const tw = TW();
     tk.querySelector('[data-hw=lbl]').textContent = rv ? `${sp.dino ? '恐龍' : sp.ice ? '冰洋生物' : sp.dragon ? '龍' : isBcCur() ? '訂正魚' : '任務魚'}・${sp.name}` : isBcCur() && isOcean() ? '訂正魚' : tw.pet;
     const bh = isBcCur() && bcCur() ? bcSelHw() : null;
-    tk.classList.toggle('bc-simple', isBcCur());
+    tk.classList.toggle('bc-simple', isBcCur()); try { const g = isBcCur() ? bcGiftText(bh) : ''; if (g) tk.dataset.gift = g; else delete tk.dataset.gift; tk.toggleAttribute('data-got', !!(g && bh && (bh.fsh || bcFishHas(bh)))); } catch (e) {}
     if (isBcCur()) { const t = bh ? bcOweSeats(bh).length : 0, d = bh ? bcFixDone(bh) : 0; tk.querySelector('[data-hw=lbl]').textContent = bh ? '訂正・' + bh.label : '訂正'; tk.querySelector('[data-hw=st]').innerHTML = bh ? `訂正好 <b>${d}</b> / ${t} 人` : '沒有要訂正的'; tk.querySelector('[data-hw=bar]').style.width = (t ? d / t * 100 : 0) + '%'; return; }
     tk.querySelector('[data-hw=st]').innerHTML = rv ? `<b style="color:${RARITY[sp.rarity].hex}">${RARITY[sp.rarity].name}${sp.dino ? '恐龍・' + sizeName(sp) : sp.ice ? '冰洋生物' : sp.dragon ? '・龍' : '魚種'}</b>` : ic0 ? `破冰 <b>${f.food}</b> / ${f.target} 份` : isJungle() || isDragon() ? `孵化 <b>${f.food}</b> / ${f.target} 份` : `已吃 <b>${f.food}</b> / ${f.target} 份`;
     tk.querySelector('[data-hw=bar]').style.width = (f.evolved ? 100 : f.food / f.target * 100) + '%';
@@ -5573,7 +5573,7 @@ function rollHwSpecies() {
 function rollHwSpecies0(ev) {
   const f = state.homework.fish, r = secureRandom(), tier = r < .60 ? 'common' : r < .88 ? 'rare' : r < .98 ? 'epic' : 'legend';
   const ul = isOcean() ? unlockedSp() : [];
-  const all = curSpecies().filter(x => x.rarity === tier), found = isOcean() ? null : discoveredIds(), fresh = found ? all.filter(x => !found.has(x.id)) : [], pool = fresh.length ? fresh : all, sp = ul.length && secureRandom() < UNLOCK_P ? ul[Math.floor(secureRandom() * ul.length)] : pool[Math.floor(secureRandom() * pool.length)];
+  const all = curSpecies().filter(x => x.rarity === tier), pool = all, sp = ul.length && secureRandom() < UNLOCK_P ? ul[Math.floor(secureRandom() * ul.length)] : pool[Math.floor(secureRandom() * pool.length)];
   Object.assign(f, { evolved: true, species: sp.id, rarity: sp.rarity, evolvedAt: Date.now(), food: f.target });
   state.collection.push({ no: state.collection.length + 1, species: sp.id, rarity: sp.rarity, at: f.evolvedAt, title: state.homework.title || '今日任務', ...(ev ? { ev } : {}) });
   saveNow();
@@ -6795,7 +6795,7 @@ function dexOwnHTML(sp) { try { const t = tankCollection().filter(c => c.species
 function dexFix() { try { if (DXV.show !== 'tank' && DXV.show !== 'rest') return; const T = tankCollection(), Rs = restCollection(); if (DXV.show === 'tank' && !T.length) DXV.show = Rs.length ? 'rest' : 'all'; else if (DXV.show === 'rest' && !Rs.length) DXV.show = T.length ? 'tank' : 'all'; if (DXV.show === 'all') return; const src = DXV.show === 'tank' ? T : Rs; if (typeof DXV.cat === 'number' && DXV.cat >= 0 && !src.some(c => (SPECIES_BY_ID[c.species] || {}).group === DXV.cat)) DXV.cat = -1; } catch (e) {} }
 function dexMoreClose() { const d = document.getElementById('dxMenu'); if (d) d.remove(); const b = document.getElementById('dxMore'); if (b) b.classList.remove('open'); }
 function dexMoreOpen() { if (document.getElementById('dxMenu')) { dexMoreClose(); return; } const b = document.getElementById('dxMore'), S = document.getElementById('dexSheet').closest('.sheet'); if (!b || !S) return; const tank = tankCollection(), rest = restCollection(), d = document.createElement('div'); d.id = 'dxMenu';
-  d.innerHTML = (tank.length ? `<button type="button" data-dxall="rest">全部回${REST()}休息</button>` : '') + (rest.length ? '<button type="button" data-dxall="call">全部叫出來</button>' : '') + (tank.some(c => !isGiftId(c.species)) ? '<button type="button" class="warn" data-dxall="sell">全部賣出</button>' : '');
+  const dup = dupList(); d.innerHTML = (dup.length ? `<button type="button" data-dxall="dup">${ptT(`賣掉重複的 ${dup.length} 隻（+${dupCoins(dup)}）`, `Sell ${dup.length} extras (+${dupCoins(dup)})`)}</button>` : '') + (tank.length ? `<button type="button" data-dxall="rest">全部回${REST()}休息</button>` : '') + (rest.length ? '<button type="button" data-dxall="call">全部叫出來</button>' : '') + (tank.some(c => !isGiftId(c.species)) ? '<button type="button" class="warn" data-dxall="sell">全部賣出</button>' : '');
   S.appendChild(d); b.classList.add('open'); const sr = S.getBoundingClientRect(), br = b.getBoundingClientRect(), k = sr.width / (S.offsetWidth || sr.width) || 1; d.style.top = Math.round((br.bottom - sr.top) / k + 8) + 'px'; d.style.right = Math.max(12, Math.round((sr.right - br.right) / k)) + 'px'; }
 /* ===== 圖鑑：兩顆分頁（我們的／全部圖鑑） ===== */
 function dexOwnN() { try { return tankCollection().length + restCollection().length; } catch (e) { return 0; } }
@@ -7780,7 +7780,7 @@ function renderRoster() {
 }
 function renderStats() {
   $('#foodTotal').textContent = state.totalFood; $('#coinTotal').textContent = state.coins;
-  $('#tankCount').textContent = `${discoveredIds().size}/${curSpecies().length}`;
+  $('#tankCount').textContent = `${discoveredIds().size}/${curSpecies().length}`; coinHint();
   
 }
 function onSeatClick(seat, btn) {
@@ -9028,6 +9028,44 @@ function bcSettle() {
 }
 function bcCancel(seat, r) {   // 老師在紀錄裡撤銷某一點訂正加點：記下來，之後不會又自己加回去
   const raw = bcCur(); if (r && r.bc && raw) { BCJ.put(raw.id, [['x', r.bc, seat, r.at]]); try { cdxSync && cdxSync.bc && cdxSync.bc.soon(); } catch (e) {} } }
+
+/* ===== 訂正抽魚 ===== */
+function bcFishEv(h) { const b = bcCkBatch(h); return 'bc:' + (/^\d{10,}\|/.test(b) ? b : b + '@' + (h.at || 0)); }   // 舊的登記沒有時間：補上登記時間，下次同一頁才不會被當成同一份
+function bcFishHas(h) { const ev = bcFishEv(h); return (state.collection || []).some(c => c.ev === ev); }
+function bcGive() {   // 慶祝完就抽；動畫、訂正板或商店開著、雲端還沒對好時先等，之後再補
+  try {
+    if (!state.bcFishAt) state.bcFishAt = Date.now();   // 更新前就訂正完的不補發
+    if (!bcTaskOn() || !state.bcHw || document.hidden || Shows.running || giftBusy || hwRevealPending || classPending || OV.cur || shopOpenNow()) return;
+    if (saveLocked || LOAD_FAIL || bank.asking || bank.applying) return;
+    if (((typeof cdxActive === 'function' && cdxActive()) || cdxSync) && (!cdxSync || !bank.ready)) return;
+    const h = Object.values(state.bcHw).filter(x => x && x.cele && !x.fsh).sort((a, b) => a.cele - b.cele)[0]; if (!h) return;
+    h.fsh = Date.now(); if (h.cele < state.bcFishAt || bcFishHas(h)) { save(); return; }
+    const ev = bcFishEv(h), old = discoveredIds(), rnd = cdxRng(ev), r = rnd(), tier = r < .60 ? 'common' : r < .88 ? 'rare' : r < .98 ? 'epic' : 'legend';
+    const pool = curSpecies().filter(x => !x.gift && x.rarity === tier), sp = pool[Math.floor(rnd() * pool.length)], fresh = !old.has(sp.id), price = SELL_PRICE[sp.rarity] || 10;
+    state.collection.push({ no: state.collection.length + 1, species: sp.id, rarity: sp.rarity, at: Date.now(), title: '訂正・' + h.label, ev }); saveNow();   // 先存好，動畫途中關掉也不會不見
+    try { cdUse('bcFish'); } catch (e) {}
+    renderStats(); renderHwTank(); giftBusy = true;
+    Shows.push(() => playGift([{ t: 'sp', sp }], { title: fresh ? ptT(`${TW().dex}新發現！`, 'New discovery!') : ptT(`又抽到${sp.name}！`, `Another ${cdTr(sp.name)}!`),
+      sub: fresh ? ptT(`${h.label} 全班訂正完成，抽到的獎勵`, `Reward for finishing the corrections: ${h.label}`) : ptT(`重複的可以賣 ${price} 金幣，存夠了就能抽還沒有的`, `Sell the extra for ${price} coins, then draw one you don't have`),
+      onOpen: () => { const i = state.collection.findIndex(c => c.ev === ev); if (i >= 0 && inWorld(sp.id) && !fishes.some(f => f.key === i)) { const f = new Fish(i); f.x = W / 2; f.y = H * .5; fishes.push(f); } renderStats(); refreshSheets(); checkDexComplete(); } }));
+  } catch (e) { console.warn('訂正抽魚', e); }
+}
+setInterval(bcGive, 2500);
+function bcGiftText(h) { if (!h) return ''; if (h.fsh || bcFishHas(h)) return ptT('這份抽過了', 'Already drawn'); const n = bcOweSeats(h).length - bcFixDone(h); return n > 0 ? ptT(`再 ${n} 人訂正好，抽一隻${TW().kind}`, `${n} more to go for a draw`) : ptT('全部訂正好了！', 'All done!'); }
+function bcSoon(h) { if (!bcOweSeats(h).length || bcOweSeats(h).length > bcFixDone(h)) return; clearTimeout(bcSoon.t); bcSoon.t = setTimeout(() => { if (bcOweSeats(h).length === bcFixDone(h)) bcAfter(); }, 2500); }   // 最後一位點完：留 2.5 秒可以按錯收回，再慶祝、抽魚
+/* ===== 賣掉重複的：每種留一隻（先留在外面游的、最早來的），隱藏版和自己畫的不賣 ===== */
+function dupList() { const m = new Map(), out = []; [...tankCollection(), ...restCollection()].forEach(c => { if (isGiftId(c.species)) return; if (m.has(c.species)) out.push(c); else m.set(c.species, 1); }); return out; }
+function dupCoins(L) { return L.reduce((a, c) => a + (SELL_PRICE[c.rarity] || 10), 0); }
+function coinHint() { const p = document.getElementById('coinPill'); if (!p) return; let can = false; try { const got = discoveredIds().size, tot = curSpecies().filter(x => !x.gift).length; can = got < tot && state.coins + dupCoins(dupList()) >= shopCfg().draw; } catch (e) { return; }
+  p.classList.toggle('can', can); const t = p.querySelector('.shop-tag'), s = can ? ptT('可以抽', 'Draw') : ptT('商店', 'Shop'); if (t && t._s !== s) { t._s = s; t.textContent = s; } }
+async function sellDup() {
+  const L = dupList(), k = TW().kind; if (!L.length) { toast(ptT(`沒有重複的${k}`, 'No extras to sell')); return false; }
+  if (!(await tpinAsk(ptT('賣掉重複的', 'Sell extras')))) return false; const n = dupCoins(L);
+  if (!(await confirmBox(ptT(`賣掉重複的 ${L.length} 隻？`, `Sell ${L.length} extras?`), ptT(`每一種都會留一隻，圖鑑不會變少。\n可以得到 ${n} 金幣。`, `One of each kind stays, and your collection keeps every kind.\nYou get ${n} coins.`), ptT('賣掉重複的', 'Sell extras')))) return false;
+  const now = dupList(), got = dupCoins(now); now.forEach(c => sellFish(state.collection.indexOf(c), true));
+  Sound.note(1046, 0, .3, .08); Sound.note(1318, .1, .3, .08); Sound.note(1760, .2, .5, .08);
+  toast(ptT(`賣掉 ${now.length} 隻，得到 ${got} 金幣`, `Sold ${now.length} for ${got} coins`), 'gold'); save(); renderRoster(); renderStats(); refreshSheets(); if (drawerOpen) renderDrawer(); return true;
+}
 /* 全班訂正完成：魚群繞成一圈游、冒愛心泡泡，畫面中間跳出「XX 全班訂正完成！」 */
 var CDP = { until: 0, t0: null };
 function playBcCele(label) {
@@ -9117,10 +9155,12 @@ function bcTick() {
     // 沒有人要訂正了（Bubble Check 那邊清空）：這份訂正結束；有人真的訂正過 → 全班慶祝
     if (!m.size && !state.bcOut.some(x => x.c === raw.id && x.b === h.key && x.k === 'undo')) {
       h.done = true; h.doneAt = now; h.closed = false; dirty = true;
-      if (!h.cele && Object.values(h.taps).some(t => t && t.kind === 'fix')) { h.cele = now; const lb = h.label; Shows.push(() => playBcCele(lb)); }
+      if (!h.cele && Object.values(h.taps).some(t => t && t.kind === 'fix')) { h.cele = now; const lb = h.label; Shows.push(() => playBcCele(lb)); setTimeout(bcGive, 6200); }
       if (state.bcSel === h.key) { state.bcSel = null; setTimeout(() => { bcLink(true); renderRoster(); renderHwTank(); }, 0); }
       return;
     }
+    // 只剩請假的人還沒訂正：在場的都好了，就先慶祝、先抽；請假的回來再補，不會再抽一次
+    if (!h.cele && m.size && ![...m.keys()].some(n => bcCounted(+n))) { const ow = bcOweSeats(h); if (ow.length && ow.every(n => h.taps[n] && h.taps[n].kind === 'fix')) { h.cele = now; dirty = true; const lb = h.label; Shows.push(() => playBcCele(lb)); setTimeout(bcGive, 6200); } }
     bcSyncFish(h);
   });
   for (const k in state.bcHw) { const h = state.bcHw[k]; if (h.done && now - (h.doneAt || h.last || 0) > 14 * 864e5) { delete state.bcHw[k]; dirty = true; } }
@@ -9161,7 +9201,7 @@ function bcSeatClick(seat, btn) {
   } else { toast(`${pad(seat)} 號這份不用訂正 👍`); shake(); return; }
   h.last = now; bcSettle(); bcSyncFish(h); save(); Sound.pop();
   btn.classList.remove('pulse'); void btn.offsetWidth; btn.classList.add('pulse');
-  renderRoster(); renderBc();
+  renderRoster(); renderBc(); renderHwTank(); bcSoon(h);
 }
 var bcDelR = {};   // 老師在別台按「刪除這份作業」的記號（作業代號 → 時間），登入同一班的電腦共用
 function bcHwNewest(h) { let v = +h.at || 0; try { [h.owe, h.was].forEach(o => { for (const s in o || {}) ((o[s] && o[s].tasks) || []).forEach(t => { if ((+t.createdAt || 0) > v) v = +t.createdAt; }); }); } catch (e) {} return v; }
@@ -9200,7 +9240,7 @@ async function bcAllGold() { {
     const jv = bcMark(h, seat, true); h.taps[seat] = { at: jv, kind: 'fix', via: 'cd', notes: ids, bid: jv }; n++;
   }
   if (!n) return;
-  h.last = now; bcSettle(); bcSyncFish(h); save(); Sound.pop(); renderRoster(); renderBc(); toast(`${n} 位同學都訂正好了 🐟`); cdUse && cdUse('bcAll');
+  h.last = now; bcSettle(); bcSyncFish(h); save(); Sound.pop(); renderRoster(); renderBc(); toast(`${n} 位同學都訂正好了 🐟`); cdUse && cdUse('bcAll'); renderHwTank(); bcSoon(h);
   return; }
   const raw = bcCur(), h = bcSelHw(); if (!raw || !h) { toast('目前沒有要訂正的作業'); return; }
   if (hwRevealPending || Shows.running) { toast('訂正魚正在進化，請稍候'); return; }
@@ -9681,7 +9721,7 @@ setTimeout(rhSync, 600); setInterval(rhSync, 4000);
   $('#centerBody').addEventListener('input', e => { if (e.target.id === 'nzTh') { state.settings.nzTh = +e.target.value; save(); Noise.paint(); } });
   document.getElementById('dexSheet').closest('.sheet').addEventListener('click', async e => { const r = e.target.closest('[data-dxrest]'), s = e.target.closest('[data-dxsell]'), c = e.target.closest('[data-dxcall]'), mo = e.target.closest('#dxMore'), a = e.target.closest('[data-dxall]');
   if (r) { restFish(+r.dataset.dxrest); refreshSheets(); } else if (s) { if (await tpinAsk('賣出')) confirmSell(+s.dataset.dxsell); } else if (c) { callFish(+c.dataset.dxcall); refreshSheets(); } else if (mo) { e.stopPropagation(); dexMoreOpen(); }
-  else if (a) { const k = a.dataset.dxall; dexMoreClose(); if (k === 'rest') restAll(); else if (k === 'call') callAll(); else if (k === 'sell') { if (await tpinAsk('全部賣出')) sellAll(); } } else if (document.getElementById('dxMenu')) dexMoreClose(); });
+  else if (a) { const k = a.dataset.dxall; dexMoreClose(); if (k === 'dup') sellDup(); else if (k === 'rest') restAll(); else if (k === 'call') callAll(); else if (k === 'sell') { if (await tpinAsk('全部賣出')) sellAll(); } } else if (document.getElementById('dxMenu')) dexMoreClose(); });
 try { const fb = document.querySelector('#bottomNav [data-nav="fish"]'); if (fb) fb.hidden = true; setTimeout(() => { try { navFit(); } catch (e) {} }, 300); } catch (e) {}
 document.getElementById('dexSheet').closest('.sheet').addEventListener('click', e => { const tb = e.target.closest('[data-dxtab]'), fb = e.target.closest('#dxFilt');
   if (tb) { DXV.tab = tb.dataset.dxtab; DXV.tabUser = true; DXV.fp = false; DXV.sel = ''; try { localStorage.setItem('cd-dx-tab', DXV.tab); } catch (x) {} renderDex(); }
@@ -9815,6 +9855,7 @@ function renderShop() {
     return `<div class="l"><time>${ftime(x.at)}</time><span>${what}${x.undone ? '（已撤銷）' : ''}</span><b class="c ${x.t === 'undo' ? 'plus' : ''}">${x.t === 'undo' ? '+' : '−'}${x.cost}</b>${can ? `<button data-shop-act="undo" data-v="${i}">撤銷</button>` : ''}</div>`;
   }).join('');
   $('#shopCard').innerHTML = `<div class="shop-hd"><div><h3>金幣商店</h3><p>全班賣${k}得到的金幣，可以換全班一起享受的東西</p></div><div class="shop-coin"><span class="ic">$</span><b>${coins}</b></div></div>
+    ${(L => L.length ? `<div class="shop-dup"><span>${ptT(`重複的有 <b>${L.length}</b> 隻，賣掉可以得到 <b>${dupCoins(L)}</b> 金幣（每種留一隻）`, `<b>${L.length}</b> extras are worth <b>${dupCoins(L)}</b> coins (one of each kind stays)`)}</span><button type="button" data-shop-act="dup">${ptT('賣掉重複的', 'Sell extras')}</button></div>` : '')(dupList())}
     <div class="shop-grid">
       <div class="shop-it"><div class="art">${fishArt}</div><h4>抽一隻${k}</h4><div class="desc">優先抽到圖鑑還沒有的${k}；稀有度照機率，傳說一樣難抽。</div><div class="meta">${TW().dex} ${got} / ${tot}${got >= tot ? '・已經集滿' : ''}</div>${btn(c.draw, 'draw')}</div>
       <div class="shop-it"><div class="art">${penArt}</div><h4>畫魚券</h4><div class="desc">${jg ? '畫魚要在深海經典版面使用（控制台 → 版面風格）。' : '全班一起畫一隻自己的魚，畫好會游進水族箱。'}</div><div class="meta">目前有 ${state.drawTickets} 張</div>${jg ? '<button class="buy" disabled>深海經典才能用</button>' : btn(c.ticket, 'ticket')}</div>
@@ -9828,6 +9869,7 @@ async function shopAct(act, v) {
   const c = shopCfg(), k = TW().kind;
   if (act === 'close') return closeShop();
   if (giftBusy) return;
+  if (act === 'dup') { closeShop(); await sellDup(); return openShop(); }
   if (act === 'draw') {
     if (state.coins < c.draw) return toast(`金幣不夠：抽一隻要 ${c.draw} 金幣`);
     closeShop();
@@ -9879,7 +9921,7 @@ async function shopAct(act, v) {
 function shopDrawerHTML() {
   const c = shopCfg();
   return `<div class="sec"><h3>COIN SHOP · 金幣商店</h3>
-      <p class="note" style="margin-top:0">全班賣${TW().kind}得到的金幣，點左上角的金幣就能打開商店。抽${TW().kind}會優先補齊圖鑑。</p>
+      <p class="note" style="margin-top:0">全班賣${TW().kind}得到的金幣，點左上角的金幣就能打開商店。抽${TW().kind}會優先補齊圖鑑。覺得收集太慢，就把「抽一隻」調便宜；太快就調貴。</p>
       <div class="flex gap-2" style="align-items:center;flex-wrap:wrap"><span class="note" style="margin:0">抽一隻</span><input class="field" id="csDraw" type="number" min="1" max="99999" value="${c.draw}" style="width:100px"><span class="note" style="margin:0">畫魚券</span><input class="field" id="csTicket" type="number" min="1" max="99999" value="${c.ticket}" style="width:100px"><button class="btn" data-act="csPrice">儲存價錢</button><button class="btn gold" data-act="shopOpen">打開商店</button></div></div>`;
 }
 function shopDrawerAct(act, v) {
@@ -10365,6 +10407,16 @@ html:not(.t-pastel) #ui.wide:not(.portrait) #scr-feed #roster{width:1386px}
 #ui.hide-ui > #tabs{opacity:0!important;pointer-events:none!important}
 #ui.hide-ui > #tabs *{pointer-events:none!important}
 html.lang-en #ui:not(.portrait) #roster .add-banner .rh-mode small{display:none}
+
+/* === 訂正抽魚、賣掉重複的 === */
+.hw-tank.bc-simple[data-gift]::after{content:attr(data-gift);position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:3;white-space:nowrap;font:700 16px/1.3 var(--sans);letter-spacing:.06em;color:#3a2204;background:#F2CB82;border-radius:999px;padding:5px 15px;pointer-events:none}
+.hw-tank.bc-simple[data-gift][data-got]::after{background:rgba(255,255,255,.82);color:#154D52}
+.shop-dup{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px 16px;border-radius:16px;background:rgba(242,203,130,.2);font:600 17px/1.5 var(--sans);letter-spacing:.04em}
+.shop-dup span{flex:1;min-width:0}.shop-dup b{color:#ffe08a}
+.shop-dup button{flex:none;border:0;border-radius:12px;padding:10px 18px;font:700 16px var(--sans);color:#3a2204;background:#F2CB82;cursor:pointer}
+html #gift .gf-ic.sp:not(.gift)>*{width:200px!important;height:130px!important;min-height:0!important;max-width:200px!important;max-height:130px!important;object-fit:contain!important}
+#coinPill.can .shop-tag{background:#70D6BD;color:#06282c;box-shadow:none}
+@media (max-width:760px){#gfSub{max-width:88vw;white-space:normal;text-align:center;font-size:17px;letter-spacing:.04em;line-height:1.5}#gfTitle{font-size:32px;max-width:94vw;letter-spacing:.04em}.shop-dup{flex-direction:column;align-items:stretch}}
 </style>
 <script>
 /* 全部用 var／function，放在檔案最後；任何錯誤都只會讓裝飾不見，不影響儀表板。 */
