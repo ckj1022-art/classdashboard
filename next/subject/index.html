@@ -228,7 +228,7 @@ setTimeout(function () { cdReveal(1); }, 8000); addEventListener('error', functi
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>(function () {   // 語言：中文（預設）／English。網址加 ?lang=en 可以直接打開英文版；第一次使用、瀏覽器不是中文、人也不在台港澳，才自動用英文
   var k = 'cd-lang', l = ''; try { var m = /[?&]lang=(en|zh)\b/.exec(location.search); if (m) localStorage.setItem(k, m[1]); l = localStorage.getItem(k) || ''; if (!l && !localStorage.length && !/\bzh/i.test((navigator.languages || [navigator.language]).join()) && !/Taipei|Hong_Kong|Macau|Shanghai/.test(Intl.DateTimeFormat().resolvedOptions().timeZone || '')) { l = 'en'; localStorage.setItem(k, l); } } catch (e) {}
-  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=da1bfc9f'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
+  window.CD_LANG = l === 'en' ? 'en' : 'zh'; window.CD_EN = '../en/en.js?v=4b43129b'; if (l === 'en') { document.documentElement.lang = 'en'; document.documentElement.classList.add('lang-en'); document.write('<script src="' + window.CD_EN + '"><\/script>'); }
 })(); if (!window.cdTr) window.cdTr = function (s) { return s; };</script>
 <title>班級儀表板・科任版</title>
 <link rel="icon" type="image/svg+xml" href="../logo/icon.svg">
@@ -2882,7 +2882,7 @@ html.t-pastel #news .news-list span{color:#D5E9E4}
     <div id="ambPanel" class="panel pe">
       <div class="p-head amb-head">AMBIENT<span>環境音</span><div class="rp-tabs" id="rpTabs"><button type="button" class="rp-tab" data-rp="amb">環境音</button><button type="button" class="rp-tab" data-rp="bc">訂正<i id="bcBadge"></i></button></div><button class="lay-btn" id="layBtn" type="button">收合 »</button></div>
       <div id="ambList"></div>
-      <div id="bcView"><div class="bc-top"><b id="bcClass">待訂正</b><span id="bcTotal"></span></div><div class="bc-seg" id="bcSeg" role="radiogroup" aria-label="名單看法"><button type="button" data-v="task">依作業</button><button type="button" data-v="student">依學生</button></div><div id="bcList"></div><div class="bc-foot"><span id="bcSrc"></span><a class="bc-open" id="bcOpen" role="button" tabindex="0">開啟訂正板</a></div></div>
+      <div id="bcView"><div class="bc-top"><b id="bcClass">待訂正</b><span id="bcTotal"></span></div><div class="bc-seg" id="bcSeg" role="radiogroup" aria-label="名單看法"><button type="button" data-v="task">依作業</button><button type="button" data-v="student">依學生</button></div><div id="bcList"></div><div class="bc-foot"><span id="bcSrc"></span><a class="bc-open" id="bcOpen" role="button" tabindex="0" style="display:inline-flex;align-items:center;gap:8px;padding-left:9px"><img src="../logo/fix.svg" alt="" width="28" height="28" style="display:block">開啟訂正板</a></div></div>
       <div class="vol-row">音量<input type="range" id="ambVol" min="0" max="100"></div>
     </div>
   </section>
