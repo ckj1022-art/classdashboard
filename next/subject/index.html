@@ -7714,7 +7714,7 @@ function ensureMissions(st) {
   if (!Array.isArray(s0.emptySeats)) s0.emptySeats = [];
   let ms = Array.isArray(s0.missions) ? s0.missions.filter(m => m && typeof m === 'object') : [];
   let nNorm = 0, nBc = 0; ms = ms.filter(m => m.bc ? nBc++ < 1 : nNorm++ < MISSION_MAX);
-  ms = ms.map((m, i) => ({ ...(m.bc ? { bc: true } : {}), ...(m.local && !m.bc ? { local: true } : {}), ...(m.idle && !m.bc ? { idle: true } : {}), id: m.id || ('m' + i + Date.now().toString(36)), title: typeof m.title === 'string' && m.title.trim() ? m.title.slice(0, 40) : '今日任務',
+  ms = ms.map((m, i) => ({ ...(m.bc ? { bc: true } : {}), ...(m.local && !m.bc ? { local: true } : {}), ...(m.idle && !m.bc ? { idle: true } : {}), ...(m.od ? { od: 1 } : {}), id: m.id || ('m' + i + Date.now().toString(36)), title: typeof m.title === 'string' && m.title.trim() ? m.title.slice(0, 40) : '今日任務',
     fish: m.fish && typeof m.fish === 'object' && m.fish.target > 0 ? m.fish : freshHwFish(N), checked: Array.isArray(m.checked) ? m.checked.filter(n => Number.isInteger(n) && n >= 1 && n <= 50) : [] }));
   if (!ms.length) ms = [{ id: 'm' + Date.now().toString(36), title: s0.homework.title || '今日任務', fish: s0.homework.fish, checked: s0.students.map((x, i) => x.checked ? i + 1 : 0).filter(Boolean) }];
   s0.missions = ms; s0.missionIdx = clamp(parseInt(s0.missionIdx) || 0, 0, ms.length - 1);
@@ -7746,7 +7746,7 @@ function switchMission(k) {
    state.daily＝[{ t:名稱, d:最後一次加進清單的日子 }]；state.msHist＝用過的名稱。
    每天第一次打開（或整天開著、過了半夜）時補上今天的：昨天沒人打卡的直接沿用；昨天還有人沒完成的，名稱加上日期留著，不會不見 */
 const LKI = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="${on ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V7.500a4 4 0 0 1 7.700-1.500'}"/></svg>`;
-const dlyOld = m => !!m && /^d\d{8}/.test(m.id || '') && /（(\d+\/\d+|之前)）$/.test(m.title || ''), dlyDone = () => (Array.isArray(state.daily) ? state.daily : []).filter(x => x && x.f === dayKey() && !state.missions.some(m => !m.bc && !m.idle && dlyNm(m.title) === dlyNm(x.t)));   // 之前沒完成的／今天做完收起來的（不在清單裡，不佔名額）
+const dlyOld = m => !!m && (m.od || /^d\d{8}/.test(m.id || '')) && /（(\d+\/\d+|之前)）$/.test(m.title || ''), dlyDone = () => (Array.isArray(state.daily) ? state.daily : []).filter(x => x && x.f === dayKey() && !state.missions.some(m => !m.bc && !m.idle && dlyNm(m.title) === dlyNm(x.t)));   // 之前沒完成的／今天做完收起來的（不在清單裡，不佔名額）
 async function dlyLock(k) { const m = state.missions[k]; if (!m || m.bc || m.idle || dlyOld(m)) return; const t = k === state.missionIdx ? state.homework.title || m.title : m.title; if (!(await tpinAsk('鎖定任務'))) return; const on = !dlyAt(t); dlySet(t, on); dlyHist(t); save(); renderRoster(); toast(on ? `「${t}」鎖定了：全班做完會收起來，明天自動回來` : `「${t}」解鎖了：全班做完就會收掉`, 'sched', 4500); }
 async function dlyClr() { const L = state.missions.filter(dlyOld); if (!L.length || !(await tpinAsk('清掉之前沒完成的'))) return; if (missionBusy()) { toast('任務魚正在進化，請稍候'); return; } if (!(await confirmBox(`清掉 ${L.length} 個之前沒完成的任務？`, L.map(m => m.title).join('、') + '。打卡紀錄會一起刪除，今天的任務不受影響。', '清掉'))) return;
   syncMission(); let cur = state.missions[state.missionIdx]; const rest = state.missions.filter(m => !dlyOld(m)); if (!rest.some(m => !m.bc)) rest.unshift({ id: 'm' + Date.now().toString(36), title: '今日任務', idle: true, fish: freshHwFish(presentN()), checked: [] }); state.missions = rest; if (!rest.includes(cur)) cur = rest.find(m => !m.bc); state.missionIdx = rest.indexOf(cur); loadMission(); save(); renderHwTank(); renderRoster(); updateTimeViews(); toast('清掉了'); }
@@ -7763,7 +7763,7 @@ function dlyRun() {
     const old = state.missions.find(m => !m.bc && !m.idle && dlyNm(m.title) === dlyNm(x.t));
     if (old && !msHasProgress(old)) { x.d = today; continue; }
     if (state.missions.filter(m => !m.bc && !m.idle).length + add.length >= MISSION_MAX) { full = true; x.d = today; continue; }
-    if (old) { const p = String(x.d || '').split('-'); old.title = `${x.t.slice(0, 32)}（${p.length === 3 ? +p[1] + '/' + +p[2] : '之前'}）`; }
+    if (old) { old.od = 1; const p = String(x.d || '').split('-'); old.title = `${x.t.slice(0, 32)}（${p.length === 3 ? +p[1] + '/' + +p[2] : '之前'}）`; }
     const nm = { id: dlyId(x.t, today), title: x.t, fish: freshHwFish(presentN()), checked: [] }; if (state.missions.some(m => m.id === nm.id)) { x.d = today; continue; }
     add.push(nm); if (cur === old || cur.idle) cur = nm; x.d = today;
   }
